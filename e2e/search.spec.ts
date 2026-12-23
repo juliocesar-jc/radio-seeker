@@ -23,9 +23,9 @@ test('picks a city from the suggestions with the keyboard', async ({ page }) => 
   await page.goto('/search');
   const input = page.locator('#search-input');
   await input.fill('lisb');
-  await expect(page.getByRole('option').first()).toContainText('Lisbon');
+  await expect(page.getByRole('option').first()).toContainText('Lisboa');
   await input.press('ArrowDown');
   await input.press('Enter');
   await expect(page).toHaveURL(/place=pt-/);
-  await expect(page.locator('article').first()).toContainText('Lisbon');
+  await expect(page.locator('article').first()).toContainText('Lisboa');
 });
