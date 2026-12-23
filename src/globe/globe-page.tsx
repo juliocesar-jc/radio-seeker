@@ -103,7 +103,7 @@ export function GlobePage() {
     if (!target?.station.place || !places) return;
     // Wait for the map to exist when arriving from another page.
     const timer = setTimeout(() => {
-      if (target.station.place) globe.current?.flyTo(target.station.place, 5);
+      if (target.station.place) globe.current?.flyTo(target.station.place, 5, target.whirl);
       useFocus.setState({ target: null });
     }, 60);
     return () => clearTimeout(timer);

@@ -12,8 +12,8 @@ export function useSurprise() {
     const station = await catalog.random({}, null);
     if (!station) return;
     usePlayer.getState().play(station, [station]);
-    if (pathname === '/') flyTo(station);
+    if (pathname === '/') flyTo(station, true);
     else if (!usePlayer.getState().expanded)
-      void navigate({ to: '/', search: {} }).then(() => flyTo(station));
+      void navigate({ to: '/', search: {} }).then(() => flyTo(station, true));
   }, [navigate, pathname]);
 }

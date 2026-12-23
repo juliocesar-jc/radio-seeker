@@ -22,7 +22,7 @@ import { buildStyle, glowOpacity, HIT_LAYERS, lit, STATIONS } from './style';
 setWorkerUrl(workerUrl);
 
 export interface GlobeHandle {
-  flyTo: (at: { lat: number; lon: number }, zoom?: number) => void;
+  flyTo: (at: { lat: number; lon: number }, zoom?: number, whirl?: boolean) => void;
   zoomBy: (delta: number) => void;
   reset: () => void;
 }
@@ -60,6 +60,7 @@ const SPIN_DEGREES_PER_SECOND = 2.2;
 const FLICK_DEGREES = 70;
 const FLICK_SECONDS = 0.75;
 const IGNITION_MS = 2200;
+const WHIRL_MS = 1100;
 const NIGHT_REFRESH_MINUTES = 5;
 const HIT_PX = 12;
 
@@ -122,6 +123,8 @@ export function GlobeMap(props: GlobeMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
   const markers = useRef<{ playing: Marker; highlighted: Marker } | null>(null);
+  /** Frame of the surprise spin, 0 when the planet is not being whirled. */
+  const whirling = useRef(0);
   const latest = useRef(props);
   latest.current = props;
   const theme = useTheme();
@@ -197,6 +200,8 @@ export function GlobeMap(props: GlobeMapProps) {
       });
     };
     const stopSpinning = () => {
+      cancelAnimationFrame(whirling.current);
+      whirling.current = 0;
       spinning = false;
       cancelAnimationFrame(frame);
     };
@@ -259,7 +264,7 @@ export function GlobeMap(props: GlobeMapProps) {
     instance.on('mouseout', () => latest.current.onHover(null));
     instance.on('movestart', () => latest.current.onHover(null));
     instance.on('moveend', () => {
-      if (spinning) return;
+      if (spinning || whirling.current) return;
       const [dx, dy] = visualOffset(element, latest.current.offsetX, latest.current.sheet);
       const { lat, lng } = instance
         .unproject([element.clientWidth / 2 + dx, element.clientHeight / 2 + dy])
@@ -276,19 +281,42 @@ export function GlobeMap(props: GlobeMapProps) {
   }, []);
 
   useImperativeHandle(ref, () => ({
-    flyTo({ lat, lon }, zoom) {
+    flyTo({ lat, lon }, zoom, whirl = false) {
       const instance = map.current;
       const element = container.current;
       if (!instance || !element) return;
       // Counts as taking control: the idle spin must not fight the camera.
       element.dispatchEvent(new Event('pointerdown'));
-      instance.flyTo({
-        center: [lon, lat],
-        zoom: zoom ?? Math.max(instance.getZoom(), 4.6),
-        offset: visualOffset(element, latest.current.offsetX, latest.current.sheet),
-        speed: 0.9,
-        curve: 1.5,
-      });
+      const land = () =>
+        instance.flyTo({
+          center: [lon, lat],
+          zoom: zoom ?? Math.max(instance.getZoom(), 4.6),
+          offset: visualOffset(element, latest.current.offsetX, latest.current.sheet),
+          speed: 0.9,
+          curve: 1.5,
+        });
+      if (!whirl || matchMedia('(prefers-reduced-motion: reduce)').matches) return land();
+
+      const from = instance.getCenter();
+      const [zoomFrom, zoomTo] = [instance.getZoom(), planetZoom(element)];
+      // Once around, plus whatever is missing, always turning the same way.
+      const turn = 360 + ((((lon - from.lng) % 360) + 360) % 360);
+      const start = performance.now();
+      const spin = (now: number) => {
+        const t = Math.min(1, (now - start) / WHIRL_MS);
+        const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+        const out = Math.min(1, t * 2.5);
+        instance.jumpTo({
+          center: [from.lng + turn * eased, from.lat + (lat * 0.7 - from.lat) * eased],
+          zoom: zoomFrom + (zoomTo - zoomFrom) * out,
+        });
+        if (t < 1) whirling.current = requestAnimationFrame(spin);
+        else {
+          whirling.current = 0;
+          land();
+        }
+      };
+      whirling.current = requestAnimationFrame(spin);
     },
     zoomBy(delta) {
       container.current?.dispatchEvent(new Event('pointerdown'));
