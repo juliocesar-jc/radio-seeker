@@ -20,6 +20,7 @@ export function Horizon({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const playing = usePlayer((s) => s.status === 'playing');
+  const seeking = usePlayer((s) => s.status === 'connecting' || s.status === 'reconnecting');
   const theme = useTheme();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: colours follow the station and theme.
@@ -33,8 +34,17 @@ export function Horizon({
     const data = new Uint8Array(1024);
     const levels = new Float32Array(BANDS);
     const ratio = Math.min(devicePixelRatio, 1.5);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame = 0;
     let bass = 0;
+
+    /** While tuning, a single ripple runs along the carrier line, searching. */
+    const ripple = (at: number) => {
+      if (!seeking || calm) return 0;
+      const position = ((performance.now() / 1500) % 1.3) - 0.15;
+      const away = (at - position) / 0.05;
+      return Math.exp(-away * away) * (0.5 + 0.5 * Math.sin(performance.now() / 45 + at * 90));
+    };
 
     const draw = () => {
       const { width, height } = canvas;
@@ -49,9 +59,9 @@ export function Horizon({
       for (let i = 0; i < points; i++) {
         const band = Math.abs(i - (BANDS - 1));
         const x = (i / (points - 1)) * width;
+        const sound = (levels[band] ?? 0) * Math.cos((band / BANDS) * (Math.PI / 2)) ** 0.5;
         // The far edges always rest on the ground.
-        const y =
-          base - (levels[band] ?? 0) * reach * Math.cos((band / BANDS) * (Math.PI / 2)) ** 0.5;
+        const y = base - Math.min(1, sound + ripple(i / (points - 1)) * 0.55) * reach;
         ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
         px = x;
         py = y;
@@ -82,7 +92,7 @@ export function Horizon({
       pulse.current?.style.setProperty('--level', bass.toFixed(3));
       draw();
       // Silence needs no animation, and neither does a station that keeps its sound private.
-      if (playing || moving > 0.05) frame = requestAnimationFrame(tick);
+      if (playing || (seeking && !calm) || moving > 0.05) frame = requestAnimationFrame(tick);
     };
 
     const observer = new ResizeObserver(() => {
@@ -96,7 +106,7 @@ export function Horizon({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [playing, hue, theme, pulse]);
+  }, [playing, seeking, hue, theme, pulse]);
 
   return <canvas ref={ref} className={className} />;
 }

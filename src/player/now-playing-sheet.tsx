@@ -132,13 +132,6 @@ function Screen({
       className="player-room relative flex h-dvh flex-col"
       style={{ '--hue': hue } as CSSProperties}
     >
-      <Horizon
-        pulse={pulse}
-        hue={hue}
-        className="pointer-events-none absolute inset-x-0 bottom-(--ground) h-[13dvh] w-full lg:h-[26dvh]"
-      />
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-(--ground) bg-(--land)" />
-
       <header
         onPointerDown={onGrab}
         className="relative flex touch-none items-center gap-1 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-6 sm:pt-5"
@@ -249,13 +242,20 @@ function Screen({
         </div>
       </div>
 
-      <div className="relative pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:pb-6 [@media(max-height:640px)]:hidden">
+      {/* The dial stands on the ground, and the sound rises from it. On phones it has a strip of its
+          own, so it never runs through the controls. */}
+      <div className="relative shrink-0 bg-(--land) pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-lg:mt-12 sm:pb-6 flat:mt-0 flat:hidden">
+        <Horizon
+          pulse={pulse}
+          hue={hue}
+          className="pointer-events-none absolute inset-x-0 bottom-full h-11 w-full lg:h-[26dvh]"
+        />
         {queue.length > 1 && (
           <Dial
             stations={queue}
             index={index}
             onTune={(s) => play(s)}
-            className="mx-auto max-w-5xl"
+            className="mx-auto max-w-5xl pt-2 [@media(max-height:640px)]:hidden"
           />
         )}
       </div>
