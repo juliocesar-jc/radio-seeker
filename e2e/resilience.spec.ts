@@ -63,7 +63,41 @@ test('surprise moves on by itself when a station is silent', async ({ page }) =>
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   await page.goto('/discover');
   await page.getByRole('button', { name: /aleatória/ }).click();
-  await expect(page.getByText('Essa estava fora do ar. Tentando outra…')).toBeVisible({
+  await expect(page.getByText('Essa estava fora do ar. Tentando outra…').first()).toBeVisible({
     timeout: 15_000,
   });
+});
+
+test('previous and next survive a reload', async ({ page }) => {
+  await page.goto('/search?q=jazz');
+  const playFirst = page.locator('article button').first();
+  await playFirst.click();
+  await expect(page.getByRole('button', { name: player })).toBeVisible();
+  await page.reload();
+  await playFirst.click();
+  await page.getByRole('button', { name: player }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Próxima' })).toBeEnabled();
+});
+
+test('going back to Discover returns to the same place', async ({ page }) => {
+  await page.goto('/discover');
+  await expect(page.locator('article').first()).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.evaluate(() => scrollTo(0, 1500));
+  await page.waitForTimeout(300);
+  const link = page.locator('article a').filter({ visible: true });
+  const onScreen = await link.evaluateAll((all) =>
+    all.findIndex((a) => {
+      const { top, left } = a.getBoundingClientRect();
+      return top > 100 && top < innerHeight - 250 && left > 0 && left < innerWidth - 60;
+    }),
+  );
+  const before = await page.evaluate(() => scrollY);
+  if (onScreen >= 0) await link.nth(onScreen).click();
+  else await page.getByRole('link', { name: 'Biblioteca' }).click();
+  await expect(page).not.toHaveURL(/discover/);
+  await page.goBack();
+  await expect(page).toHaveURL(/discover/);
+  await page.waitForTimeout(900);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(40);
 });

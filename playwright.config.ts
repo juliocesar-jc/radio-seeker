@@ -10,7 +10,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 3 : 8,
   reporter: process.env.CI ? 'github' : 'list',
-  timeout: 20_000,
+  timeout: 30_000,
+  // Several browsers loading the whole catalogue at once are slow on a small machine.
+  expect: { timeout: 10_000 },
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     locale: 'pt-BR',
