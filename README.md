@@ -19,9 +19,10 @@ Rádio ao vivo do mundo inteiro: gire o globo, mexa no dial ou busque por cidade
 - **Dial**: arraste para sintonizar as rádios próximas, do oeste para o leste, com chiado entre uma e outra.
 - **Que horas você quer ouvir?**: escolha uma hora e ouça os lugares onde é essa hora agora.
 - **Busca**: tolera erro de digitação e acento, entende cidades em outros idiomas e combina filtros com contagem. O endereço da página guarda a busca.
-- **Player**: espectro ao vivo, música no ar quando a rádio informa, timer para dormir, reconexão automática e controles do sistema.
-- **Biblioteca**: favoritas e recentes ficam no navegador, com exportação em `.m3u`. As favoritas da versão antiga são importadas.
-- Tema claro e escuro, português, inglês e espanhol, instalável como app.
+- **Surpresa**: o globo gira e para em uma rádio qualquer do mundo.
+- **Player**: a tela toma a cor da rádio, o som desenha o horizonte, e mostra a música no ar quando a rádio informa, timer para dormir, reconexão automática e controles do sistema.
+- **Biblioteca**: nove memórias, tocadas com as teclas 1 a 9. Favoritas e recentes ficam no navegador, com exportação em `.m3u`. As favoritas da versão antiga são importadas.
+- Tema claro e escuro, português, inglês e espanhol, instalável como app. Depois da primeira visita, abre e busca sem internet.
 
 ## Antes e depois
 
@@ -84,7 +85,11 @@ Crie um arquivo em `scripts/catalog/providers` que devolva `RawStation[]` e regi
 
 - Rádios que só transmitem em `http://` não tocam em um site `https://`. Elas ficam ocultas por padrão, com a opção de mostrar.
 - A localização é exata em cerca de 29% das rádios. Nas demais, o ponto fica na cidade, no estado ou no país, e a página da rádio avisa quando é aproximada.
-- O espectro só acompanha o som quando a rádio permite. No iPhone e nas outras, ele é ilustrativo.
+- O horizonte do player só acompanha o som quando a rádio permite. No iPhone e nas outras, ele é ilustrativo.
+
+## Segurança
+
+O `vercel.json` envia uma política de conteúdo (CSP) restrita: só roda script do próprio site. Ela autoriza o script de tema do `index.html` pelo hash, e `scripts/headers.test.ts` avisa se os dois divergirem. Endereços de rádio são validados no build e de novo no navegador, inclusive os que vêm das favoritas salvas.
 
 ## Créditos
 
