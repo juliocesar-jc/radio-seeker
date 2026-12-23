@@ -28,7 +28,7 @@
   --tuned: #ffb65c;
   --needle: #ff5c3f;
   --live: #58d6a4;
-  --veil: rgb(8 12 20 / 0.78);
+  --veil: rgb(12 18 28 / 0.94);
 }
 
 [data-theme="light"] {
@@ -137,10 +137,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Floating controls. Opaque on purpose: blurring what is behind costs a repaint per frame. */
 @utility glass {
   background: var(--veil);
   border: 1px solid var(--line);
-  backdrop-filter: blur(26px) saturate(1.5);
 }
 
 @utility no-scrollbar {

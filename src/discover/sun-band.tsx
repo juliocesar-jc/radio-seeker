@@ -202,7 +202,7 @@ export function SunBand({
             bottom: '9.6rem',
           }}
         >
-          <span className="narrow rounded-full bg-black/45 px-3.5 py-1.5 text-[22px] leading-none backdrop-blur-md">
+          <span className="narrow rounded-full bg-black/45 px-3.5 py-1.5 text-[22px] leading-none">
             {i18n.hour(hour)}
           </span>
         </div>
@@ -213,7 +213,7 @@ export function SunBand({
               className={clsx(
                 'narrow absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-[13px] whitespace-nowrap',
                 h === here ? 'z-10 rounded-full bg-[#ffb65c] px-2 text-[#221200]' : 'text-white/70',
-                Math.abs(h - here) < 2 && h !== here && 'max-sm:hidden',
+                Math.abs(h - here) < 3 && h !== here && 'max-sm:hidden',
               )}
               style={{ left: `clamp(1rem, ${((h + 0.5) / 24) * 100}%, calc(100% - 1rem))` }}
             >
