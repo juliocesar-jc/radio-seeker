@@ -48,6 +48,7 @@ export function Shelf({
   stations,
   seeAll,
   badge,
+  swapKey,
 }: {
   title: string;
   hint?: string;
@@ -55,6 +56,8 @@ export function Shelf({
   stations: Station[] | null;
   seeAll?: Filters;
   badge?: (station: Station) => string | undefined;
+  /** Changing it brings the new stations in one after the other. */
+  swapKey?: string | number;
 }) {
   const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
@@ -82,9 +85,10 @@ export function Shelf({
         className="no-scrollbar shelf-bleed flex snap-x gap-4 overflow-x-auto pt-1 pb-2 sm:gap-5"
       >
         {stations
-          ? stations.map((station) => (
+          ? stations.map((station, i) => (
               <StationCard
-                key={station.id}
+                key={swapKey === undefined ? station.id : `${swapKey}-${station.id}`}
+                enterDelay={swapKey === undefined ? undefined : Math.min(i, 8) * 35}
                 station={station}
                 badge={badge?.(station)}
                 onPlay={() => toggle(station, stations)}

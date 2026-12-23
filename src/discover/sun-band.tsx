@@ -167,6 +167,11 @@ export function SunBand({
                       width="2.4"
                       height="3.6"
                       fill="#ffc97d"
+                      style={
+                        b.hour === hour
+                          ? { animation: `window-on .3s ${(b.x % SLOT) * 6 + i * 45}ms backwards` }
+                          : undefined
+                      }
                     />
                   ) : null,
                 )}

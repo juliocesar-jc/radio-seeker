@@ -10,15 +10,25 @@ export function StationCard({
   onPlay,
   badge,
   className,
+  enterDelay,
 }: {
   station: Station;
   onPlay: () => void;
   badge?: string;
   className?: string;
+  /** Milliseconds before sliding in. Without it the card is simply there. */
+  enterDelay?: number;
 }) {
   const { active, status, label } = usePlayLabel(station);
   return (
-    <article className={clsx('group relative w-40 shrink-0 snap-start sm:w-46', className)}>
+    <article
+      className={clsx(
+        'group relative w-40 shrink-0 snap-start sm:w-46',
+        enterDelay !== undefined && 'animate-[arrive_.45s_var(--ease-out-soft)_backwards]',
+        className,
+      )}
+      style={enterDelay === undefined ? undefined : { animationDelay: `${enterDelay}ms` }}
+    >
       <button
         type="button"
         onClick={onPlay}

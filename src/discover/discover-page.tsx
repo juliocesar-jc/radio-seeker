@@ -34,9 +34,9 @@ function useHomeCountry(): string | null {
   }, [info]);
 }
 
-function useMix(filters: Filters | null, perCountry: number) {
-  const key = filters && JSON.stringify([filters, perCountry]);
-  return useQuery(key, () => catalog.mix(filters ?? {}, SHELF, perCountry, null)).data;
+function useMix(filters: Filters | null, perCountry: number, limit = SHELF) {
+  const key = filters && JSON.stringify([filters, perCountry, limit]);
+  return useQuery(key, () => catalog.mix(filters ?? {}, limit, perCountry, null)).data;
 }
 
 export function DiscoverPage() {
@@ -60,8 +60,17 @@ export function DiscoverPage() {
   );
 
   const atHour = useMix({ hour: deferredHour }, 3);
+  // The cards change together with their list, not with the sun.
+  const [shown, setShown] = useState({ list: atHour, hour: deferredHour });
+  if (atHour && shown.list !== atHour) setShown({ list: atHour, hour: deferredHour });
+  const shownHour = shown.hour;
   const trending = useMix({ sort: 'trending' }, 2);
-  const popular = useMix({ sort: 'popular' }, 2);
+  const popularMix = useMix({ sort: 'popular' }, 2, SHELF * 2);
+  // A station already on the shelf above would only waste a place here.
+  const popular = useMemo(() => {
+    const above = new Set(trending?.map((s) => s.id));
+    return popularMix?.filter((s) => !above.has(s.id)).slice(0, SHELF) ?? null;
+  }, [popularMix, trending]);
   const local = useMix(homeCountry ? { country: [homeCountry] } : null, SHELF);
   const gems = useMix({ sort: 'gems' }, 2);
   const totals = useQuery('totals', () => catalog.search({}, null)).data?.facets;
@@ -73,7 +82,7 @@ export function DiscoverPage() {
     .slice(0, 24);
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-14 overflow-x-clip px-5 pt-5 pb-dock sm:space-y-16 sm:px-8">
+    <div className="mx-auto max-w-[1400px] space-y-14 px-5 pt-5 pb-dock sm:space-y-16 sm:px-8">
       <div className="space-y-9">
         <SunBand
           hour={hour}
@@ -87,6 +96,7 @@ export function DiscoverPage() {
           title={t('discover.hourTitle', { time })}
           stations={atHour}
           seeAll={{ hour: deferredHour }}
+          swapKey={shownHour}
           badge={(s) => (s.place ? i18n.time(now, s.place.tz) : undefined)}
         />
       </div>
