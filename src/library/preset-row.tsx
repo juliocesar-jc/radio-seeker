@@ -39,9 +39,12 @@ export function PresetRow() {
 
   return (
     <section aria-label={t('library.presets')} className="mt-8">
-      <div className="mb-3 flex min-h-11 items-center gap-4">
-        <h2 className="wide text-lg">{t('library.presets')}</h2>
-        <p className="min-w-0 flex-1 text-sm text-pretty text-muted" aria-live="polite">
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h2 className="wide text-lg max-sm:flex-1">{t('library.presets')}</h2>
+        <p
+          className="min-w-0 flex-1 text-sm max-sm:order-last max-sm:basis-full text-pretty text-muted"
+          aria-live="polite"
+        >
           {arranging ? (
             t('library.arrangeHint')
           ) : (

@@ -21,7 +21,7 @@
   --surface: #101722;
   --raised: #182130;
   --line: rgb(190 214 255 / 0.1);
-  --line-strong: rgb(190 214 255 / 0.36);
+  --line-strong: rgb(190 214 255 / 0.43);
   --text: #eef3f8;
   --muted: #98a6b8;
   --faint: #7c8ba0;
@@ -39,7 +39,7 @@
   --surface: #ffffff;
   --raised: #ffffff;
   --line: rgb(18 18 18 / 0.1);
-  --line-strong: rgb(18 18 18 / 0.34);
+  --line-strong: rgb(18 18 18 / 0.47);
   --text: #121212;
   --muted: #565653;
   --faint: #6b6b67;
@@ -58,7 +58,7 @@
   --surface: #121212;
   --raised: #262624;
   --line: rgb(255 255 255 / 0.13);
-  --line-strong: rgb(255 255 255 / 0.26);
+  --line-strong: rgb(255 255 255 / 0.37);
   --text: #ffffff;
   --muted: #b1b1ac;
   --faint: #94948f;

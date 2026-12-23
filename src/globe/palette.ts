@@ -46,7 +46,7 @@ export const PALETTES: Record<ResolvedTheme, GlobePalette> = {
     signal: '#ff5c3f',
     hub: '#8fa5c0',
     atmosphere: 0.55,
-    night: [3, 6, 14, 0.56],
+    night: [3, 6, 14, 0.44],
   },
   // A printed globe: flat cobalt sea, paper land. Red pins by day, lights where night falls.
   light: {

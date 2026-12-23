@@ -36,7 +36,8 @@ export function Shell() {
       </a>
       <header
         className={clsx(
-          'rail-clear',
+          // Lined up with the content, past the dock when it stands on the left.
+          'flat:pl-[calc(env(safe-area-inset-left)+6.75rem)]!',
           onGlobe
             ? 'pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] *:pointer-events-auto sm:px-6 sm:pt-5'
             : 'relative z-10 mx-auto flex max-w-[1400px] items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-8 sm:pt-5',
