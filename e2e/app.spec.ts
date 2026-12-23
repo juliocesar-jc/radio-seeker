@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-const PAGES = ['/', '/discover', '/search?q=radio', '/library'];
+const PAGES = ['/', '/discover', '/search?q=radio', '/library', '/evolution'];
 
 for (const locale of ['pt-BR', 'en-US', 'es-ES']) {
   test.describe(locale, () => {
