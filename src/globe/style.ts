@@ -146,7 +146,15 @@ export function buildStyle(
           'circle-radius': radius(4),
           'circle-color': palette.station,
           'circle-blur': 1,
-          'circle-opacity': ['interpolate', ['linear'], ['zoom'], 0, 0.42, 6, 0.3],
+          'circle-opacity': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            0,
+            palette.glow,
+            6,
+            palette.glow * 0.7,
+          ],
         },
       },
       {
@@ -159,7 +167,7 @@ export function buildStyle(
           'circle-radius': radius(1),
           'circle-color': palette.stationCore,
           'circle-opacity': 0.95,
-          'circle-stroke-color': palette.station,
+          'circle-stroke-color': palette.glow ? palette.station : palette.land,
           'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 2, 0, 6, 2],
         },
       },
@@ -183,7 +191,7 @@ export function buildStyle(
           'text-color': palette.label,
           'text-opacity': 0.8,
           'text-halo-color': palette.halo,
-          'text-halo-width': 1.2,
+          'text-halo-width': palette.glow ? 1.2 : 0.6,
         },
       },
       {
@@ -204,7 +212,7 @@ export function buildStyle(
         paint: {
           'text-color': palette.label,
           'text-halo-color': palette.halo,
-          'text-halo-width': 1.4,
+          'text-halo-width': palette.glow ? 1.4 : 1,
         },
       },
     ],

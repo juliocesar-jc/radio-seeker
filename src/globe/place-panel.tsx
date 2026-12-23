@@ -70,7 +70,7 @@ export function PlacePanel({
       exit={isDesktop ? { x: -40, opacity: 0 } : { y: '60%', opacity: 0 }}
       transition={{ type: 'spring', bounce: 0.12, duration: 0.5 }}
       className={clsx(
-        'fixed z-30 flex flex-col overflow-hidden rounded-[30px] border border-line bg-surface shadow-float',
+        'fixed z-30 flex flex-col overflow-hidden rounded-[30px] border border-line bg-surface',
         isDesktop
           ? 'top-22 left-6 bottom-[calc(var(--dock-height)+3rem)]'
           : 'inset-x-2.5 h-[46dvh]',

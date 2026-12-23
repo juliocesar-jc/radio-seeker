@@ -16,7 +16,7 @@ import { GENRE_IDS } from '@/catalog/genres';
 import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { Dial } from '@/dial/dial';
 import { useI18n } from '@/i18n';
-import { useIsDesktop } from '@/lib/use-media';
+import { useIsDesktop, useMedia } from '@/lib/use-media';
 import { usePosition } from '@/lib/use-position';
 import { usePlayer } from '@/player/store';
 import { buttonStyles, Chip, IconButton } from '@/ui/button';
@@ -62,6 +62,8 @@ export function GlobePage() {
   const filters = useSearch({ from: '/' });
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
+  // Wide enough for the map credits beside the dock.
+  const roomy = useMedia('(min-width: 1440px)');
   const globe = useRef<GlobeHandle>(null);
   const info = useCatalogInfo();
   const { position, request } = usePosition();
@@ -169,11 +171,11 @@ export function GlobePage() {
 
       {/* Up close, map labels would run under the controls. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-linear-to-b from-bg/85 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-linear-to-t from-bg from-35% to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-linear-to-t from-bg from-50% to-transparent dark:h-72 dark:from-35%" />
 
       {hover && (
         <div
-          className="glass pointer-events-none absolute z-20 -translate-x-1/2 rounded-2xl px-3.5 py-2 text-center whitespace-nowrap shadow-float"
+          className="glass pointer-events-none absolute z-20 -translate-x-1/2 rounded-2xl px-3.5 py-2 text-center whitespace-nowrap"
           style={{ left: hover.x, top: hover.y - 64 }}
         >
           <p className="text-[15px] leading-tight font-semibold">{i18n.place(hover.place)}</p>
@@ -187,7 +189,7 @@ export function GlobePage() {
         <Link
           to="/search"
           search={filters}
-          className="glass pointer-events-auto flex h-11 w-full max-w-md items-center gap-3 rounded-full px-4 text-[15px] text-muted shadow-float transition-colors hover:text-text"
+          className="glass pointer-events-auto flex h-11 w-full max-w-md items-center gap-3 rounded-full px-4 text-[15px] text-muted transition-colors hover:text-text"
         >
           <MagnifyingGlass className="shrink-0 text-lg" weight="bold" />
           <span className="truncate">{filters.q || t('globe.searchHint')}</span>
@@ -217,7 +219,7 @@ export function GlobePage() {
       </div>
 
       {(isDesktop || !open) && (
-        <div className="glass fixed top-[46%] right-3 z-20 flex -translate-y-1/2 flex-col rounded-full shadow-float sm:right-6">
+        <div className="glass fixed top-[46%] right-3 z-20 flex -translate-y-1/2 flex-col rounded-full sm:right-6">
           <IconButton
             label={t('globe.zoomIn')}
             className="pointer-coarse:hidden"
@@ -238,9 +240,11 @@ export function GlobePage() {
           <IconButton label={t('globe.locate')} onClick={() => void locate()}>
             <Crosshair />
           </IconButton>
-          <MapCredits />
+          {!roomy && <MapCredits />}
         </div>
       )}
+
+      {roomy && <MapCredits inline />}
 
       <AnimatePresence>
         {open && info.data && (

@@ -1,7 +1,6 @@
 import { Info } from '@phosphor-icons/react';
 import { Popover } from 'radix-ui';
 import { useI18n } from '@/i18n';
-import { useMedia } from '@/lib/use-media';
 import { IconButton } from '@/ui/button';
 
 const CREDITS = [
@@ -19,10 +18,9 @@ function Links() {
 }
 
 /** Always on screen where there is room beside the dock; one tap away where there is not. */
-export function MapCredits() {
+export function MapCredits({ inline = false }: { inline?: boolean }) {
   const { t } = useI18n();
-  const roomy = useMedia('(min-width: 1440px)');
-  if (roomy) {
+  if (inline) {
     return (
       <div className="fixed right-6 bottom-4 z-20 text-right text-[11px] leading-snug text-muted">
         <Links />
