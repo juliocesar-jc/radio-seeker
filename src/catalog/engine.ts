@@ -146,7 +146,10 @@ export function createEngine(core: CatalogCore) {
   const genreText = GENRES.map((g) => ` ${[g.id, ...g.match].map(fold).join(' ')}`);
 
   const placeTotals = new Int32Array(places.length);
-  for (const p of core.place) if (p >= 0) placeTotals[p] = (placeTotals[p] ?? 0) + 1;
+  // Counts what a search would show, so suggestions never promise more than they deliver.
+  core.place.forEach((p, row) => {
+    if (p >= 0 && (core.flags[row] ?? 0) & Flag.Secure) placeTotals[p] = (placeTotals[p] ?? 0) + 1;
+  });
 
   let vocabulary: Map<string, number> | null = null;
   function correct(term: string): string | null {
@@ -465,7 +468,7 @@ export function createEngine(core: CatalogCore) {
 
   let facetTotals: Facets | null = null;
   const totalsByFacet = () => {
-    facetTotals ??= run({ insecure: true }, null, '').facets;
+    facetTotals ??= run({}, null, '').facets;
     return facetTotals;
   };
 
