@@ -12,11 +12,9 @@ O projeto é uma aplicação que permite aos usuários pesquisar, adicionar, edi
 ## Tecnologias Utilizadas
 
 - **Linguagem de Programação**:
-
   - JavaScript
 
 - **Frameworks**:
-
   - **Next.js**: Versão `14.2.3`, um framework para construção de aplicações React modernas com renderização do lado do servidor e pré-renderização.
 
 - **Tecnologias**:
