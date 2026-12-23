@@ -72,7 +72,7 @@ export function createAudio(events: AudioEvents) {
     if (!ctx) return false;
     if (!analyser) {
       analyser = ctx.createAnalyser();
-      analyser.fftSize = 512;
+      analyser.fftSize = 2048;
       analyser.smoothingTimeConstant = 0.8;
       ctx.createMediaElementSource(analysed).connect(analyser).connect(ctx.destination);
     }

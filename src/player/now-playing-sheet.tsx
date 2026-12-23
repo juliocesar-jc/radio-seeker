@@ -10,7 +10,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Dialog } from 'radix-ui';
 import type { Station } from '@/catalog/format';
 import { Dial } from '@/dial/dial';
-import { PlayButton, Volume } from '@/dock/dock';
+import { Transport, Volume } from '@/dock/dock';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
 import { useNow } from '@/lib/use-now';
@@ -117,7 +117,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
           className="aspect-square w-[min(72vw,38dvh)] shrink-0 overflow-hidden shadow-[0_40px_90px_-30px_rgb(0_0_0/.7)] lg:w-[min(36vw,54dvh)]"
           style={{ borderRadius: 40 }}
         >
-          <StationArt station={station} className="size-full" eager />
+          <StationArt station={station} className="size-full" large />
         </motion.div>
 
         <div className="flex w-full max-w-xl min-w-0 flex-col items-center gap-[clamp(.75rem,2.4dvh,1.75rem)] text-center lg:items-start lg:text-left">
@@ -130,56 +130,57 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
               station={station}
               className="mt-2.5 justify-center text-base text-muted lg:justify-start"
             />
-            <p className="mt-3 min-h-12 text-lg leading-snug" aria-live="polite">
+            <div aria-live="polite">
               {track && (
-                <>
+                <p className="mt-4 text-lg leading-snug">
                   <span className="line-clamp-1 font-semibold">{track.title}</span>
                   <span className="line-clamp-1 text-muted">{track.artist}</span>
-                </>
+                </p>
               )}
-            </p>
+            </div>
           </div>
 
           <Spectrum hue={hue} className="h-[clamp(2.5rem,9dvh,5.5rem)] w-full" />
 
-          <div className="flex w-full items-center justify-center gap-1.5 lg:justify-start">
-            <PlayButton large />
-            <span className="w-2" />
-            <FavoriteButton station={station} />
-            <IconButton label={t('player.share')} onClick={() => void share(station)}>
-              <ShareNetwork />
-            </IconButton>
-            {place && (
+          <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:-ml-3 lg:justify-start">
+            <Transport large />
+            <div className="flex items-center gap-1 max-lg:w-full max-lg:justify-center">
+              <FavoriteButton station={station} />
+              <IconButton label={t('player.share')} onClick={() => void share(station)}>
+                <ShareNetwork />
+              </IconButton>
+              {place && (
+                <IconButton
+                  label={t('player.showOnGlobe')}
+                  onClick={() =>
+                    leave(() => navigate({ to: '/', search: {} }).then(() => flyTo(station)))
+                  }
+                >
+                  <GlobeHemisphereWest />
+                </IconButton>
+              )}
               <IconButton
-                label={t('player.showOnGlobe')}
+                label={t('player.details')}
                 onClick={() =>
-                  leave(() => navigate({ to: '/', search: {} }).then(() => flyTo(station)))
+                  leave(() => navigate({ to: '/station/$id', params: { id: station.id } }))
                 }
               >
-                <GlobeHemisphereWest />
+                <Info />
               </IconButton>
-            )}
-            <IconButton
-              label={t('player.details')}
-              onClick={() =>
-                leave(() => navigate({ to: '/station/$id', params: { id: station.id } }))
-              }
-            >
-              <Info />
-            </IconButton>
-            {station.homepage && (
-              <a
-                href={station.homepage}
-                target="_blank"
-                rel="noreferrer noopener"
-                aria-label={t('player.website')}
-                title={t('player.website')}
-                className="hidden size-11 place-items-center rounded-full text-[21px] text-muted transition-colors hover:bg-line hover:text-text sm:grid"
-              >
-                <ArrowSquareOut />
-              </a>
-            )}
-            <Volume className="ml-2 hidden w-40 lg:flex" />
+              {station.homepage && (
+                <a
+                  href={station.homepage}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  aria-label={t('player.website')}
+                  title={t('player.website')}
+                  className="hidden size-11 place-items-center rounded-full text-[21px] text-muted transition-colors hover:bg-line hover:text-text sm:grid"
+                >
+                  <ArrowSquareOut />
+                </a>
+              )}
+              <Volume className="ml-2 hidden w-36 lg:flex" />
+            </div>
           </div>
         </div>
       </div>

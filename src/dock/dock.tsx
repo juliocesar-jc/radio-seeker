@@ -152,7 +152,11 @@ function Tabs() {
             transition={spring}
           />
         )}
-        <TabIcon weight={active ? 'fill' : 'regular'} className="relative text-[23px]" />
+        <TabIcon
+          // A filled magnifier reads as a lollipop.
+          weight={active ? (to === '/search' ? 'bold' : 'fill') : 'regular'}
+          className="relative text-[23px]"
+        />
         {!isDesktop && (
           <span className="relative max-w-full truncate px-0.5 text-[11px] font-medium">
             {t(label)}
@@ -208,7 +212,7 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
         className="relative size-12 shrink-0 overflow-hidden"
         style={{ borderRadius: 18 }}
       >
-        <StationArt station={station} className="size-full" eager />
+        <StationArt station={station} className="size-full" />
         {(status === 'connecting' || status === 'reconnecting') && (
           <span className="absolute inset-0 overflow-hidden bg-black/30">
             <span className="absolute inset-0 animate-[sweep_1.1s_infinite] bg-linear-to-r from-transparent via-white/60 to-transparent" />
@@ -227,7 +231,7 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
   );
 }
 
-export function PlayButton({ large = false }: { large?: boolean }) {
+function PlayButton({ large = false }: { large?: boolean }) {
   const { t } = useI18n();
   const toggle = usePlayer((s) => s.toggle);
   const active = usePlayer((s) => isActive(s.status));
@@ -246,17 +250,27 @@ export function PlayButton({ large = false }: { large?: boolean }) {
   );
 }
 
-function Transport() {
+export function Transport({ large = false }: { large?: boolean }) {
   const { t } = useI18n();
   const skip = usePlayer((s) => s.skip);
   const single = usePlayer((s) => s.queue.length < 2);
   return (
     <div className="flex items-center gap-1 px-2">
-      <IconButton label={t('player.previous')} disabled={single} onClick={() => skip(-1)}>
+      <IconButton
+        size={large ? 'lg' : 'md'}
+        label={t('player.previous')}
+        disabled={single}
+        onClick={() => skip(-1)}
+      >
         <SkipBack weight="fill" />
       </IconButton>
-      <PlayButton />
-      <IconButton label={t('player.next')} disabled={single} onClick={() => skip(1)}>
+      <PlayButton large={large} />
+      <IconButton
+        size={large ? 'lg' : 'md'}
+        label={t('player.next')}
+        disabled={single}
+        onClick={() => skip(1)}
+      >
         <SkipForward weight="fill" />
       </IconButton>
     </div>
