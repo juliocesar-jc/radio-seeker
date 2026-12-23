@@ -22,6 +22,13 @@ export function useShortcuts() {
       // Covered pages stay still: only the player answers while a dialog is open.
       const covered = document.querySelector('[role=dialog]') !== null;
       if (covered && (event.key === '/' || event.key === 's')) return;
+      if (/^[1-9]$/.test(event.key)) {
+        const { presets, favorites } = useLibrary.getState();
+        const id = presets[Number(event.key) - 1];
+        const preset = favorites.find((s) => s.id === id);
+        if (preset) player.play(preset, favorites);
+        return;
+      }
       switch (event.key) {
         case ' ':
           // Space on a focused button must press that button.

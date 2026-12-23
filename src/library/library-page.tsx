@@ -14,6 +14,7 @@ import { Button, buttonStyles } from '@/ui/button';
 import { Empty } from '@/ui/empty';
 import { Segmented } from '@/ui/segmented';
 import { downloadM3u } from './m3u';
+import { PresetRow } from './preset-row';
 import { useLibrary } from './store';
 
 type Tab = 'favorites' | 'recents';
@@ -66,6 +67,7 @@ export function LibraryPage() {
           </div>
         )}
       </div>
+      {tab === 'favorites' && favorites.length > 0 && <PresetRow />}
       {stations.length > 0 ? (
         <>
           <p className="mt-7 text-sm text-muted">{i18n.count('stations', stations.length)}</p>

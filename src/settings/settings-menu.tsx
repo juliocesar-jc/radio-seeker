@@ -23,6 +23,7 @@ const SHORTCUTS = [
   ['tune', ['←', '→']],
   ['search', ['/']],
   ['favorite', ['F']],
+  ['preset', ['1–9']],
   ['mute', ['M']],
   ['surprise', ['S']],
 ] as const;
