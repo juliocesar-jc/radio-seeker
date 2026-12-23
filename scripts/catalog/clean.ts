@@ -1,5 +1,6 @@
 import { GENRES } from '../../src/catalog/genres.ts';
 import { fold } from '../../src/catalog/text.ts';
+import { httpUrl } from '../../src/catalog/urls.ts';
 import type { RawStation } from './types.ts';
 
 const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' };
@@ -26,20 +27,6 @@ const QUALITY_NOISE =
 
 /** Same station published several times with different bitrates shares this key. */
 export const identityName = (name: string) => fold(name.replace(QUALITY_NOISE, ' ')) || fold(name);
-
-/** Directories are open to anyone: an entry must never point at the listener's own network. */
-const PRIVATE_HOST =
-  /^(localhost|0\.0\.0\.0|127\.[\d.]+|10\.\d+\.\d+\.\d+|192\.168\.[\d.]+|169\.254\.[\d.]+|172\.(1[6-9]|2\d|3[01])\.[\d.]+|\[.*\]|.*\.(local|internal|lan))$/;
-
-export function httpUrl(value: string): string {
-  try {
-    const url = new URL(value.trim());
-    const web = url.protocol === 'http:' || url.protocol === 'https:';
-    return web && !PRIVATE_HOST.test(url.hostname) ? url.href : '';
-  } catch {
-    return '';
-  }
-}
 
 /** Browser-tab icons are too small, and site-builder defaults say nothing about the station. */
 const GENERIC_LOGO =

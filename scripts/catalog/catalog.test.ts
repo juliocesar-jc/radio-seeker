@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { genresOf } from '../../src/catalog/genres.ts';
+import { httpUrl } from '../../src/catalog/urls.ts';
 import {
   classify,
   cleanName,
   cleanTags,
   dedupe,
   dropSharedLogos,
-  httpUrl,
   identityName,
   logoUrl,
   preferNative,

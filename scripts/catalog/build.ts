@@ -18,13 +18,13 @@ import {
   SOURCES,
 } from '../../src/catalog/format.ts';
 import { fold } from '../../src/catalog/text.ts';
+import { httpUrl } from '../../src/catalog/urls.ts';
 import {
   classify,
   cleanName,
   cleanTags,
   dedupe,
   dropSharedLogos,
-  httpUrl,
   logoUrl,
   preferNative,
 } from './clean.ts';
