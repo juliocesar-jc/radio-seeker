@@ -42,6 +42,7 @@ export const es: Messages = {
   'globe.noWebgl': 'Este navegador no puede dibujar el globo.',
   'globe.noWebglHint': 'El modo simple tiene las mismas radios.',
   'globe.openSimple': 'Abrir modo simple',
+  'globe.credits': 'Créditos del mapa',
   'globe.playCity': 'Escuchar esta ciudad',
   'globe.filtered': 'Mostrando el resultado de tu búsqueda',
 
@@ -55,7 +56,7 @@ export const es: Messages = {
   'discover.now': 'Aquí',
   'discover.trending': 'En ascenso',
   'discover.trendingHint': 'Las que más oyentes ganaron desde ayer',
-  'discover.country': 'Populares en {country}',
+  'discover.country': 'Populares por aquí',
   'discover.popular': 'El mundo está escuchando',
   'discover.gems': 'Joyas ocultas',
   'discover.gemsHint': 'Muy votadas, poco conocidas',

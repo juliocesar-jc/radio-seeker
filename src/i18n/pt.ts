@@ -41,6 +41,7 @@ export const pt = {
   'globe.noWebgl': 'Este navegador não consegue desenhar o globo.',
   'globe.noWebglHint': 'O modo simples tem as mesmas rádios.',
   'globe.openSimple': 'Abrir modo simples',
+  'globe.credits': 'Créditos do mapa',
   'globe.playCity': 'Tocar esta cidade',
   'globe.filtered': 'Mostrando o resultado da sua busca',
 
@@ -54,7 +55,7 @@ export const pt = {
   'discover.now': 'Aqui',
   'discover.trending': 'Subindo agora',
   'discover.trendingHint': 'As que mais ganharam ouvintes desde ontem',
-  'discover.country': 'Populares em {country}',
+  'discover.country': 'Populares por aqui',
   'discover.popular': 'O mundo está ouvindo',
   'discover.gems': 'Pérolas escondidas',
   'discover.gemsHint': 'Muito votadas, pouco conhecidas',

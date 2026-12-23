@@ -42,6 +42,7 @@ export const en: Messages = {
   'globe.noWebgl': 'This browser cannot draw the globe.',
   'globe.noWebglHint': 'Simple mode has the same stations.',
   'globe.openSimple': 'Open simple mode',
+  'globe.credits': 'Map credits',
   'globe.playCity': 'Play this city',
   'globe.filtered': 'Showing your search results',
 
@@ -55,7 +56,7 @@ export const en: Messages = {
   'discover.now': 'Here',
   'discover.trending': 'Rising now',
   'discover.trendingHint': 'Gained the most listeners since yesterday',
-  'discover.country': 'Popular in {country}',
+  'discover.country': 'Popular around here',
   'discover.popular': 'The world is listening to',
   'discover.gems': 'Hidden gems',
   'discover.gemsHint': 'Highly voted, barely known',

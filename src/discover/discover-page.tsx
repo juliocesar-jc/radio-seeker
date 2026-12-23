@@ -95,7 +95,8 @@ export function DiscoverPage() {
       )}
       {homeCountry && (
         <Shelf
-          title={t('discover.country', { country: i18n.country(homeCountry) })}
+          title={t('discover.country')}
+          hint={i18n.country(homeCountry)}
           stations={local}
           seeAll={{ country: [homeCountry] }}
         />
