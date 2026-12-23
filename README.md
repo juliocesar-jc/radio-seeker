@@ -19,9 +19,9 @@ Rádio ao vivo do mundo inteiro: gire o globo, mexa no dial ou busque por cidade
 - **Dial**: arraste para sintonizar as rádios próximas, do oeste para o leste, com chiado entre uma e outra.
 - **Que horas você quer ouvir?**: escolha uma hora e ouça os lugares onde é essa hora agora.
 - **Busca**: tolera erro de digitação e acento, entende cidades em outros idiomas e combina filtros com contagem. O endereço da página guarda a busca.
-- **Surpresa**: o globo gira e para em uma rádio qualquer do mundo.
+- **Surpresa**: o globo gira e para em uma rádio qualquer do mundo. Se ela estiver fora do ar, a próxima entra sozinha.
 - **Player**: a tela toma a cor da rádio e o som desenha o horizonte. Mostra a música no ar quando a rádio informa e tem timer para dormir, reconexão automática e controles do sistema.
-- **Biblioteca**: nove memórias, tocadas com as teclas 1 a 9. Favoritas e recentes ficam no navegador, com exportação em `.m3u`. As favoritas da versão antiga são importadas.
+- **Biblioteca**: nove memórias, tocadas com as teclas 1 a 9 e reorganizadas por toque ou teclado. Favoritas e recentes ficam no navegador, com exportação em `.m3u`. As favoritas da versão antiga são importadas.
 - Tema claro e escuro, português, inglês e espanhol, instalável como app. Depois da primeira visita, abre e busca sem internet.
 
 ## Antes e depois
