@@ -3,8 +3,28 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { type Connect, defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import vercel from './vercel.json' with { type: 'json' };
 
 const DAY = 24 * 60 * 60;
+
+/** Previews and browser tests run under the same headers as production. */
+function productionHeaders(): Plugin {
+  const rules = vercel.headers.map(({ source, headers }) => ({
+    pattern: new RegExp(`^${source}$`),
+    headers,
+  }));
+  return {
+    name: 'production-headers',
+    configurePreviewServer: (server) =>
+      void server.middlewares.use((request, response, next) => {
+        const path = (request.url ?? '').replace(/\?.*/, '');
+        for (const { pattern, headers } of rules) {
+          if (pattern.test(path)) for (const h of headers) response.setHeader(h.key, h.value);
+        }
+        next();
+      }),
+  };
+}
 
 /** Serves the first version of the app at /old locally. In production, `vercel.json` does it. */
 function legacyRoute(): Plugin {
@@ -23,6 +43,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    productionHeaders(),
     legacyRoute(),
     VitePWA({
       // A new version waits for the next visit: reloading would cut the music.
