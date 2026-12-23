@@ -53,3 +53,20 @@ test('fits artwork, track and controls on a short screen', async ({ page }) => {
   expect(title.y).toBeGreaterThanOrEqual(art.y + art.height);
   expect(dial.y).toBeGreaterThanOrEqual(share.y + share.height - 1);
 });
+
+test('skips by swiping the bar on a phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Phones only');
+  await page.goto('/search?q=jazz');
+  await page.locator('article button').first().click();
+  const bar = page.getByRole('button', { name: /Abrir tela de reprodução:/ });
+  const before = (await bar.getAttribute('aria-label')) ?? '';
+  const bounds = await bar.boundingBox();
+  if (!bounds) throw new Error('Not on screen');
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(bounds.x + 220, y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 60, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(bar).not.toHaveAttribute('aria-label', before);
+  await expect(page.getByRole('dialog')).toBeHidden();
+});

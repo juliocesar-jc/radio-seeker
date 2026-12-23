@@ -202,10 +202,30 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
   const setExpanded = usePlayer((s) => s.setExpanded);
   const status = usePlayer((s) => s.status);
   const text = useStatusText(track);
+  const skip = usePlayer((s) => s.skip);
+  const single = usePlayer((s) => s.queue.length < 2);
+  const swiped = useRef(false);
   return (
-    <button
+    <motion.button
       type="button"
-      onClick={() => setExpanded(true)}
+      // On a phone the skip buttons are out of sight: a swipe does their job.
+      drag={!single && matchMedia('(pointer: coarse)').matches ? 'x' : false}
+      dragConstraints={{ left: 0, right: 0 }}
+      dragElastic={0.35}
+      dragDirectionLock
+      onPointerDown={() => {
+        swiped.current = false;
+      }}
+      onDragStart={() => {
+        swiped.current = true;
+      }}
+      onDragEnd={(_, { offset, velocity }) => {
+        const pull = offset.x + velocity.x * 0.15;
+        if (Math.abs(pull) > 70) skip(pull < 0 ? 1 : -1);
+      }}
+      onClick={() => {
+        if (!swiped.current) setExpanded(true);
+      }}
       aria-label={`${t('player.expand')}: ${station.name}`}
       className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-3xl px-1 text-left transition-colors hover:bg-line"
     >
@@ -234,7 +254,7 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
           <StationOrigin station={station} className="text-[13px] text-muted" />
         )}
       </span>
-    </button>
+    </motion.button>
   );
 }
 
