@@ -18,7 +18,16 @@ import {
   SOURCES,
 } from '../../src/catalog/format.ts';
 import { fold } from '../../src/catalog/text.ts';
-import { classify, cleanName, cleanTags, dedupe, httpUrl, preferNative } from './clean.ts';
+import {
+  classify,
+  cleanName,
+  cleanTags,
+  dedupe,
+  dropSharedLogos,
+  httpUrl,
+  logoUrl,
+  preferNative,
+} from './clean.ts';
 import { likelyLanguage } from './languages.ts';
 import { locate } from './places.ts';
 import { lautfm } from './providers/lautfm.ts';
@@ -70,8 +79,7 @@ function tidy(station: RawStation): RawStation {
     name: cleanName(String(station.name)),
     stream: httpUrl(station.stream),
     homepage: httpUrl(station.homepage),
-    // Insecure images would be blocked anyway; most hosts answer over HTTPS too.
-    logo: httpUrl(station.logo).replace(/^http:/, 'https:'),
+    logo: logoUrl(station.logo),
     country: /^[A-Z]{2}$/.test(station.country) ? station.country : '',
   };
 }
@@ -85,7 +93,7 @@ async function build() {
       .map(tidy)
       .filter((s) => s.stream && s.name),
   );
-  const { located, places } = locate(merged);
+  const { located, places } = locate(dropSharedLogos(merged));
 
   const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
   const placeNames = new Set<string>();

@@ -36,6 +36,16 @@ export function httpUrl(value: string): string {
   }
 }
 
+/** Default icons of site builders say nothing about the station. */
+const GENERIC_LOGO =
+  /w-logo-blue|wordpress\.org|s\.w\.org|\/wp-includes\/|wix\.com\/favicon|placeholder|no-?image/i;
+
+/** Insecure images would be blocked anyway, and most hosts answer over HTTPS too. */
+export function logoUrl(value: string): string {
+  const url = httpUrl(value).replace(/^http:/, 'https:');
+  return GENERIC_LOGO.test(url) ? '' : url;
+}
+
 export const hostOf = (url: string): string => {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
@@ -182,4 +192,18 @@ export function preferNative(community: RawStation[], native: RawStation[]): Raw
     return false;
   });
   return [...rest, ...byId.values()];
+}
+
+const SHARED_LOGO_LIMIT = 40;
+
+/**
+ * A picture used by dozens of stations is a network default, not a logo. Without it the app draws
+ * artwork unique to each station.
+ */
+export function dropSharedLogos(stations: RawStation[]): RawStation[] {
+  const uses = new Map<string, number>();
+  for (const { logo } of stations) uses.set(logo, (uses.get(logo) ?? 0) + 1);
+  return stations.map((s) =>
+    (uses.get(s.logo) ?? 0) > SHARED_LOGO_LIMIT ? { ...s, logo: '' } : s,
+  );
 }

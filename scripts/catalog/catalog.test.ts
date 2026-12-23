@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { genresOf } from '../../src/catalog/genres.ts';
-import { classify, cleanName, cleanTags, dedupe, identityName, preferNative } from './clean.ts';
+import {
+  classify,
+  cleanName,
+  cleanTags,
+  dedupe,
+  dropSharedLogos,
+  identityName,
+  logoUrl,
+  preferNative,
+} from './clean.ts';
 import { languageCodes, likelyLanguage } from './languages.ts';
 import { locate, placeholderCoords } from './places.ts';
 import type { RawStation } from './types.ts';
@@ -95,6 +104,16 @@ describe('classification', () => {
 
   it('drops tags that are places or filler', () => {
     expect(cleanTags(['fm', 'Brazil', 'MPB', ' mpb '], (t) => t === 'brazil')).toEqual(['mpb']);
+  });
+});
+
+describe('logos', () => {
+  it('drops site-builder defaults and pictures shared by dozens of stations', () => {
+    expect(logoUrl('https://x.fm/wp-includes/images/w-logo-blue.png')).toBe('');
+    expect(logoUrl('http://x.fm/logo.png')).toBe('https://x.fm/logo.png');
+    const many = Array.from({ length: 41 }, () => station({ logo: 'https://net/default.png' }));
+    const result = dropSharedLogos([...many, station({ logo: 'https://own.fm/a.png' })]);
+    expect(result.map((s) => s.logo).filter(Boolean)).toEqual(['https://own.fm/a.png']);
   });
 });
 
