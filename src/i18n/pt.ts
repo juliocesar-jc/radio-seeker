@@ -16,6 +16,8 @@ export const pt = {
   'common.retry': 'Tentar de novo',
   'common.more': 'Mais opções',
   'common.back': 'Voltar',
+  'shelf.previous': 'Ver anteriores',
+  'shelf.next': 'Ver próximas',
   'common.loading': 'Carregando',
   stations_one: '{n} rádio',
   stations_other: '{n} rádios',

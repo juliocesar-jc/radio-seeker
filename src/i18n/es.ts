@@ -17,6 +17,8 @@ export const es: Messages = {
   'common.retry': 'Reintentar',
   'common.more': 'Más opciones',
   'common.back': 'Volver',
+  'shelf.previous': 'Ver anteriores',
+  'shelf.next': 'Ver siguientes',
   'common.loading': 'Cargando',
   stations_one: '{n} radio',
   stations_other: '{n} radios',

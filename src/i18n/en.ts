@@ -17,6 +17,8 @@ export const en: Messages = {
   'common.retry': 'Try again',
   'common.more': 'More options',
   'common.back': 'Back',
+  'shelf.previous': 'Show previous',
+  'shelf.next': 'Show next',
   'common.loading': 'Loading',
   stations_one: '{n} station',
   stations_other: '{n} stations',

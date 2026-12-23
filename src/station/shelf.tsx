@@ -69,10 +69,10 @@ export function Shelf({
     <section>
       <ShelfHeader title={title} hint={hint} seeAll={seeAll}>
         <div className="hidden gap-1 pointer-fine:flex">
-          <IconButton size="sm" label={t('common.back')} onClick={() => scroll(-1)}>
+          <IconButton size="sm" label={t('shelf.previous')} onClick={() => scroll(-1)}>
             <ArrowLeft />
           </IconButton>
-          <IconButton size="sm" label={t('common.more')} onClick={() => scroll(1)}>
+          <IconButton size="sm" label={t('shelf.next')} onClick={() => scroll(1)}>
             <ArrowRight />
           </IconButton>
         </div>
