@@ -1,5 +1,7 @@
+import clsx from 'clsx';
+
 /** A tuning band with its needle: the whole app in one glyph. */
-export function Logo() {
+export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
       <svg viewBox="0 0 40 40" className="size-9" aria-hidden="true">
@@ -10,7 +12,14 @@ export function Logo() {
         </g>
         <path d="M20 7v26" stroke="var(--needle)" strokeWidth="3.4" strokeLinecap="round" />
       </svg>
-      <span className="wide hidden text-[19px] leading-none sm:block">Radio Seeker</span>
+      <span
+        className={clsx(
+          'wide hidden text-[19px] leading-none',
+          compact ? 'min-[1000px]:block' : 'sm:block',
+        )}
+      >
+        Radio Seeker
+      </span>
     </span>
   );
 }

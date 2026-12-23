@@ -2,6 +2,12 @@ import type { Messages } from './pt';
 
 export const en: Messages = {
   'app.tagline': 'Live radio from anywhere on Earth',
+  'app.notFound': 'Nothing on this frequency',
+  'app.notFoundHint': 'This address does not exist. The globe is right there.',
+  'app.failure': 'We lost the signal',
+  'app.failureHint': 'Something went wrong on this screen. Your favorites are still saved.',
+  'app.restart': 'Reload the app',
+  'error.disconnected': 'You are offline.',
   'nav.globe': 'Globe',
   'nav.discover': 'Discover',
   'nav.search': 'Search',

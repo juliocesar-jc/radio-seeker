@@ -1,6 +1,12 @@
 /** Reference dictionary: the other locales are type-checked against these keys. */
 export const pt = {
   'app.tagline': 'Rádio ao vivo de qualquer lugar da Terra',
+  'app.notFound': 'Nada nesta frequência',
+  'app.notFoundHint': 'Este endereço não existe. O globo está logo ali.',
+  'app.failure': 'Perdemos o sinal',
+  'app.failureHint': 'Algo deu errado nesta tela. Suas favoritas continuam salvas.',
+  'app.restart': 'Recarregar o app',
+  'error.disconnected': 'Você está sem internet.',
   'nav.globe': 'Globo',
   'nav.discover': 'Descobrir',
   'nav.search': 'Buscar',
@@ -119,7 +125,7 @@ export const pt = {
   'library.explore': 'Explorar rádios',
   'library.export': 'Exportar playlist (.m3u)',
   'library.clearRecents': 'Limpar recentes',
-  'library.shuffle': 'Tocar aleatória',
+  'library.shuffle': 'Ordem aleatória',
 
   'player.play': 'Tocar',
   'player.pause': 'Pausar',

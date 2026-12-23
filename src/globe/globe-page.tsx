@@ -16,6 +16,7 @@ import { GENRE_IDS } from '@/catalog/genres';
 import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { Dial } from '@/dial/dial';
 import { useI18n } from '@/i18n';
+import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop, useMedia } from '@/lib/use-media';
 import { usePosition } from '@/lib/use-position';
 import { audio, usePlayer } from '@/player/store';
@@ -40,7 +41,7 @@ function homeOf(places: Place[], totals: Int32Array): { lat: number; lon: number
   return best ?? { lat: 15, lon: (-new Date().getTimezoneOffset() / 60) * 15 };
 }
 
-const NEARBY_DEGREES = 4;
+const NEARBY_DEGREES = 12;
 
 /** Keeps what is playing on the band even when busier stations around it filled every notch. */
 function withTuned(
@@ -71,6 +72,7 @@ export function GlobePage() {
   const [open, setOpen] = useState<Place | null>(null);
   const [passing, setPassing] = useState<Station | null>(null);
   const [hover, setHover] = useState<GlobeHover | null>(null);
+  useBackToClose(open !== null, () => setOpen(null));
   const station = usePlayer((s) => s.station);
   const status = usePlayer((s) => s.status);
   const play = usePlayer((s) => s.play);
@@ -112,8 +114,11 @@ export function GlobePage() {
   const select = useCallback((place: Place) => {
     setOpen(place);
     setHover(null);
-    globe.current?.flyTo(place);
   }, []);
+  // After the panel is there, so the camera aims at what it leaves visible.
+  useEffect(() => {
+    if (open) globe.current?.flyTo(open);
+  }, [open]);
 
   const locate = async () => {
     const found = position ?? (await request());
@@ -277,6 +282,7 @@ export function GlobePage() {
             <Dial
               stations={stations}
               index={tuned >= 0 ? tuned : Math.floor(stations.length / 2)}
+              offAir={station !== null && tuned < 0}
               className="mx-auto max-w-4xl"
               onPass={setPassing}
               onTune={(next) => {

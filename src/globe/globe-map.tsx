@@ -285,7 +285,6 @@ export function GlobeMap(props: GlobeMapProps) {
         offset: visualOffset(element, latest.current.offsetX, latest.current.sheet),
         speed: 0.9,
         curve: 1.5,
-        essential: true,
       });
     },
     zoomBy(delta) {

@@ -117,8 +117,8 @@ export function PlacePanel({
           </div>
           <button
             type="button"
-            aria-label={t('globe.playCity')}
-            title={t('globe.playCity')}
+            aria-label={t(place.isCountryHub ? 'player.play' : 'globe.playCity')}
+            title={t(place.isCountryHub ? 'player.play' : 'globe.playCity')}
             onClick={() => void playFirst()}
             onPointerDown={(event) => event.stopPropagation()}
             className="grid size-13 shrink-0 place-items-center rounded-full bg-white text-xl text-[#0a1026] transition-transform hover:scale-106 active:scale-94"
