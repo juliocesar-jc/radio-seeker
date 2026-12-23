@@ -1,0 +1,192 @@
+import { ArrowSquareOut, GlobeHemisphereWest, Question, ShareNetwork } from '@phosphor-icons/react';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
+import { catalog } from '@/catalog/client';
+import type { Station } from '@/catalog/format';
+import { genresOf } from '@/catalog/genres';
+import { useQuery } from '@/catalog/use-catalog';
+import { flyTo } from '@/globe/focus';
+import { useI18n } from '@/i18n';
+import { useNow } from '@/lib/use-now';
+import { useLibrary } from '@/library/store';
+import { usePlayer } from '@/player/store';
+import { useShare } from '@/player/use-share';
+import { SOURCE_NAMES } from '@/search/filter-panel';
+import { Button, buttonStyles } from '@/ui/button';
+import { Empty } from '@/ui/empty';
+import { StationArt, stationHue } from '@/ui/station-art';
+import { Shelf } from './shelf';
+import { FavoriteButton, PlayGlyph, StationOrigin, usePlayLabel } from './station-bits';
+
+/** Stations already on this device open instantly and keep working if they leave the catalog. */
+function findLocally(id: string): Station | null {
+  const { favorites, recents } = useLibrary.getState();
+  const { station, queue } = usePlayer.getState();
+  return [station, ...queue, ...favorites, ...recents].find((s) => s?.id === id) ?? null;
+}
+
+export function StationPage() {
+  const { t } = useI18n();
+  const { id } = useParams({ from: '/station/$id' });
+  const { data, loading } = useQuery(id, async () => (await catalog.find(id)) ?? findLocally(id));
+  const station = data?.id === id ? data : findLocally(id);
+
+  if (station) return <Details key={station.id} station={station} />;
+  if (loading) return <div className="h-dvh" role="status" aria-label={t('common.loading')} />;
+  return (
+    <Empty icon={<Question />} title={t('station.notFound')} hint={t('station.notFoundHint')}>
+      <Link to="/search" className={buttonStyles('solid')}>
+        {t('nav.search')}
+      </Link>
+    </Empty>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="mt-0.5 font-semibold [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  );
+}
+
+function Details({ station }: { station: Station }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const now = useNow();
+  const navigate = useNavigate();
+  const share = useShare();
+  const toggle = usePlayer((s) => s.toggle);
+  const { active, label } = usePlayLabel(station);
+  const similar = useQuery(station.id, () => catalog.similar(station)).data;
+  const hue = stationHue(station);
+  const genres = genresOf(station.genres);
+  const place = station.place;
+
+  return (
+    <div className="relative isolate pb-dock">
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 -top-24 -z-10 h-[620px]"
+        style={{
+          background: `radial-gradient(90% 100% at 30% 0%, hsl(${hue} 70% 46% / .5), transparent 72%)`,
+        }}
+      />
+      <div className="mx-auto max-w-[1400px] space-y-16 px-5 pt-8 sm:px-8 sm:pt-12">
+        <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:gap-12">
+          <StationArt
+            station={station}
+            eager
+            className="aspect-square w-52 shrink-0 rounded-[36px] shadow-[0_40px_80px_-30px_rgb(0_0_0/.65)] sm:w-[min(32vw,320px)]"
+          />
+          <div className="min-w-0">
+            <h1 className="wide text-[clamp(2rem,5.5vw,4.4rem)] leading-[1.02] text-balance [overflow-wrap:anywhere]">
+              {station.name}
+            </h1>
+            <StationOrigin station={station} className="mt-4 text-lg text-muted" />
+            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              <Button
+                kind="solid"
+                className="h-13 px-7 text-base"
+                aria-label={label}
+                onClick={() => toggle(station, [station, ...(similar ?? [])])}
+              >
+                <PlayGlyph playing={active} className="text-xl" />
+                {t(active ? 'player.pause' : 'player.play')}
+              </Button>
+              <FavoriteButton station={station} size="lg" className="border border-line-strong" />
+              <Button className="h-13" onClick={() => void share(station)}>
+                <ShareNetwork className="text-xl" /> {t('player.share')}
+              </Button>
+              {place && (
+                <Button
+                  className="h-13"
+                  onClick={() => void navigate({ to: '/', search: {} }).then(() => flyTo(station))}
+                >
+                  <GlobeHemisphereWest className="text-xl" /> {t('player.showOnGlobe')}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
+            {place && (
+              <Fact label={t('station.location')}>
+                {i18n.time(now, place.tz)} · {place.name || i18n.country(place.country)}
+                {station.approxPlace && (
+                  <span className="block text-[13px] font-normal text-faint">
+                    {t('player.approx')}
+                  </span>
+                )}
+              </Fact>
+            )}
+            {genres.length > 0 && (
+              <Fact label={t('filter.genre')}>
+                {genres.map((g, i) => (
+                  <span key={g}>
+                    {i > 0 && ', '}
+                    <Link to="/search" search={{ genre: [g] }} className="hover:underline">
+                      {t(`genre.${g}`)}
+                    </Link>
+                  </span>
+                ))}
+              </Fact>
+            )}
+            {station.languages.length > 0 && (
+              <Fact label={t('station.languages')}>
+                {station.languages.map(i18n.language).join(', ')}
+              </Fact>
+            )}
+            <Fact label={t('station.quality')}>
+              {[
+                station.codec !== 'OTHER' && station.codec,
+                station.bitrate > 0 && `${station.bitrate} kbps`,
+              ]
+                .filter(Boolean)
+                .join(', ') || '–'}
+            </Fact>
+            <Fact label={t('station.source')}>
+              {SOURCE_NAMES[station.source]}
+              {station.votes > 0 && (
+                <span className="block text-[13px] font-normal text-faint">
+                  {i18n.count('votes', station.votes)}
+                </span>
+              )}
+            </Fact>
+            {station.homepage && (
+              <Fact label={t('player.website')}>
+                <a
+                  href={station.homepage}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex items-center gap-1 hover:underline"
+                >
+                  {new URL(station.homepage).hostname.replace(/^www\./, '')} <ArrowSquareOut />
+                </a>
+              </Fact>
+            )}
+          </dl>
+          {station.tags.length > 0 && (
+            <ul className="mt-7 flex flex-wrap gap-2">
+              {station.tags.map((tag) => (
+                <li key={tag}>
+                  <Link
+                    to="/search"
+                    search={{ q: tag }}
+                    className="block rounded-full border border-line px-3.5 py-1.5 text-sm text-muted transition-colors hover:border-line-strong hover:text-text"
+                  >
+                    {tag}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <Shelf title={t('player.similar')} stations={similar} />
+      </div>
+    </div>
+  );
+}
