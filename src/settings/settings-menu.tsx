@@ -63,7 +63,7 @@ export function SettingsMenu({ className }: { className?: string }) {
           align="end"
           sideOffset={10}
           collisionPadding={12}
-          className="z-70 max-h-[min(var(--radix-popover-content-available-height),640px)] w-[min(360px,calc(100vw-24px))] space-y-5 overflow-y-auto rounded-[28px] border border-line bg-surface p-5 shadow-float"
+          className="z-70 max-h-(--radix-popover-content-available-height) w-[min(360px,calc(100vw-24px))] space-y-5 overflow-y-auto rounded-[28px] border border-line bg-surface p-5 shadow-float"
         >
           <h2 className="wide text-lg">{t('settings.title')}</h2>
           <Row label={t('settings.theme')}>
