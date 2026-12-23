@@ -115,7 +115,7 @@ const Notch = memo(function Notch({
         {station.name}
       </span>
       <span className="max-w-full truncate text-[11px] leading-tight text-muted">
-        {place?.name || i18n.country(station.country)}
+        {place ? i18n.place(place) : i18n.country(station.country)}
       </span>
       <span
         className={clsx(

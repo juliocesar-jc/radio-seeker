@@ -1,3 +1,4 @@
+import { cityAliases } from './city-names.ts';
 import type { Filters, Position } from './filters.ts';
 import {
   type CatalogCore,
@@ -37,51 +38,6 @@ export type Suggestion =
   | { type: 'lang'; code: string; count: number };
 
 const UI_LOCALES = ['en', 'pt', 'es'] as const;
-
-/** Names people type that differ from the gazetteer's. */
-const CITY_ALIASES: Record<string, string> = {
-  'pt lisbon': 'lisboa',
-  'gb london': 'londres',
-  'fr paris': 'paris',
-  'it rome': 'roma',
-  'it milan': 'milao milan milano',
-  'it florence': 'florenca florencia firenze',
-  'it venice': 'veneza venecia venezia',
-  'it naples': 'napoles napoli',
-  'it turin': 'turim torino',
-  'de munich': 'munique munchen muenchen',
-  'de berlin': 'berlim',
-  'de koln': 'colonia cologne',
-  'de hamburg': 'hamburgo',
-  'es sevilla': 'sevilha seville',
-  'es madrid': 'madri',
-  'gr athens': 'atenas athina',
-  'ru moscow': 'moscou moscu moskva',
-  'cn beijing': 'pequim pekin',
-  'jp tokyo': 'toquio tokio',
-  'at vienna': 'viena wien',
-  'ch geneve': 'genebra ginebra geneva',
-  'ch zurich': 'zurique',
-  'be brussels': 'bruxelas bruselas bruxelles',
-  'nl amsterdam': 'amsterda amesterdao',
-  'dk copenhagen': 'copenhague kobenhavn',
-  'se stockholm': 'estocolmo',
-  'pl warsaw': 'varsovia warszawa',
-  'cz prague': 'praga praha',
-  'hu budapest': 'budapeste',
-  'ro bucharest': 'bucareste bucarest bucuresti',
-  'ua kiev': 'kyiv kyiv',
-  'tr istanbul': 'istambul estambul',
-  'us new york city': 'nova york nueva york nova iorque nyc',
-  'us los angeles': 'la',
-  'us new orleans': 'nova orleans nueva orleans',
-  'mx mexico city': 'cidade do mexico ciudad de mexico cdmx',
-  'uy montevideo': 'montevideu',
-  'eg cairo': 'el cairo',
-  'za cape town': 'cidade do cabo ciudad del cabo',
-  'kr seoul': 'seul',
-  'in mumbai': 'bombaim bombay',
-};
 
 /** Readable, shareable identifiers: "br-curitiba", "us-springfield-illinois". */
 function placeSlugs(places: Place[]): string[] {
@@ -185,8 +141,7 @@ export function createEngine(core: CatalogCore) {
   const tagText = core.tags.map((t) => ` ${fold(t)}`);
   const placeText = places.map((p) => {
     const name = fold(p.name);
-    const alias = CITY_ALIASES[`${p.country.toLowerCase()} ${name}`] ?? '';
-    return ` ${name} ${fold(p.region)} ${alias}`;
+    return ` ${name} ${fold(p.region)} ${cityAliases(p)}`;
   });
   const genreText = GENRES.map((g) => ` ${[g.id, ...g.match].map(fold).join(' ')}`);
 
@@ -241,8 +196,14 @@ export function createEngine(core: CatalogCore) {
     };
   }
 
+  /** The name of a genre, country or language rather than of a station. */
+  const isGeneric = (term: Term) =>
+    term.genres !== 0 || isFullName(countryText, term.text) || isFullName(languageText, term.text);
+  const isFullName = (texts: string[], word: string) =>
+    texts.some((t) => `${t} `.includes(` ${word} `));
+
   /** 0 when any term is missing; higher is a better match. */
-  function textScore(row: number, terms: Term[], phrase: string): number {
+  function textScore(row: number, terms: Term[], phrase: string, generic: boolean): number {
     const name = names[row] ?? '';
     let score = 0;
     let inName = 0;
@@ -263,7 +224,8 @@ export function createEngine(core: CatalogCore) {
       else return 0;
     }
     score /= terms.length;
-    if (inName === terms.length) {
+    // "rock" asks for a genre: a station called just "Rock" is no better than the rest.
+    if (inName === terms.length && !generic) {
       if (name.length === phrase.length + 1) score += 40;
       else if (name.startsWith(` ${phrase}`)) score += 14;
       else if (name.includes(` ${phrase}`)) score += 8;
@@ -273,6 +235,7 @@ export function createEngine(core: CatalogCore) {
 
   function run(filters: Filters, position: Position | null, phrase: string) {
     const terms = phrase ? [...new Set(phrase.split(' '))].map(toTerm) : [];
+    const generic = terms.length > 0 && terms.every(isGeneric);
     const now = new Date();
 
     const genreMask = (filters.genre ?? []).reduce((mask, g) => mask | genreBit(g), 0);
@@ -332,7 +295,7 @@ export function createEngine(core: CatalogCore) {
 
       let score = 0;
       if (terms.length) {
-        score = textScore(row, terms, phrase);
+        score = textScore(row, terms, phrase, generic);
         if (score === 0) continue;
       }
 
@@ -373,7 +336,7 @@ export function createEngine(core: CatalogCore) {
     };
 
     const rows = matched.slice(0, size);
-    sortRows(rows, scores, filters, position);
+    sortRows(rows, scores, filters, position, generic);
     return {
       rows,
       hiddenInsecure,
@@ -396,6 +359,7 @@ export function createEngine(core: CatalogCore) {
     scores: Float32Array,
     filters: Filters,
     position: Position | null,
+    generic: boolean,
   ) {
     const descending = (key: (row: number) => number) => {
       const keys = new Float64Array(total);
@@ -433,7 +397,10 @@ export function createEngine(core: CatalogCore) {
               : -1e9;
           });
         }
-        if (filters.q) descending((r) => (scores[r] ?? 0) + popularity(r) / 28);
+        if (filters.q) {
+          const weight = generic ? 1 / 12 : 1 / 28;
+          descending((r) => (scores[r] ?? 0) + popularity(r) * weight);
+        }
     }
   }
 
@@ -460,7 +427,7 @@ export function createEngine(core: CatalogCore) {
       const place = places[i];
       const count = placeTotals[i] ?? 0;
       if (!place || place.isCountryHub || !count) return;
-      const own = ` ${fold(place.name)} ${CITY_ALIASES[`${place.country.toLowerCase()} ${fold(place.name)}`] ?? ''}`;
+      const own = ` ${fold(place.name)} ${cityAliases(place)}`;
       if (!own.includes(needle)) return;
       const suggestion: Suggestion = {
         type: 'place',

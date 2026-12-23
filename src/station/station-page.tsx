@@ -115,7 +115,7 @@ function Details({ station }: { station: Station }) {
           <dl className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
             {place && (
               <Fact label={t('station.location')}>
-                {i18n.time(now, place.tz)} · {place.name || i18n.country(place.country)}
+                {i18n.time(now, place.tz)} · {i18n.place(place)}
                 {station.approxPlace && (
                   <span className="block text-[13px] font-normal text-faint">
                     {t('player.approx')}

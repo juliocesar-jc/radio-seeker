@@ -7,12 +7,14 @@ import { isActive, usePlayer } from './store';
 export function useMediaSession(track: Track | null) {
   const station = usePlayer((s) => s.station);
   const status = usePlayer((s) => s.status);
-  const { country } = useI18n();
+  const i18n = useI18n();
 
   useEffect(() => {
     const session = navigator.mediaSession;
     if (!session || !station) return;
-    const place = [station.place?.name, country(station.country)].filter(Boolean).join(', ');
+    const place = [station.place?.name && i18n.place(station.place), i18n.country(station.country)]
+      .filter(Boolean)
+      .join(', ');
     session.metadata = new MediaMetadata({
       title: track?.title || station.name,
       artist: track ? track.artist || station.name : place,
@@ -26,7 +28,7 @@ export function useMediaSession(track: Track | null) {
       : isActive(status)
         ? station.name
         : 'Radio Seeker';
-  }, [station, track, status, country]);
+  }, [station, track, status, i18n]);
 
   useEffect(() => {
     const session = navigator.mediaSession;

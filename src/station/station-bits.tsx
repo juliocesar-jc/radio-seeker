@@ -11,8 +11,10 @@ export const useStationStatus = (id: string) =>
   usePlayer((s) => (s.station?.id === id ? s.status : null));
 
 export function StationOrigin({ station, className }: { station: Station; className?: string }) {
-  const { country } = useI18n();
-  const parts = [station.place?.name, country(station.country)].filter(Boolean);
+  const { country, place } = useI18n();
+  const parts = [station.place?.name && place(station.place), country(station.country)].filter(
+    Boolean,
+  );
   if (!parts.length) return null;
   return (
     <span className={clsx('flex min-w-0 items-center gap-1.5', className)}>

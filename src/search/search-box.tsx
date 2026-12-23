@@ -84,7 +84,11 @@ export function SearchBox({
   const describe = (s: Suggestion) => {
     switch (s.type) {
       case 'place':
-        return { icon: <MapPin weight="fill" />, label: s.name, detail: i18n.country(s.country) };
+        return {
+          icon: <MapPin weight="fill" />,
+          label: i18n.place(s),
+          detail: i18n.country(s.country),
+        };
       case 'country':
         return {
           icon: <Flag code={s.code} className="size-5" />,

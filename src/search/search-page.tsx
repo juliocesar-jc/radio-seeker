@@ -111,7 +111,7 @@ export function SearchPage() {
   const placeName = useMemo(() => {
     if (!filters.place || !info.data) return undefined;
     const place = info.data.places[info.data.slugs.indexOf(filters.place)];
-    return place?.name || i18n.country(place?.country ?? '');
+    return place ? i18n.place(place) : '';
   }, [filters.place, info.data, i18n]);
 
   if (info.error || result.error) return <CatalogError />;

@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { cityName } from '@/catalog/city-names';
+import type { Place } from '@/catalog/format';
 import { useSettings } from '@/settings/store';
 import { en } from './en';
 import { es } from './es';
@@ -51,6 +53,9 @@ export function createI18n(locale: Locale) {
     number: (n: number) => number.format(n),
     compact: (n: number) => compact.format(n),
     country: (code: string) => (code ? named(regions, code) : ''),
+    /** City, or the country for stations that share no more than that. */
+    place: (place: Pick<Place, 'name' | 'country'>) =>
+      place.name ? cityName(place, locale) : named(regions, place.country),
     language: (code: string) => {
       const name = named(languages, code);
       return name.charAt(0).toLocaleUpperCase(format) + name.slice(1);
