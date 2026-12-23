@@ -3,30 +3,12 @@ import { type KeyboardEvent, type PointerEvent, useMemo, useRef } from 'react';
 import type { Place } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { seeded } from '@/lib/hash';
+import { Sky } from './sky';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const W = 1200;
 const H = 360;
 const SLOT = W / 24;
-
-/** Sky from midnight to midnight, left to right. */
-const SKY = [
-  ['0', '#060a1c'],
-  ['0.16', '#121a45'],
-  ['0.27', '#3f5f9e'],
-  ['0.36', '#5fa3d8'],
-  ['0.5', '#3f97dc'],
-  ['0.64', '#5b9fd4'],
-  ['0.74', '#465c99'],
-  ['0.85', '#161d4c'],
-  ['1', '#060a1c'],
-] as const;
-
-/** Dawn and dusk burn at the horizon, not across the whole sky. */
-const GLOWS = [
-  { id: 'dawn', hour: 6.2, inner: '#ffd9a0', outer: '#f0705f' },
-  { id: 'dusk', hour: 17.9, inner: '#ffc169', outer: '#e2515c' },
-] as const;
 
 const wrap = (hour: number) => (hour + 24) % 24;
 
@@ -128,7 +110,7 @@ export function SunBand({
   const daylight = hour >= 6 && hour < 18;
 
   return (
-    <section className="relative overflow-hidden rounded-[32px] text-white shadow-float">
+    <section className="relative overflow-hidden rounded-[32px] text-white">
       <div
         ref={ref}
         role="slider"
@@ -146,6 +128,7 @@ export function SunBand({
         onPointerMove={(event) => event.buttons === 1 && pick(event)}
         className="relative h-[380px] cursor-ew-resize touch-pan-y select-none outline-offset-[-6px] sm:h-[400px]"
       >
+        <Sky className="absolute inset-0 size-full" />
         <svg
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
@@ -153,46 +136,11 @@ export function SunBand({
           aria-hidden="true"
         >
           <defs>
-            <linearGradient id="sky">
-              {SKY.map(([offset, color]) => (
-                <stop key={offset} offset={offset} stopColor={color} />
-              ))}
-            </linearGradient>
-            {GLOWS.map((glow) => (
-              <radialGradient
-                key={glow.id}
-                id={glow.id}
-                cx="0.5"
-                cy="1"
-                r="1"
-                gradientTransform="translate(0.25 0) scale(0.5 1)"
-              >
-                <stop offset="0" stopColor={glow.inner} stopOpacity="0.98" />
-                <stop offset="0.38" stopColor={glow.outer} stopOpacity="0.72" />
-                <stop offset="1" stopColor={glow.outer} stopOpacity="0" />
-              </radialGradient>
-            ))}
-            <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0.35" stopColor="#fff" stopOpacity="0" />
-              <stop offset="0.95" stopColor="#ffe9cf" stopOpacity="0.16" />
-            </linearGradient>
             <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="#fff" stopOpacity="0" />
               <stop offset="1" stopColor="#fff" stopOpacity="0.42" />
             </linearGradient>
           </defs>
-          <rect width={W} height={H} fill="url(#sky)" />
-          {GLOWS.map((glow) => (
-            <rect
-              key={glow.id}
-              x={glow.hour * SLOT - 330}
-              y={H - 330}
-              width={660}
-              height={330}
-              fill={`url(#${glow.id})`}
-            />
-          ))}
-          <rect width={W} height={H} fill="url(#haze)" />
           <rect
             x={hour * SLOT}
             y={arcY(x)}
@@ -242,10 +190,8 @@ export function SunBand({
         <div
           aria-hidden="true"
           className={clsx(
-            'pointer-events-none absolute size-13 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[left,top,background-color,box-shadow] duration-350 ease-out-soft',
-            daylight
-              ? 'bg-[#fff3cf] shadow-[0_0_60px_18px_rgb(255_226_150/.75)]'
-              : 'bg-[#e6ecff] shadow-[0_0_44px_8px_rgb(190_208_255/.45),inset_-9px_-5px_0_0_#aab7dd]',
+            'pointer-events-none absolute size-13 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[left,top,background-color] duration-350 ease-out-soft',
+            daylight ? 'bg-[#fff3cf]' : 'bg-[#e6ecff]',
           )}
           style={{ left: `${(x / W) * 100}%`, top: `${(arcY(x) / H) * 100}%` }}
         />
@@ -276,7 +222,7 @@ export function SunBand({
           ))}
         </div>
       </div>
-      <div className="pointer-events-none absolute inset-x-0 top-0 p-6 text-center [text-shadow:0_1px_18px_rgb(0_10_40/.45)] sm:p-8">
+      <div className="pointer-events-none absolute inset-x-0 top-0 p-6 text-center sm:p-8">
         <h1 className="wide text-[clamp(1.6rem,4.4vw,3.1rem)] leading-[1.05] text-balance">
           {title}
         </h1>
