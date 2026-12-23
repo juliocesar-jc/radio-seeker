@@ -70,6 +70,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Only matters on the first visit: later versions still wait for their turn.
+        clientsClaim: true,
         globPatterns: ['**/*.{js,mjs,css,html}', 'icon.svg', 'assets/archivo-latin-*.woff2'],
         // Only a few stations need HLS, so it is cached when first used.
         globIgnores: ['**/hls-*.js', 'old/**'],
