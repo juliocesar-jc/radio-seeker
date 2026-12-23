@@ -3,12 +3,13 @@ import { memo, useMemo, useState } from 'react';
 import type { Station } from '@/catalog/format';
 import { genreHue, primaryGenre } from '@/catalog/genres';
 import { hash, seeded } from '@/lib/hash';
+import { perceptualHue } from '@/lib/hue';
 
-/** Stations sharing a genre share a colour family; the others get one of their own. */
+/** OKLCH hue. Stations sharing a genre share a colour family; the others get one of their own. */
 export function stationHue(station: Pick<Station, 'id' | 'genres'>): number {
   const seed = hash(station.id);
   const base = genreHue(primaryGenre(station.genres));
-  return base === null ? seed % 360 : (base + (seed % 24) - 12 + 360) % 360;
+  return perceptualHue(base === null ? seed : base + (seed % 24) - 12);
 }
 
 function monogram(name: string): string {
@@ -50,16 +51,16 @@ function GeneratedArt({
       h: 8 + Math.abs(Math.sin(i * (0.4 + random() * 0.5) + seed)) * 52 * (0.5 + random() * 0.5),
       opacity: 0.2 + random() * 0.4,
     }));
-    return { hue, second, cx, cy, rings, bars, kind: seed % 3, id: `art-${seed.toString(36)}` };
+    return { hue, second, cx, cy, rings, bars, kind: seed % 6, id: `art-${seed.toString(36)}` };
   }, [station]);
 
-  const ink = `hsl(${art.second} 90% 82%)`;
+  const ink = `oklch(0.88 0.1 ${art.second})`;
   return (
     <svg viewBox="0 0 100 100" className="size-full" aria-hidden="true">
       <defs>
         <linearGradient id={art.id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={`hsl(${art.hue} 62% 40%)`} />
-          <stop offset="1" stopColor={`hsl(${art.second} 58% 20%)`} />
+          <stop offset="0" stopColor={`oklch(0.5 0.13 ${art.hue})`} />
+          <stop offset="1" stopColor={`oklch(0.3 0.09 ${art.second})`} />
         </linearGradient>
       </defs>
       <rect width="100" height="100" fill={`url(#${art.id})`} />
@@ -100,6 +101,52 @@ function GeneratedArt({
             opacity={ring.opacity}
           />
         ))}
+      {/* A dial seen from the front. */}
+      {art.kind === 3 &&
+        Array.from({ length: 40 }, (_, i) => (
+          <line
+            // biome-ignore lint/suspicious/noArrayIndexKey: the marks never move.
+            key={i}
+            x1="50"
+            y1={i % 5 ? 8 : 4}
+            x2="50"
+            y2="16"
+            stroke={ink}
+            strokeWidth={i % 5 ? 1 : 2}
+            opacity={i % 5 ? 0.35 : 0.7}
+            transform={`rotate(${i * 9} 50 50)`}
+          />
+        ))}
+      {/* Waves leaving a mast. */}
+      {art.kind === 4 &&
+        art.rings.map((ring, i) => (
+          <path
+            key={ring.r}
+            d={`M${50 - i * 9} ${96 - i * 13} A ${10 + i * 10} ${10 + i * 10} 0 0 1 ${50 + i * 9} ${96 - i * 13}`}
+            fill="none"
+            stroke={ink}
+            strokeWidth={ring.width * 0.7}
+            strokeLinecap="round"
+            opacity={0.6 - i * 0.06}
+          />
+        ))}
+      {/* The holes of a loudspeaker. */}
+      {art.kind === 5 &&
+        Array.from({ length: 81 }, (_, i) => {
+          const [x, y] = [10 + (i % 9) * 10, 10 + Math.floor(i / 9) * 10];
+          const near = Math.max(0, 1 - Math.hypot(x - art.cx, y - art.cy) / 110);
+          return (
+            <circle
+              // biome-ignore lint/suspicious/noArrayIndexKey: the holes never move.
+              key={i}
+              cx={x}
+              cy={y}
+              r={0.8 + near * 3.2}
+              fill={ink}
+              opacity={0.18 + near * 0.4}
+            />
+          );
+        })}
       {!plain && (
         <text
           x="50"
@@ -140,7 +187,7 @@ export const StationArt = memo(function StationArt({
   const badge = large && loaded && size < MIN_LARGE_LOGO_PX;
 
   return (
-    <div className={clsx('relative isolate overflow-hidden bg-raised', className)}>
+    <div data-art className={clsx('relative isolate overflow-hidden bg-raised', className)}>
       <GeneratedArt station={station} plain={badge} />
       {station.logo && !failed && (
         <div

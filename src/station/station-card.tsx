@@ -1,9 +1,9 @@
-import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import type { Station } from '@/catalog/format';
 import { Equalizer } from '@/ui/equalizer';
 import { StationArt } from '@/ui/station-art';
 import { FavoriteButton, PlayGlyph, StationOrigin, usePlayLabel } from './station-bits';
+import { StationLink } from './station-link';
 
 export function StationCard({
   station,
@@ -23,7 +23,7 @@ export function StationCard({
         type="button"
         onClick={onPlay}
         aria-label={label}
-        className="relative block aspect-square w-full overflow-hidden rounded-[22px] transition-transform duration-300 ease-out-soft group-hover:-translate-y-1 active:scale-[0.97]"
+        className="relative block aspect-square w-full overflow-hidden rounded-[22px] transition-transform duration-300 ease-out-soft active:scale-[0.97]"
       >
         <StationArt
           station={station}
@@ -55,17 +55,15 @@ export function StationCard({
         size="sm"
         className="absolute top-1.5 right-1.5 bg-black/45 text-white opacity-0 pointer-coarse:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-black/60 aria-pressed:opacity-100"
       />
-      <Link
-        to="/station/$id"
-        params={{ id: station.id }}
-        title={station.name}
+      <StationLink
+        station={station}
         className={clsx(
           'mt-3 block truncate text-[15px] font-semibold hover:underline',
           active && 'text-tuned',
         )}
       >
         {station.name}
-      </Link>
+      </StationLink>
       <StationOrigin station={station} className="mt-0.5 text-[13px] text-muted" />
     </article>
   );

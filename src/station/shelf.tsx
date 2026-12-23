@@ -79,7 +79,7 @@ export function Shelf({
       </ShelfHeader>
       <div
         ref={scroller}
-        className="no-scrollbar -mx-5 flex snap-x scroll-px-5 gap-4 overflow-x-auto px-5 pt-1 pb-2 sm:-mx-8 sm:scroll-px-8 sm:gap-5 sm:px-8"
+        className="no-scrollbar shelf-bleed flex snap-x gap-4 overflow-x-auto pt-1 pb-2 sm:gap-5"
       >
         {stations
           ? stations.map((station) => (

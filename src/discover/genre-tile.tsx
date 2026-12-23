@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { GENRES, type GenreId } from '@/catalog/genres';
 import { useI18n } from '@/i18n';
 import { hash, seeded } from '@/lib/hash';
+import { perceptualHue } from '@/lib/hue';
 
 const POINTS = 26;
 
@@ -35,15 +36,13 @@ function waveform(id: GenreId, offset: number): string {
 
 export function GenreTile({ id, count }: { id: GenreId; count: number }) {
   const i18n = useI18n();
-  const hue = GENRES.find((g) => g.id === id)?.hue ?? 0;
+  const hue = perceptualHue(GENRES.find((g) => g.id === id)?.hue ?? 0);
   return (
     <Link
       to="/search"
       search={{ genre: [id] }}
-      className="group relative flex h-28 flex-col justify-between overflow-hidden rounded-[22px] p-4 text-white transition-transform duration-300 ease-out-soft hover:-translate-y-1 active:scale-[0.98] sm:h-32"
-      style={{
-        background: `linear-gradient(135deg, hsl(${hue} 62% 40%), hsl(${(hue + 32) % 360} 60% 23%))`,
-      }}
+      className="group relative flex h-28 flex-col justify-between overflow-hidden rounded-[22px] p-4 text-white transition-transform duration-300 ease-out-soft active:scale-[0.98] sm:h-32"
+      style={{ background: `oklch(0.47 0.13 ${hue})` }}
     >
       <svg
         viewBox="0 0 200 110"
@@ -56,7 +55,7 @@ export function GenreTile({ id, count }: { id: GenreId; count: number }) {
             key={i}
             d={waveform(id, i)}
             fill="none"
-            stroke={`hsl(${(hue + 40) % 360} 95% 82%)`}
+            stroke={`oklch(0.86 0.11 ${hue})`}
             strokeWidth={2.6 - i * 0.7}
             strokeLinejoin="round"
             opacity={0.55 - i * 0.16}

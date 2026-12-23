@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import type { Station } from '@/catalog/format';
 import { genresOf } from '@/catalog/genres';
@@ -6,6 +5,7 @@ import { useI18n } from '@/i18n';
 import { Equalizer } from '@/ui/equalizer';
 import { StationArt } from '@/ui/station-art';
 import { FavoriteButton, PlayGlyph, StationOrigin, usePlayLabel } from './station-bits';
+import { StationLink } from './station-link';
 
 export function StationRow({
   station,
@@ -49,19 +49,17 @@ export function StationRow({
         </span>
       </button>
       <div className="min-w-0 flex-1">
-        <Link
-          to="/station/$id"
-          params={{ id: station.id }}
-          title={station.name}
+        <StationLink
+          station={station}
           className={clsx(
             'block truncate text-[15px] font-semibold hover:underline',
             active && 'text-tuned',
           )}
         >
           {station.name}
-        </Link>
+        </StationLink>
         {!hideOrigin && <StationOrigin station={station} className="text-[13px] text-muted" />}
-        <p className="flex gap-1.5 truncate text-xs text-faint">
+        <p className="flex gap-1.5 truncate text-[13px] text-muted">
           {genres.length > 0 && (
             <span className="truncate">{genres.map((g) => t(`genre.${g}`)).join(', ')}</span>
           )}

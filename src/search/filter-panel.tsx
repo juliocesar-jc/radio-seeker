@@ -100,19 +100,19 @@ function OptionList({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onToggle(option.value)}
-                className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[15px] transition-colors hover:bg-line"
+                className="flex min-h-9 pointer-coarse:min-h-11 w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[15px] transition-colors hover:bg-line"
               >
                 <span
                   className={clsx(
                     'grid size-5 shrink-0 place-items-center rounded-md border text-xs transition-colors',
-                    active ? 'border-transparent bg-glow text-on-glow' : 'border-line-strong',
+                    active ? 'border-transparent bg-glow text-on-glow' : 'border-faint',
                   )}
                 >
                   {active && <Check weight="bold" />}
                 </span>
                 {option.icon}
                 <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                <span className="narrow text-sm text-faint">{i18n.number(option.count)}</span>
+                <span className="narrow text-sm text-muted">{i18n.number(option.count)}</span>
               </button>
             </li>
           );
@@ -221,7 +221,7 @@ export function FilterPanel({
               aria-label={i18n.hour(h)}
               onClick={() => onChange({ hour: filters.hour === h ? undefined : h })}
               className={clsx(
-                'narrow h-9 rounded-xl text-[15px] transition-colors',
+                'narrow h-9 pointer-coarse:h-11 rounded-xl text-[15px] transition-colors',
                 filters.hour === h
                   ? 'bg-text text-bg'
                   : h >= 6 && h < 18

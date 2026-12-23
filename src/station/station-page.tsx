@@ -1,6 +1,6 @@
 import { ArrowSquareOut, GlobeHemisphereWest, Question, ShareNetwork } from '@phosphor-icons/react';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { catalog } from '@/catalog/client';
 import type { Station } from '@/catalog/format';
 import { genresOf } from '@/catalog/genres';
@@ -68,17 +68,15 @@ function Details({ station }: { station: Station }) {
     <div className="relative isolate pb-dock">
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 -top-24 -z-10 h-[620px]"
-        style={{
-          background: `radial-gradient(90% 100% at 30% 0%, hsl(${hue} 70% 46% / .5), transparent 72%)`,
-        }}
+        className="station-field absolute inset-x-0 -top-24 -z-10 h-[27rem] sm:h-[25rem]"
+        style={{ '--hue': hue } as CSSProperties}
       />
       <div className="mx-auto max-w-[1400px] space-y-16 px-5 pt-8 sm:px-8 sm:pt-12">
         <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:gap-12">
           <StationArt
             station={station}
             large
-            className="aspect-square w-52 shrink-0 rounded-[36px] sm:w-[min(32vw,320px)]"
+            className="[view-transition-name:station-art] aspect-square w-52 shrink-0 rounded-[36px] sm:w-[min(32vw,320px)]"
           />
           <div className="min-w-0">
             <h1 className="wide text-[clamp(2rem,5.5vw,4.4rem)] leading-[1.02] text-balance [overflow-wrap:anywhere]">
