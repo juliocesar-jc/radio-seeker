@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { openCatalog } from './client';
-import type { CatalogInfo } from './protocol';
 
 export interface Query<T> {
   data: T | null;
