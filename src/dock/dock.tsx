@@ -24,6 +24,7 @@ import { useIsDesktop } from '@/lib/use-media';
 import type { Track } from '@/player/now-playing';
 import { SleepButton } from '@/player/sleep-button';
 import { isActive, usePlayer } from '@/player/store';
+import { TuningText } from '@/player/tuning-text';
 import { FavoriteButton, PlayGlyph, StationOrigin } from '@/station/station-bits';
 import { useSurprise } from '@/station/use-surprise';
 import { IconButton } from '@/ui/button';
@@ -221,7 +222,12 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
         )}
       </motion.span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-semibold">{station.name}</span>
+        <TuningText
+          tuning={status === 'connecting'}
+          className="block truncate text-[15px] font-semibold"
+        >
+          {station.name}
+        </TuningText>
         {text ? (
           <span className="block truncate text-[13px] text-muted">{text}</span>
         ) : (

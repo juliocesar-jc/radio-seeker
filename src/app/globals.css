@@ -4,6 +4,8 @@
 /* The archived first version has class names of its own. */
 @source not "../../public/old";
 
+/* Phones on their side: no height to spare. */
+@custom-variant flat (@media (max-height: 520px));
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
@@ -201,6 +203,77 @@
   }
 }
 
+@keyframes seek {
+  0% {
+    translate: -2px 0;
+  }
+  50% {
+    translate: 2px 0;
+  }
+  100% {
+    translate: -1px 0;
+  }
+}
+
+@keyframes tear {
+  0% {
+    transform: translateX(-3px);
+    clip-path: inset(12% 0 64% 0);
+  }
+  25% {
+    transform: translateX(4px);
+    clip-path: inset(58% 0 20% 0);
+  }
+  50% {
+    transform: translateX(-2px);
+    clip-path: inset(34% 0 44% 0);
+  }
+  75% {
+    transform: translateX(5px);
+    clip-path: inset(74% 0 6% 0);
+  }
+  100% {
+    transform: translateX(-4px);
+    clip-path: inset(4% 0 80% 0);
+  }
+}
+
+@keyframes lock-in {
+  from {
+    opacity: 0.4;
+    letter-spacing: 0.02em;
+  }
+}
+
+.tuning {
+  position: relative;
+  animation: lock-in 0.35s var(--ease-out-soft);
+}
+
+.tuning[data-tuning] {
+  color: color-mix(in oklab, currentColor 45%, transparent);
+  animation: none;
+}
+
+.tuning > span {
+  position: absolute;
+  inset: 0;
+  color: var(--text);
+  animation: tear 0.55s steps(1) infinite;
+}
+
+.tuning > span:last-child {
+  color: var(--tuned);
+  animation-duration: 0.83s;
+  animation-direction: reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tuning > span {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -257,6 +330,57 @@
 .maplibregl-map {
   font: inherit;
   background: none;
+}
+
+/* Shelves run off both edges of the window while their first card stays on the page's margin. */
+.shelf-bleed {
+  --edge: max(1.25rem, calc((100vw - 1400px) / 2 + 2rem));
+  margin-inline: calc(50% - 50vw);
+  padding-inline: var(--edge);
+  scroll-padding-inline: var(--edge);
+}
+
+@media (min-width: 640px) and (max-width: 1400px) {
+  .shelf-bleed {
+    --edge: 2rem;
+  }
+}
+
+/* The station's own colour behind its page. */
+.station-field {
+  background: oklch(0.24 0.06 var(--hue));
+}
+
+[data-theme="light"] .station-field {
+  background: oklch(0.88 0.06 var(--hue));
+}
+
+/* Artwork travels from the card to the page of the station. */
+::view-transition-group(station-art) {
+  animation-duration: 0.45s;
+  animation-timing-function: var(--ease-out-soft);
+}
+
+/* One flat colour from the station, and everything else derived from it. */
+.player-room {
+  --land: oklch(0.27 0.075 var(--hue));
+  --ridge: oklch(0.74 0.13 var(--hue));
+  background: oklch(0.18 0.045 var(--hue));
+  transition: background-color 0.7s;
+}
+
+[data-theme="light"] .player-room {
+  --land: oklch(0.84 0.085 var(--hue));
+  --ridge: oklch(0.5 0.16 var(--hue));
+  --muted: #45453f;
+  --tuned: #a63000;
+  background: oklch(0.92 0.045 var(--hue));
+}
+
+.player-ring {
+  border-color: var(--ridge);
+  opacity: calc((0.55 - var(--ring) * 0.13) * min(1, var(--level, 0) * 3));
+  transform: scale(calc(1 + var(--level, 0) * var(--ring) * 0.16));
 }
 
 .toaster {
