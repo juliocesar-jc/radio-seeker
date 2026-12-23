@@ -8,11 +8,13 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { Dialog } from 'radix-ui';
+import { useEffect, useRef, useState } from 'react';
 import type { Station } from '@/catalog/format';
 import { Dial } from '@/dial/dial';
 import { Transport, Volume } from '@/dock/dock';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
+import { useBackToClose } from '@/lib/use-back-to-close';
 import { useNow } from '@/lib/use-now';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
 import { IconButton } from '@/ui/button';
@@ -23,19 +25,45 @@ import { Spectrum } from './spectrum';
 import { usePlayer } from './store';
 import { useShare } from './use-share';
 
+const EXIT_MS = 750;
+
 export function NowPlayingSheet({ track }: { track: Track | null }) {
   const { t } = useI18n();
   const station = usePlayer((s) => s.station);
   const expanded = usePlayer((s) => s.expanded);
   const setExpanded = usePlayer((s) => s.setExpanded);
   const open = expanded && station !== null;
+  useBackToClose(open, () => setExpanded(false));
+  const opener = useRef<HTMLElement | null>(null);
+  // The artwork flies back to the dock on close, and that flight can end without telling the
+  // presence tracker. The screen must go away regardless.
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  useEffect(() => {
+    if (open) return;
+    const timer = setTimeout(() => setMounted(false), EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [open]);
+  if (!mounted) return null;
 
   return (
     <Dialog.Root open={open} onOpenChange={setExpanded}>
       <AnimatePresence>
         {open && (
           <Dialog.Portal forceMount>
-            <Dialog.Content asChild forceMount aria-describedby={undefined}>
+            <Dialog.Content
+              asChild
+              forceMount
+              aria-describedby={undefined}
+              onOpenAutoFocus={() => {
+                const active = document.activeElement;
+                opener.current = active instanceof HTMLElement ? active : null;
+              }}
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                opener.current?.focus({ preventScroll: true });
+              }}
+            >
               <motion.div
                 className="fixed inset-0 z-50 overflow-hidden bg-bg outline-none"
                 initial={{ y: '100%' }}
@@ -76,10 +104,8 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
           ? t('player.reconnecting')
           : t('player.paused');
 
-  const leave = (go: () => unknown) => {
-    setExpanded(false);
-    go();
-  };
+  // The new page takes the place of the player in the history.
+  const leave = (go: () => Promise<unknown>) => void go().then(() => setExpanded(false));
 
   return (
     <div className="relative flex h-dvh flex-col">
@@ -156,7 +182,9 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
                 <IconButton
                   label={t('player.showOnGlobe')}
                   onClick={() =>
-                    leave(() => navigate({ to: '/', search: {} }).then(() => flyTo(station)))
+                    leave(() =>
+                      navigate({ to: '/', search: {}, replace: true }).then(() => flyTo(station)),
+                    )
                   }
                 >
                   <GlobeHemisphereWest />
@@ -165,7 +193,9 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
               <IconButton
                 label={t('player.details')}
                 onClick={() =>
-                  leave(() => navigate({ to: '/station/$id', params: { id: station.id } }))
+                  leave(() =>
+                    navigate({ to: '/station/$id', params: { id: station.id }, replace: true }),
+                  )
                 }
               >
                 <Info />

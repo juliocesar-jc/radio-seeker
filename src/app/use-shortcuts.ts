@@ -19,6 +19,9 @@ export function useShortcuts() {
       const player = usePlayer.getState();
       const onControl =
         event.target instanceof HTMLElement && event.target.closest('button,a,[role=slider]');
+      // Covered pages stay still: only the player answers while a dialog is open.
+      const covered = document.querySelector('[role=dialog]') !== null;
+      if (covered && (event.key === '/' || event.key === 's')) return;
       switch (event.key) {
         case ' ':
           // Space on a focused button must press that button.
