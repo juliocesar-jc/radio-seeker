@@ -11,9 +11,10 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { type RefObject, useEffect, useImperativeHandle, useRef } from 'react';
 import type { Place } from '@/catalog/format';
 import { useI18n } from '@/i18n';
+import { sunAltitude, sunPosition } from '@/lib/sun';
 import { useNow } from '@/lib/use-now';
 import { useTheme } from '@/settings/theme';
-import { nightTiles, registerNight } from './night';
+import { darkness, nightTiles, registerNight } from './night';
 import { PALETTES } from './palette';
 import { sendSignal } from './signal';
 import { buildStyle, glowOpacity, HIT_LAYERS, lit, STATIONS } from './style';
@@ -67,6 +68,7 @@ function toFeatures(
   counts: Int32Array,
   origin: { lat: number; lon: number },
 ): FeatureCollection {
+  const sun = sunPosition(new Date());
   return {
     type: 'FeatureCollection',
     features: places.flatMap((place) => {
@@ -80,6 +82,7 @@ function toFeatures(
           n,
           hub: place.isCountryHub ? 1 : 0,
           // Share of the way to the other side of the planet: when the first light gets there.
+          night: darkness(sunAltitude(sun, place.lat, place.lon)),
           d: Math.acos(Math.min(1, cosAngle(origin, place))) / Math.PI,
         },
       };
@@ -318,6 +321,8 @@ export function GlobeMap(props: GlobeMapProps) {
     map.current
       ?.getSource<RasterTileSource>('night')
       ?.setTiles([nightTiles(PALETTES[theme].night, new Date())]);
+    const { places, counts, start } = latest.current;
+    map.current?.getSource<GeoJSONSource>(STATIONS)?.setData(toFeatures(places, counts, start));
   }, [period]);
 
   useEffect(() => {
@@ -338,7 +343,7 @@ export function GlobeMap(props: GlobeMapProps) {
     last.current = playing;
     if (!map.current || !from || !playing || from.index === playing.index) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    return sendSignal(map.current, from, playing, PALETTES[styled.current.theme].station);
+    return sendSignal(map.current, from, playing, PALETTES[styled.current.theme].signal);
   }, [playing]);
 
   // Where it is playing beats with the actual sound.

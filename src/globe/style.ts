@@ -6,14 +6,26 @@ import type { GlobePalette } from './palette';
 import { SIGNAL } from './signal';
 
 export const STATIONS = 'stations';
+/** From the look of a place under the sun to the look of the same place at night. */
+const byNight = (day: string | number, night: string | number): ExpressionSpecification => [
+  'interpolate',
+  ['linear'],
+  ['get', 'night'],
+  0.15,
+  day,
+  0.7,
+  night,
+];
+
+/** Light shines at night; by day it is only a mark on the map. */
 export const glowOpacity = (glow: number): ExpressionSpecification => [
   'interpolate',
   ['linear'],
   ['zoom'],
   0,
-  glow,
+  byNight(glow * 0.12, glow),
   6,
-  glow * 0.7,
+  byNight(glow * 0.08, glow * 0.7),
 ];
 
 /** How far the first wave of light has travelled: 1 lights every place up. */
@@ -150,6 +162,8 @@ export function buildStyle(
         id: 'station-hub',
         type: 'circle',
         source: STATIONS,
+        // From far away these rings would only clutter the planet.
+        minzoom: 2.4,
         maxzoom: 7,
         filter: isHub,
         paint: {
@@ -185,7 +199,7 @@ export function buildStyle(
         filter: isPlace,
         paint: {
           'circle-radius': radius(4),
-          'circle-color': palette.station,
+          'circle-color': byNight(palette.dayStation, palette.station),
           'circle-blur': 1,
           'circle-opacity': glowOpacity(palette.glow),
         },
@@ -198,9 +212,9 @@ export function buildStyle(
         layout: { 'circle-sort-key': ['get', 'n'] },
         paint: {
           'circle-radius': radius(1),
-          'circle-color': palette.stationCore,
+          'circle-color': byNight(palette.dayStationCore, palette.stationCore),
           'circle-opacity': 0.95,
-          'circle-stroke-color': palette.glow ? palette.station : palette.land,
+          'circle-stroke-color': byNight(palette.dayStation, palette.station),
           'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 2, 0, 6, 2],
         },
       },
@@ -224,7 +238,7 @@ export function buildStyle(
           'text-color': palette.label,
           'text-opacity': 0.8,
           'text-halo-color': palette.halo,
-          'text-halo-width': palette.glow ? 1.2 : 0.6,
+          'text-halo-width': 1.2,
         },
       },
       {
@@ -245,7 +259,7 @@ export function buildStyle(
         paint: {
           'text-color': palette.label,
           'text-halo-color': palette.halo,
-          'text-halo-width': palette.glow ? 1.4 : 1,
+          'text-halo-width': 1.4,
         },
       },
     ],
