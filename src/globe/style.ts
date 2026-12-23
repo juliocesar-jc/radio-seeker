@@ -1,0 +1,212 @@
+import type { FeatureCollection } from 'geojson';
+import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
+import type { Locale } from '@/i18n';
+import { NIGHT_MAX_ZOOM, nightTiles } from './night';
+import type { GlobePalette } from './palette';
+
+export const STATIONS = 'stations';
+export const HIT_LAYERS = ['station-core', 'station-hub'];
+
+const FONT = ['Noto Sans Regular'];
+
+/** A quiet map: land, water, borders and names. The stations are what shines. */
+export function buildStyle(
+  palette: GlobePalette,
+  locale: Locale,
+  stations: FeatureCollection,
+  now: Date,
+): StyleSpecification {
+  const name: ExpressionSpecification = [
+    'coalesce',
+    ['get', `name:${locale}`],
+    ['get', 'name:latin'],
+    ['get', 'name'],
+  ];
+  const isHub: ExpressionSpecification = ['==', ['get', 'hub'], 1];
+  const isPlace: ExpressionSpecification = ['==', ['get', 'hub'], 0];
+  // Area grows with the number of stations, and dots keep up with the zoom.
+  const radius = (scale: number): ExpressionSpecification => [
+    'interpolate',
+    ['exponential', 1.35],
+    ['zoom'],
+    0,
+    ['*', scale, ['+', 0.7, ['*', 0.16, ['^', ['get', 'n'], 0.42]]]],
+    4,
+    ['*', scale, ['+', 1.7, ['*', 0.5, ['^', ['get', 'n'], 0.42]]]],
+    10,
+    ['*', scale, ['+', 5, ['*', 1.5, ['^', ['get', 'n'], 0.42]]]],
+  ];
+
+  return {
+    version: 8,
+    projection: { type: 'globe' },
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sky: {
+      'atmosphere-blend': [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        0,
+        palette.atmosphere,
+        5,
+        palette.atmosphere * 0.6,
+        7,
+        0,
+      ],
+    },
+    sources: {
+      world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+      night: {
+        type: 'raster',
+        tiles: [nightTiles(palette.night, now)],
+        tileSize: 256,
+        maxzoom: NIGHT_MAX_ZOOM,
+      },
+      [STATIONS]: { type: 'geojson', data: stations, promoteId: 'i' },
+    },
+    layers: [
+      { id: 'land', type: 'background', paint: { 'background-color': palette.land } },
+      {
+        id: 'green',
+        type: 'fill',
+        source: 'world',
+        'source-layer': 'landcover',
+        filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass', 'farmland']]],
+        paint: { 'fill-color': palette.green, 'fill-opacity': 0.7 },
+      },
+      {
+        id: 'water',
+        type: 'fill',
+        source: 'world',
+        'source-layer': 'water',
+        paint: { 'fill-color': palette.water },
+      },
+      {
+        id: 'roads',
+        type: 'line',
+        source: 'world',
+        'source-layer': 'transportation',
+        minzoom: 6,
+        filter: [
+          'in',
+          ['get', 'class'],
+          ['literal', ['motorway', 'trunk', 'primary', 'secondary']],
+        ],
+        paint: {
+          'line-color': palette.road,
+          'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 6, 0.5, 12, 3],
+        },
+      },
+      {
+        id: 'regions',
+        type: 'line',
+        source: 'world',
+        'source-layer': 'boundary',
+        minzoom: 3.5,
+        filter: ['all', ['==', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]],
+        paint: { 'line-color': palette.border, 'line-opacity': 0.45, 'line-width': 0.6 },
+      },
+      {
+        id: 'countries',
+        type: 'line',
+        source: 'world',
+        'source-layer': 'boundary',
+        filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+        paint: {
+          'line-color': palette.border,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.5, 6, 1.4],
+        },
+      },
+      {
+        id: 'night',
+        type: 'raster',
+        source: 'night',
+        paint: { 'raster-fade-duration': 0, 'raster-resampling': 'linear' },
+      },
+      {
+        id: 'station-hub',
+        type: 'circle',
+        source: STATIONS,
+        maxzoom: 7,
+        filter: isHub,
+        paint: {
+          'circle-radius': radius(1.5),
+          'circle-color': 'transparent',
+          'circle-stroke-color': palette.hub,
+          'circle-stroke-width': 1.2,
+          'circle-stroke-opacity': 0.75,
+        },
+      },
+      {
+        id: 'station-glow',
+        type: 'circle',
+        source: STATIONS,
+        filter: isPlace,
+        paint: {
+          'circle-radius': radius(4),
+          'circle-color': palette.station,
+          'circle-blur': 1,
+          'circle-opacity': ['interpolate', ['linear'], ['zoom'], 0, 0.42, 6, 0.3],
+        },
+      },
+      {
+        id: 'station-core',
+        type: 'circle',
+        source: STATIONS,
+        filter: isPlace,
+        layout: { 'circle-sort-key': ['get', 'n'] },
+        paint: {
+          'circle-radius': radius(1),
+          'circle-color': palette.stationCore,
+          'circle-opacity': 0.95,
+          'circle-stroke-color': palette.station,
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 2, 0, 6, 2],
+        },
+      },
+      {
+        id: 'country-names',
+        type: 'symbol',
+        source: 'world',
+        'source-layer': 'place',
+        minzoom: 1.8,
+        maxzoom: 6,
+        filter: ['==', ['get', 'class'], 'country'],
+        layout: {
+          'text-field': name,
+          'text-font': FONT,
+          'text-size': ['interpolate', ['linear'], ['zoom'], 2, 10, 5, 15],
+          'text-letter-spacing': 0.08,
+          'text-max-width': 7,
+          'symbol-sort-key': ['get', 'rank'],
+        },
+        paint: {
+          'text-color': palette.label,
+          'text-opacity': 0.8,
+          'text-halo-color': palette.halo,
+          'text-halo-width': 1.2,
+        },
+      },
+      {
+        id: 'city-names',
+        type: 'symbol',
+        source: 'world',
+        'source-layer': 'place',
+        minzoom: 3.6,
+        filter: ['in', ['get', 'class'], ['literal', ['city', 'town']]],
+        layout: {
+          'text-field': name,
+          'text-font': FONT,
+          'text-size': ['interpolate', ['linear'], ['zoom'], 4, 11, 10, 16],
+          'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+          'text-radial-offset': 0.9,
+          'symbol-sort-key': ['get', 'rank'],
+        },
+        paint: {
+          'text-color': palette.label,
+          'text-halo-color': palette.halo,
+          'text-halo-width': 1.4,
+        },
+      },
+    ],
+  };
+}

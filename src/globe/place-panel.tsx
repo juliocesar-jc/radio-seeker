@@ -1,0 +1,134 @@
+import { Play, X } from '@phosphor-icons/react';
+import clsx from 'clsx';
+import { motion, useDragControls } from 'motion/react';
+import { useRef } from 'react';
+import { catalog } from '@/catalog/client';
+import type { Filters } from '@/catalog/filters';
+import type { Place } from '@/catalog/format';
+import { useQuery } from '@/catalog/use-catalog';
+import { useI18n } from '@/i18n';
+import { sunAltitude, sunPosition } from '@/lib/sun';
+import { useIsDesktop } from '@/lib/use-media';
+import { useNow } from '@/lib/use-now';
+import { playFromRows } from '@/station/play';
+import { PanelStationList } from '@/station/station-list';
+import { IconButton } from '@/ui/button';
+import { Flag } from '@/ui/flag';
+
+export const PANEL_WIDTH = 380;
+
+/** The sky above a place right now, from its real solar altitude. */
+function skyOf(place: Place, now: Date): string {
+  const altitude = sunAltitude(sunPosition(now), place.lat, place.lon);
+  if (altitude > 0.25) return 'linear-gradient(170deg, #2f86cf, #86c5ea)';
+  if (altitude > 0.02) return 'linear-gradient(170deg, #35669e, #e3a872)';
+  if (altitude > -0.2) return 'linear-gradient(170deg, #20264f, #c0573f)';
+  return 'linear-gradient(170deg, #0a1026, #26376b)';
+}
+
+export function PlacePanel({
+  place,
+  slug,
+  filters,
+  onClose,
+}: {
+  place: Place;
+  slug: string;
+  filters: Filters;
+  onClose: () => void;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const now = useNow();
+  const isDesktop = useIsDesktop();
+  const scroller = useRef<HTMLDivElement>(null);
+  const drag = useDragControls();
+  const query = { ...filters, place: slug };
+  const { data } = useQuery(JSON.stringify(query), () => catalog.search(query, null));
+  const title = place.name || i18n.country(place.country);
+
+  const playFirst = async () => {
+    const [row] = data?.rows ?? [];
+    if (!data || row === undefined) return;
+    const [station] = await catalog.hydrate([row]);
+    if (station) void playFromRows(data.rows, 0, station);
+  };
+
+  return (
+    <motion.aside
+      aria-label={title}
+      drag={isDesktop ? false : 'y'}
+      dragListener={false}
+      dragControls={drag}
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={{ top: 0, bottom: 0.8 }}
+      onDragEnd={(_, info) => {
+        if (info.offset.y > 90 || info.velocity.y > 500) onClose();
+      }}
+      initial={isDesktop ? { x: -40, opacity: 0 } : { y: '60%', opacity: 0 }}
+      animate={{ x: 0, y: 0, opacity: 1 }}
+      exit={isDesktop ? { x: -40, opacity: 0 } : { y: '60%', opacity: 0 }}
+      transition={{ type: 'spring', bounce: 0.12, duration: 0.5 }}
+      className={clsx(
+        'fixed z-30 flex flex-col overflow-hidden rounded-[30px] border border-line bg-surface shadow-float',
+        isDesktop
+          ? 'top-22 left-6 bottom-[calc(var(--dock-height)+3rem)]'
+          : 'inset-x-2.5 h-[46dvh]',
+      )}
+      style={
+        isDesktop
+          ? { width: PANEL_WIDTH }
+          : { bottom: 'calc(var(--dock-height) + env(safe-area-inset-bottom) + 1.25rem)' }
+      }
+    >
+      <header
+        onPointerDown={(event) => !isDesktop && drag.start(event)}
+        className="relative shrink-0 touch-none p-5 pb-4 text-white transition-[background] duration-700"
+        style={{ background: skyOf(place, now) }}
+      >
+        <div className="mx-auto -mt-2 mb-2 h-1 w-10 rounded-full bg-white/50 min-[860px]:hidden" />
+        <IconButton
+          label={t('common.close')}
+          size="sm"
+          onClick={onClose}
+          onPointerDown={(event) => event.stopPropagation()}
+          className="absolute top-3 right-3 bg-black/20 text-white hover:bg-black/35 hover:text-white"
+        >
+          <X weight="bold" />
+        </IconButton>
+        <p className="narrow text-[34px] leading-none">{i18n.time(now, place.tz)}</p>
+        <h2 className="wide mt-2 pr-8 text-2xl leading-tight text-balance [overflow-wrap:anywhere]">
+          {title}
+        </h2>
+        <div className="mt-1.5 flex items-end justify-between gap-3">
+          <p className="flex min-w-0 items-center gap-1.5 text-sm">
+            <Flag code={place.country} className="ring-white/40" />
+            <span className="truncate">
+              {place.isCountryHub
+                ? t('globe.countryHub')
+                : [place.region, i18n.country(place.country)].filter(Boolean).join(', ')}
+            </span>
+          </p>
+          {data && (
+            <p className="shrink-0 text-sm font-semibold">
+              {i18n.count('stations', data.rows.length)}
+            </p>
+          )}
+        </div>
+      </header>
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+        {place.isCountryHub && (
+          <p className="px-3 py-2 text-sm text-pretty text-muted">{t('globe.countryHubHint')}</p>
+        )}
+        {data && <PanelStationList rows={data.rows} scroller={scroller} />}
+      </div>
+      <button
+        type="button"
+        onClick={() => void playFirst()}
+        className="absolute right-4 bottom-4 flex h-12 items-center gap-2 rounded-full bg-glow px-5 font-semibold text-on-glow shadow-float transition-transform hover:scale-103 active:scale-95"
+      >
+        <Play weight="fill" /> {t('globe.playCity')}
+      </button>
+    </motion.aside>
+  );
+}
