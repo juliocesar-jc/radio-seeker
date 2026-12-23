@@ -103,8 +103,8 @@ export function SunBand({
       const side = random() > 0.5;
       return {
         id,
-        x: side ? random() * W * 0.23 : W - random() * W * 0.2,
-        y: random() * 170,
+        x: side ? random() * 23 : 100 - random() * 20,
+        y: random() * 47,
         r: 0.6 + random() * 1.3,
       };
     });
@@ -193,9 +193,6 @@ export function SunBand({
             />
           ))}
           <rect width={W} height={H} fill="url(#haze)" />
-          {stars.map((star) => (
-            <circle key={star.id} cx={star.x} cy={star.y} r={star.r} fill="#fff" opacity="0.75" />
-          ))}
           <rect
             x={hour * SLOT}
             y={arcY(x)}
@@ -229,7 +226,19 @@ export function SunBand({
           ))}
         </svg>
 
-        {/* Outside the stretched SVG, so it stays round. */}
+        {/* Stars, sun and moon live outside the stretched SVG, so they stay round. */}
+        <svg className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
+          {stars.map((star) => (
+            <circle
+              key={star.id}
+              cx={`${star.x}%`}
+              cy={`${star.y}%`}
+              r={star.r}
+              fill="#fff"
+              opacity="0.75"
+            />
+          ))}
+        </svg>
         <div
           aria-hidden="true"
           className={clsx(
@@ -271,7 +280,7 @@ export function SunBand({
         <h1 className="wide text-[clamp(1.6rem,4.4vw,3.1rem)] leading-[1.05] text-balance">
           {title}
         </h1>
-        <p className="mx-auto mt-2 max-w-lg text-[15px] text-pretty sm:text-base">{hint}</p>
+        <p className="mx-auto mt-2 max-w-lg text-[15px] text-balance sm:text-base">{hint}</p>
       </div>
     </section>
   );

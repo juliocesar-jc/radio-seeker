@@ -48,7 +48,7 @@ export function GenreTile({ id, count }: { id: GenreId; count: number }) {
       <svg
         viewBox="0 0 200 110"
         preserveAspectRatio="none"
-        className="absolute inset-0 size-full transition-transform duration-700 ease-out-soft group-hover:-translate-x-2 group-hover:scale-105"
+        className="absolute inset-0 size-full mask-l-from-30% mask-l-to-95% transition-transform duration-700 ease-out-soft group-hover:-translate-x-2 group-hover:scale-105"
         aria-hidden="true"
       >
         {[0, 1, 2].map((i) => (
