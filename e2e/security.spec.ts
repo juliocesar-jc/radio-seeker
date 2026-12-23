@@ -21,7 +21,10 @@ test('broken saved data never takes the app down', async ({ page }) => {
     localStorage.setItem('seeker:player', '{not json');
     localStorage.setItem(
       'seeker:library',
-      JSON.stringify({ state: { favorites: [null, 3, station, unsafe], recents: 'x' }, version: 1 }),
+      JSON.stringify({
+        state: { favorites: [null, 3, station, unsafe], recents: 'x' },
+        version: 1,
+      }),
     );
   });
   await page.goto('/library');
