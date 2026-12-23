@@ -1,15 +1,29 @@
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { type Connect, defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const DAY = 24 * 60 * 60;
+
+/** Serves the first version of the app at /old locally. In production, `vercel.json` does it. */
+function legacyRoute(): Plugin {
+  const rewrite: Connect.NextHandleFunction = (request, _response, next) => {
+    if (/^\/old\/?(\?|$)/.test(request.url ?? '')) request.url = '/old/index.html';
+    next();
+  };
+  return {
+    name: 'legacy-route',
+    configureServer: (server) => void server.middlewares.use(rewrite),
+    configurePreviewServer: (server) => void server.middlewares.use(rewrite),
+  };
+}
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    legacyRoute(),
     VitePWA({
       // A new version waits for the next visit: reloading would cut the music.
       registerType: 'prompt',
@@ -37,8 +51,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html}', 'icon.svg', 'assets/archivo-latin-*.woff2'],
         // Only a few stations need HLS, so it is cached when first used.
-        globIgnores: ['**/hls-*.js'],
-        navigateFallbackDenylist: [/^\/catalog\//],
+        globIgnores: ['**/hls-*.js', 'old/**'],
+        navigateFallbackDenylist: [/^\/catalog\//, /^\/old(\/|$)/],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname === '/catalog/manifest.json',
