@@ -572,13 +572,18 @@ export function createEngine(core: CatalogCore) {
       .map((s) => s.row);
   }
 
-  /** A surprise worth keeping: any match, leaning towards stations somebody listens to. */
-  /** Different rows drawn at random, the popular ones more often. */
+  /**
+   * Surprises worth keeping: different matches, leaning towards stations somebody listens to. All of
+   * them are on the map, so the globe always has somewhere to go.
+   */
   function random(filters: Filters, position: Position | null = null, count = 1): number[] {
-    const { rows } = search({ ...filters, sort: 'popular' }, position);
+    const rows = search({ ...filters, sort: 'popular' }, position).rows.filter(
+      (row) => places[core.place[row] ?? -1],
+    );
     const drawn = new Set<number>();
     for (let i = 0; i < count * 3 && drawn.size < Math.min(count, rows.length); i++) {
-      drawn.add(rows[Math.floor(Math.random() ** 2 * rows.length)] ?? 0);
+      const row = rows[Math.floor(Math.random() ** 2 * rows.length)];
+      if (row !== undefined) drawn.add(row);
     }
     return [...drawn];
   }
