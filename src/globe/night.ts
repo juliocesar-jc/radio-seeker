@@ -1,3 +1,4 @@
+import type { MultiPolygon } from 'geojson';
 import { addProtocol } from 'maplibre-gl';
 import { sunAltitude, sunPosition } from '@/lib/sun';
 
@@ -42,3 +43,34 @@ export function registerNight() {
 
 export const nightTiles = (rgba: readonly number[], date: Date) =>
   `night://${rgba.join(',')}/${Math.floor(date.getTime() / 60_000)}/{z}/{x}/{y}`;
+
+/** Below this the map is already dark enough for light text. */
+const DARK_ALTITUDE = -0.13;
+const STRIP = 4;
+
+/** The dark part of the planet as strips of longitude, precise enough to pick the colour of a name. */
+export function nightShape(date: Date): MultiPolygon {
+  const sun = sunPosition(date);
+  const coordinates: MultiPolygon['coordinates'] = [];
+  for (let west = -180; west < 180; west += STRIP) {
+    const dark = [];
+    for (let lat = -88; lat <= 88; lat += 2) {
+      if (sunAltitude(sun, lat, west + STRIP / 2) < DARK_ALTITUDE) dark.push(lat);
+    }
+    const [south] = dark;
+    const north = dark.at(-1);
+    if (south === undefined || north === undefined) continue;
+    const [s, n, east] = [south - 1, Math.min(85, north + 1), west + STRIP];
+    if (s >= n) continue;
+    coordinates.push([
+      [
+        [west, s],
+        [east, s],
+        [east, n],
+        [west, n],
+        [west, s],
+      ],
+    ]);
+  }
+  return { type: 'MultiPolygon', coordinates };
+}

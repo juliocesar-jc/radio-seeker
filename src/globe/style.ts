@@ -1,11 +1,12 @@
 import type { FeatureCollection } from 'geojson';
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
 import type { Locale } from '@/i18n';
-import { NIGHT_MAX_ZOOM, nightTiles } from './night';
+import { NIGHT_MAX_ZOOM, nightShape, nightTiles } from './night';
 import type { GlobePalette } from './palette';
 import { SIGNAL } from './signal';
 
 export const STATIONS = 'stations';
+export const OUTLINE = 'outline';
 /** From the look of a place under the sun to the look of the same place at night. */
 const byNight = (day: string | number, night: string | number): ExpressionSpecification => [
   'interpolate',
@@ -39,6 +40,17 @@ export const HIT_LAYERS = ['station-core', 'station-hub'];
 
 const FONT = ['Noto Sans Regular'];
 
+/** Colours of the names: light ones where the shadow of the planet falls. */
+export function nameColors(palette: GlobePalette, now: Date) {
+  const { label, halo, nightLabel } = palette;
+  if (!nightLabel) return { text: label, halo };
+  const byShadow = (night: string, day: string) =>
+    ['case', ['within', nightShape(now)], night, day] as ExpressionSpecification;
+  return { text: byShadow(nightLabel.text, label), halo: byShadow(nightLabel.halo, halo) };
+}
+
+export const NAME_LAYERS = ['country-names', 'city-names'];
+
 /** A quiet map: land, water, borders and names. The stations are what shines. */
 export function buildStyle(
   palette: GlobePalette,
@@ -52,6 +64,7 @@ export function buildStyle(
     ['get', 'name:latin'],
     ['get', 'name'],
   ];
+  const names = nameColors(palette, now);
   const isHub: ExpressionSpecification = ['==', ['get', 'hub'], 1];
   const isPlace: ExpressionSpecification = ['==', ['get', 'hub'], 0];
   // Area grows with the number of stations, and dots keep up with the zoom.
@@ -93,6 +106,7 @@ export function buildStyle(
         maxzoom: NIGHT_MAX_ZOOM,
       },
       [STATIONS]: { type: 'geojson', data: stations, promoteId: 'i' },
+      [OUTLINE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       [SIGNAL]: {
         type: 'geojson',
         lineMetrics: true,
@@ -100,7 +114,14 @@ export function buildStyle(
       },
     },
     layers: [
-      { id: 'land', type: 'background', paint: { 'background-color': palette.land } },
+      // Until the detailed map arrives, or without a connection: sea, and a rough drawing of the land.
+      { id: 'land', type: 'background', paint: { 'background-color': palette.water } },
+      {
+        id: OUTLINE,
+        type: 'fill',
+        source: OUTLINE,
+        paint: { 'fill-color': palette.land, 'fill-antialias': true },
+      },
       {
         id: 'green',
         type: 'fill',
@@ -235,9 +256,8 @@ export function buildStyle(
           'symbol-sort-key': ['get', 'rank'],
         },
         paint: {
-          'text-color': palette.label,
-          'text-opacity': 0.8,
-          'text-halo-color': palette.halo,
+          'text-color': names.text,
+          'text-halo-color': names.halo,
           'text-halo-width': 1.2,
         },
       },
@@ -257,8 +277,8 @@ export function buildStyle(
           'symbol-sort-key': ['get', 'rank'],
         },
         paint: {
-          'text-color': palette.label,
-          'text-halo-color': palette.halo,
+          'text-color': names.text,
+          'text-halo-color': names.halo,
           'text-halo-width': 1.4,
         },
       },

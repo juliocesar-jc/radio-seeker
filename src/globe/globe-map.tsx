@@ -15,9 +15,19 @@ import { sunAltitude, sunPosition } from '@/lib/sun';
 import { useNow } from '@/lib/use-now';
 import { useTheme } from '@/settings/theme';
 import { darkness, nightTiles, registerNight } from './night';
+import { landOutline } from './outline';
 import { PALETTES } from './palette';
 import { sendSignal } from './signal';
-import { buildStyle, glowOpacity, HIT_LAYERS, lit, STATIONS } from './style';
+import {
+  buildStyle,
+  glowOpacity,
+  HIT_LAYERS,
+  lit,
+  NAME_LAYERS,
+  nameColors,
+  OUTLINE,
+  STATIONS,
+} from './style';
 
 setWorkerUrl(workerUrl);
 
@@ -100,6 +110,14 @@ const cosAngle = (a: { lat: number; lon: number }, b: { lat: number; lon: number
 const planetZoom = (element: HTMLElement) =>
   Math.log2((Math.min(element.clientWidth * 1.12, element.clientHeight * 0.8) * Math.PI) / 512);
 
+/** Radius on screen of the edge of the planet, seen from MapLibre's camera. */
+function limbRadius(map: MapLibre): number {
+  const radius = (512 * 2 ** map.getZoom()) / (2 * Math.PI) / Math.cos(map.getCenter().lat * RAD);
+  const camera =
+    map.getContainer().clientHeight / 2 / Math.tan((map.getVerticalFieldOfView() * RAD) / 2);
+  return (camera * radius) / Math.sqrt((radius + camera) ** 2 - radius ** 2);
+}
+
 /** Distance from the canvas centre to the middle of what panels and dock leave visible. */
 const visualOffset = (
   element: HTMLElement,
@@ -108,7 +126,13 @@ const visualOffset = (
 ): [x: number, y: number] => [
   offsetX / 2,
   // On phones an open city covers the lower half.
-  element.clientWidth < 860 ? (sheet ? element.clientHeight * -0.21 : -70) : -30,
+  element.clientHeight <= 480
+    ? -18
+    : element.clientWidth < 860
+      ? sheet
+        ? element.clientHeight * -0.21
+        : -70
+      : -30,
 ];
 
 function rings(className: string): HTMLElement {
@@ -121,6 +145,7 @@ function rings(className: string): HTMLElement {
 export function GlobeMap(props: GlobeMapProps) {
   const { ref, places, counts, playing, highlighted } = props;
   const container = useRef<HTMLDivElement>(null);
+  const limb = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
   const markers = useRef<{ playing: Marker; highlighted: Marker } | null>(null);
   /** Frame of the surprise spin, 0 when the planet is not being whirled. */
@@ -180,6 +205,41 @@ export function GlobeMap(props: GlobeMapProps) {
       instance.setPaintProperty('station-hub', 'circle-stroke-opacity', lit(reach, 0.75));
     };
     if (!calm) instance.once('style.load', () => light(0));
+
+    // The rough land gives way as soon as the detailed one is on screen. After a change of theme
+    // the tiles are already here, so it happens at once.
+    let detailed = false;
+    const dress = () => {
+      if (!instance.getLayer(OUTLINE)) return;
+      const { land, water } = PALETTES[styled.current.theme];
+      instance.setPaintProperty('land', 'background-color', detailed ? land : water);
+      instance.setLayoutProperty(OUTLINE, 'visibility', detailed ? 'none' : 'visible');
+    };
+    const outline = landOutline().catch(() => null);
+    instance.on('style.load', async () => {
+      dress();
+      const shape = await outline;
+      if (shape && !detailed) instance.getSource<GeoJSONSource>(OUTLINE)?.setData(shape);
+    });
+    instance.on('sourcedata', ({ sourceId, isSourceLoaded, tile }) => {
+      if (detailed || sourceId !== 'world' || !tile || !isSourceLoaded) return;
+      detailed = true;
+      dress();
+    });
+    // Tiles, fonts and logos that do not arrive are expected without a connection.
+    instance.on('error', () => {});
+
+    const trace = () => {
+      if (!limb.current) return;
+      const size = limbRadius(instance) * 2;
+      const seen = size < 2.2 * Math.max(element.clientWidth, element.clientHeight);
+      limb.current.style.display = seen ? '' : 'none';
+      limb.current.style.width = `${size}px`;
+      limb.current.style.height = `${size}px`;
+    };
+    trace();
+    instance.on('move', trace);
+    instance.on('resize', trace);
 
     let spinning = !calm;
     let ignited = calm;
@@ -349,6 +409,12 @@ export function GlobeMap(props: GlobeMapProps) {
     map.current
       ?.getSource<RasterTileSource>('night')
       ?.setTiles([nightTiles(PALETTES[theme].night, new Date())]);
+    const names = nameColors(PALETTES[styled.current.theme], new Date());
+    for (const layer of NAME_LAYERS) {
+      if (!map.current?.getLayer(layer)) continue;
+      map.current.setPaintProperty(layer, 'text-color', names.text);
+      map.current.setPaintProperty(layer, 'text-halo-color', names.halo);
+    }
     const { places, counts, start } = latest.current;
     map.current?.getSource<GeoJSONSource>(STATIONS)?.setData(toFeatures(places, counts, start));
   }, [period]);
@@ -397,6 +463,12 @@ export function GlobeMap(props: GlobeMapProps) {
   return (
     <div className="absolute inset-0">
       <div ref={container} role="application" aria-label={t('globe.label')} className="size-full" />
+      <div
+        ref={limb}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border"
+        style={{ borderColor: PALETTES[theme].limb ?? 'transparent' }}
+      />
     </div>
   );
 }

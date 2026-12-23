@@ -8,6 +8,10 @@ export interface GlobePalette {
   road: string;
   label: string;
   halo: string;
+  /** Names where it is dark, when the colours above would not stand out there. */
+  nightLabel?: { text: string; halo: string };
+  /** Thin edge of the planet, for when its dark side would melt into the sky. */
+  limb?: string;
   /** Lights where it is night. */
   station: string;
   stationCore: string;
@@ -26,13 +30,14 @@ export interface GlobePalette {
 
 export const PALETTES: Record<ResolvedTheme, GlobePalette> = {
   dark: {
-    land: '#26354a',
-    water: '#0a111d',
-    green: '#293c51',
-    border: '#3d506b',
-    road: '#2f4059',
+    land: '#31445d',
+    water: '#0a111c',
+    green: '#344a62',
+    border: '#4b607e',
+    road: '#3d5270',
     label: '#b9c8da',
     halo: '#0c1422',
+    limb: 'rgb(150 182 226 / 0.34)',
     station: '#ff9d3c',
     stationCore: '#ffe2b3',
     dayStation: '#e8883a',
@@ -41,7 +46,7 @@ export const PALETTES: Record<ResolvedTheme, GlobePalette> = {
     signal: '#ff5c3f',
     hub: '#8fa5c0',
     atmosphere: 0.55,
-    night: [3, 6, 14, 0.62],
+    night: [3, 6, 14, 0.56],
   },
   // A printed globe: flat cobalt sea, paper land. Red pins by day, lights where night falls.
   light: {
@@ -50,8 +55,9 @@ export const PALETTES: Record<ResolvedTheme, GlobePalette> = {
     green: '#ecece7',
     border: '#aeb3c6',
     road: '#d5d7de',
-    label: '#141c4a',
+    label: '#121212',
     halo: '#f7f7f4',
+    nightLabel: { text: '#ffffff', halo: '#1a2358' },
     station: '#ffb93f',
     stationCore: '#ffd27a',
     dayStation: '#e63c00',

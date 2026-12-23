@@ -22,7 +22,10 @@ export function MapCredits({ inline = false }: { inline?: boolean }) {
   const { t } = useI18n();
   if (inline) {
     return (
-      <div className="fixed right-6 bottom-4 z-20 text-right text-[11px] leading-snug text-muted">
+      <div
+        data-console
+        className="glass fixed right-6 bottom-4 z-20 rounded-xl px-2.5 py-1.5 text-right text-[11px] leading-snug"
+      >
         <Links />
       </div>
     );
