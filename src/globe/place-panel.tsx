@@ -45,7 +45,7 @@ export function PlacePanel({
   const drag = useDragControls();
   const query = { ...filters, place: slug };
   const { data } = useQuery(JSON.stringify(query), () => catalog.search(query, null));
-  const title = place.name || i18n.country(place.country);
+  const title = i18n.place(place);
 
   const playFirst = async () => {
     const [row] = data?.rows ?? [];
@@ -100,35 +100,39 @@ export function PlacePanel({
         <h2 className="wide mt-2 pr-8 text-2xl leading-tight text-balance [overflow-wrap:anywhere]">
           {title}
         </h2>
-        <div className="mt-1.5 flex items-end justify-between gap-3">
-          <p className="flex min-w-0 items-center gap-1.5 text-sm">
-            <Flag code={place.country} className="ring-white/40" />
-            <span className="truncate">
-              {place.isCountryHub
-                ? t('globe.countryHub')
-                : [place.region, i18n.country(place.country)].filter(Boolean).join(', ')}
-            </span>
-          </p>
-          {data && (
-            <p className="shrink-0 text-sm font-semibold">
-              {i18n.count('stations', data.rows.length)}
+        <div className="mt-2 flex items-center gap-3">
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="flex min-w-0 items-center gap-1.5">
+              <Flag code={place.country} className="ring-white/40" />
+              <span className="truncate">
+                {place.isCountryHub
+                  ? t('globe.countryHub')
+                  : [place.region, i18n.country(place.country)].filter(Boolean).join(', ')}
+              </span>
             </p>
-          )}
+            {/* Holds its line while loading, so the header never jumps. */}
+            <p className="mt-0.5 min-h-5 font-semibold">
+              {data && i18n.count('stations', data.rows.length)}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label={t('globe.playCity')}
+            title={t('globe.playCity')}
+            onClick={() => void playFirst()}
+            onPointerDown={(event) => event.stopPropagation()}
+            className="grid size-13 shrink-0 place-items-center rounded-full bg-white text-xl text-[#0a1026] transition-transform hover:scale-106 active:scale-94"
+          >
+            <Play weight="fill" />
+          </button>
         </div>
       </header>
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 pb-20">
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {place.isCountryHub && (
           <p className="px-3 py-2 text-sm text-pretty text-muted">{t('globe.countryHubHint')}</p>
         )}
         {data && <PanelStationList rows={data.rows} scroller={scroller} />}
       </div>
-      <button
-        type="button"
-        onClick={() => void playFirst()}
-        className="absolute right-4 bottom-4 flex h-12 items-center gap-2 rounded-full bg-glow px-5 font-semibold text-on-glow shadow-float transition-transform hover:scale-103 active:scale-95"
-      >
-        <Play weight="fill" /> {t('globe.playCity')}
-      </button>
     </motion.aside>
   );
 }

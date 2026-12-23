@@ -25,6 +25,7 @@ import { Empty } from '@/ui/empty';
 import { showToast } from '@/ui/toast';
 import { useFocus } from './focus';
 import { type GlobeHandle, type GlobeHover, GlobeMap } from './globe-map';
+import { MapCredits } from './map-credits';
 import { PANEL_WIDTH, PlacePanel } from './place-panel';
 import { Backdrop } from './starfield';
 
@@ -175,9 +176,7 @@ export function GlobePage() {
           className="glass pointer-events-none absolute z-20 -translate-x-1/2 rounded-2xl px-3.5 py-2 text-center whitespace-nowrap shadow-float"
           style={{ left: hover.x, top: hover.y - 64 }}
         >
-          <p className="text-[15px] leading-tight font-semibold">
-            {hover.place.name || i18n.country(hover.place.country)}
-          </p>
+          <p className="text-[15px] leading-tight font-semibold">{i18n.place(hover.place)}</p>
           <p className="text-[13px] leading-tight text-muted">
             {i18n.count('stations', hover.count)}
           </p>
@@ -217,28 +216,31 @@ export function GlobePage() {
         </div>
       </div>
 
-      <div className="glass fixed top-[46%] right-3 z-20 flex -translate-y-1/2 flex-col rounded-full shadow-float sm:right-6">
-        <IconButton
-          label={t('globe.zoomIn')}
-          className="pointer-coarse:hidden"
-          onClick={() => globe.current?.zoomBy(1)}
-        >
-          <Plus weight="bold" />
-        </IconButton>
-        <IconButton
-          label={t('globe.zoomOut')}
-          className="pointer-coarse:hidden"
-          onClick={() => globe.current?.zoomBy(-1)}
-        >
-          <Minus weight="bold" />
-        </IconButton>
-        <IconButton label={t('globe.north')} onClick={() => globe.current?.reset()}>
-          <GlobeHemisphereWest />
-        </IconButton>
-        <IconButton label={t('globe.locate')} onClick={() => void locate()}>
-          <Crosshair />
-        </IconButton>
-      </div>
+      {(isDesktop || !open) && (
+        <div className="glass fixed top-[46%] right-3 z-20 flex -translate-y-1/2 flex-col rounded-full shadow-float sm:right-6">
+          <IconButton
+            label={t('globe.zoomIn')}
+            className="pointer-coarse:hidden"
+            onClick={() => globe.current?.zoomBy(1)}
+          >
+            <Plus weight="bold" />
+          </IconButton>
+          <IconButton
+            label={t('globe.zoomOut')}
+            className="pointer-coarse:hidden"
+            onClick={() => globe.current?.zoomBy(-1)}
+          >
+            <Minus weight="bold" />
+          </IconButton>
+          <IconButton label={t('globe.north')} onClick={() => globe.current?.reset()}>
+            <GlobeHemisphereWest />
+          </IconButton>
+          <IconButton label={t('globe.locate')} onClick={() => void locate()}>
+            <Crosshair />
+          </IconButton>
+          <MapCredits />
+        </div>
+      )}
 
       <AnimatePresence>
         {open && info.data && (

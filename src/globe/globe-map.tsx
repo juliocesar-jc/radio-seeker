@@ -115,7 +115,8 @@ export function GlobeMap(props: GlobeMapProps) {
         maxPitch: 0,
         dragRotate: false,
         pitchWithRotate: false,
-        attributionControl: { compact: false },
+        // `MapCredits` shows them in a place that nothing covers.
+        attributionControl: false,
         fadeDuration: 150,
       });
     } catch {
