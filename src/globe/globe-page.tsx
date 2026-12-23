@@ -176,10 +176,6 @@ export function GlobePage() {
         </motion.div>
       )}
 
-      {/* Up close, map labels would run under the controls. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-linear-to-b from-bg/85 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-linear-to-t from-bg from-50% to-transparent dark:h-72 dark:from-35%" />
-
       {hover && (
         <div
           className="glass pointer-events-none absolute z-20 -translate-x-1/2 rounded-2xl px-3.5 py-2 text-center whitespace-nowrap"
@@ -269,30 +265,38 @@ export function GlobePage() {
         <div
           className="fixed inset-x-0 z-10"
           style={{
-            bottom: 'calc(var(--dock-height, 5rem) + env(safe-area-inset-bottom) + 1.1rem)',
+            bottom: 'calc(var(--dock-height, 5rem) + env(safe-area-inset-bottom) + 1.25rem)',
             paddingLeft: covered,
           }}
         >
           {view.data && (
-            <p className="mb-1 text-center text-[13px] font-medium text-muted" aria-live="polite">
-              {t('globe.live', { n: i18n.number(view.data.total) })}
+            <p className="mb-2 text-center" aria-live="polite">
+              <span className="glass inline-block rounded-full px-3 py-1 text-[13px] font-medium text-muted">
+                {t('globe.live', { n: i18n.number(view.data.total) })}
+              </span>
             </p>
           )}
           {stations.length > 0 ? (
-            <Dial
-              stations={stations}
-              index={tuned >= 0 ? tuned : Math.floor(stations.length / 2)}
-              offAir={station !== null && tuned < 0}
-              className="mx-auto max-w-4xl"
-              onPass={setPassing}
-              onTune={(next) => {
-                setPassing(null);
-                play(next, stations);
-                if (next.place) globe.current?.flyTo(next.place);
-              }}
-            />
+            // The front plate of the radio: solid, so names never fight with the map behind.
+            <div className="glass mx-2.5 overflow-hidden rounded-[28px] sm:mx-auto sm:max-w-4xl">
+              <Dial
+                stations={stations}
+                index={tuned >= 0 ? tuned : Math.floor(stations.length / 2)}
+                offAir={station !== null && tuned < 0}
+                onPass={setPassing}
+                onTune={(next) => {
+                  setPassing(null);
+                  play(next, stations);
+                  if (next.place) globe.current?.flyTo(next.place);
+                }}
+              />
+            </div>
           ) : (
-            band.data && <p className="pb-6 text-center text-sm text-muted">{t('dial.empty')}</p>
+            band.data && (
+              <p className="glass mx-auto w-fit rounded-full px-4 py-2 text-sm text-muted">
+                {t('dial.empty')}
+              </p>
+            )
           )}
         </div>
       )}

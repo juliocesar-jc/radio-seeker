@@ -1,4 +1,5 @@
 import { Link, Outlet, useLocation } from '@tanstack/react-router';
+import clsx from 'clsx';
 import { MotionConfig } from 'motion/react';
 import { Dock } from '@/dock/dock';
 import { useI18n } from '@/i18n';
@@ -40,7 +41,11 @@ export function Shell() {
             : 'relative z-10 mx-auto flex max-w-[1400px] items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-8 sm:pt-5'
         }
       >
-        <Link to="/" aria-label="Radio Seeker" className="rounded-full">
+        <Link
+          to="/"
+          aria-label="Radio Seeker"
+          className={clsx('rounded-full', onGlobe && 'glass p-0.5 min-[1000px]:pr-4')}
+        >
           <Logo compact={onGlobe} />
         </Link>
         <SettingsMenu className={onGlobe ? 'glass' : undefined} />
