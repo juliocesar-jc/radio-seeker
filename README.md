@@ -23,6 +23,17 @@ Rádio ao vivo do mundo inteiro: gire o globo, mexa no dial ou busque por cidade
 - **Biblioteca**: favoritas e recentes ficam no navegador, com exportação em `.m3u`. As favoritas da versão antiga são importadas.
 - Tema claro e escuro, português, inglês e espanhol, instalável como app.
 
+## Antes e depois
+
+A primeira versão continua funcionando em `/old`, com o código original. Em `/evolution` dá para comparar as duas arrastando uma agulha e rodar a mesma busca nos dois mecanismos.
+
+| 2024                                                                | 2026                                                              |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| ![Tela inicial da versão antiga](public/evolution/old-home.jpg)     | ![Tela inicial da versão nova](public/evolution/new-home.jpg)     |
+| ![Busca por jazz na versão antiga](public/evolution/old-search.jpg) | ![Busca por jazz na versão nova](public/evolution/new-search.jpg) |
+
+`public/old` é um site estático já compilado. Para gerá-lo de novo a partir do histórico do git, use `scripts/build-legacy.sh`.
+
 ## Rodar
 
 Requer Node 22.18 ou mais novo.
