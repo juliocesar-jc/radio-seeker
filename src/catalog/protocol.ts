@@ -6,6 +6,8 @@ export interface CatalogInfo {
   manifest: CatalogManifest;
   places: Place[];
   slugs: string[];
+  /** Stations per place, before any filter. */
+  placeTotals: Int32Array;
 }
 
 /** Everything the UI can ask the catalog worker. */

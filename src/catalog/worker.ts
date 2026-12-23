@@ -97,7 +97,12 @@ const handlers: Handlers = {
       shard: memoAsync((index) => getJson<DetailRow[]>(`${root}/d/${index}.json`)),
       ids: () => ids('ids'),
     };
-    return { manifest, places: engine.places, slugs: engine.slugs };
+    return {
+      manifest,
+      places: engine.places,
+      slugs: engine.slugs,
+      placeTotals: engine.placeTotals,
+    };
   },
   search: (filters, position) => ready().engine.search(filters, position),
   suggest: (query) => ready().engine.suggest(query),
