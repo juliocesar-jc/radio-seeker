@@ -8,12 +8,16 @@ import { useDial } from './use-dial';
 
 const STEP = 148;
 const MINOR = STEP / 8;
+/** Notches drawn to each side of the needle: a queue can have hundreds. */
+const REACH = 8;
 
 interface DialProps {
   stations: Station[];
   index: number;
   onTune: (station: Station) => void;
   onPass?: (station: Station) => void;
+  /** What is playing is not on this band: the needle only points, it does not claim. */
+  offAir?: boolean;
   className?: string;
 }
 
@@ -21,7 +25,7 @@ interface DialProps {
  * A tuning band where each notch is a real station. Notches carry the station's local time, so a
  * band sorted from west to east reads as the day moving across the planet.
  */
-export function Dial({ stations, index, onTune, onPass, className }: DialProps) {
+export function Dial({ stations, index, onTune, onPass, offAir = false, className }: DialProps) {
   const { t } = useI18n();
   const { ref, x, passing } = useDial({
     count: stations.length,
@@ -30,6 +34,8 @@ export function Dial({ stations, index, onTune, onPass, className }: DialProps) 
     onTune: (i) => stations[i] && onTune(stations[i]),
     onPass: (i) => stations[i] && onPass?.(stations[i]),
   });
+
+  const first = Math.max(0, passing - REACH);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const move = { ArrowLeft: -1, ArrowRight: 1, PageUp: -5, PageDown: 5 }[event.key];
@@ -74,11 +80,16 @@ export function Dial({ stations, index, onTune, onPass, className }: DialProps) 
             backgroundImage: `repeating-linear-gradient(to right, var(--muted) 0 1px, transparent 1px ${MINOR}px)`,
           }}
         />
-        {stations.map((station, i) => (
-          <Notch key={station.id} station={station} x={i * STEP} active={i === passing} />
+        {stations.slice(first, passing + REACH + 1).map((station, i) => (
+          <Notch
+            key={station.id}
+            station={station}
+            x={(first + i) * STEP}
+            active={first + i === passing}
+          />
         ))}
       </motion.div>
-      <Needle />
+      <Needle offAir={offAir} />
     </div>
   );
 }
@@ -127,8 +138,14 @@ const Notch = memo(function Notch({
   );
 });
 
-function Needle() {
+function Needle({ offAir }: { offAir: boolean }) {
   return (
-    <div className="pointer-events-none absolute bottom-0 left-1/2 h-7 w-[3px] -translate-x-1/2 rounded-t-full bg-needle" />
+    <div
+      className={clsx(
+        'transition-colors duration-300',
+        offAir ? 'bg-muted' : 'bg-needle',
+        'pointer-events-none absolute bottom-0 left-1/2 h-7 w-[3px] -translate-x-1/2 rounded-t-full',
+      )}
+    />
   );
 }

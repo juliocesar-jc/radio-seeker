@@ -34,6 +34,20 @@ export function createI18n(locale: Locale) {
   const regions = new Intl.DisplayNames([format], { type: 'region' });
   const languages = new Intl.DisplayNames([format], { type: 'language' });
 
+  // Creating a formatter costs far more than using it, and lists show hundreds of clocks.
+  const clocks = new Map<string | undefined, Intl.DateTimeFormat>();
+  const clock = (timeZone?: string) => {
+    const known = clocks.get(timeZone);
+    if (known) return known;
+    const created = new Intl.DateTimeFormat(format, {
+      hour: format === 'en' ? 'numeric' : '2-digit',
+      minute: '2-digit',
+      timeZone,
+    });
+    clocks.set(timeZone, created);
+    return created;
+  };
+
   const named = (names: Intl.DisplayNames, code: string) => {
     try {
       return names.of(code) ?? code;
@@ -47,7 +61,8 @@ export function createI18n(locale: Locale) {
     t: (key: MessageKey, vars?: Vars) => fill(messages[key], vars),
     /** Picks the plural form and formats the number: `count('stations', 1200)`. */
     count: (base: PluralBase, n: number) => {
-      const form = plural.select(n) === 'one' ? 'one' : 'other';
+      // CLDR has "0 rádio" in Portuguese; nobody says that.
+      const form = n !== 0 && plural.select(n) === 'one' ? 'one' : 'other';
       return fill(messages[`${base}_${form}`], { n: number.format(n) });
     },
     number: (n: number) => number.format(n),
@@ -60,16 +75,8 @@ export function createI18n(locale: Locale) {
       const name = named(languages, code);
       return name.charAt(0).toLocaleUpperCase(format) + name.slice(1);
     },
-    time: (date: Date, timeZone?: string) =>
-      new Intl.DateTimeFormat(format, { hour: '2-digit', minute: '2-digit', timeZone }).format(
-        date,
-      ),
-    hour: (hour: number) =>
-      new Intl.DateTimeFormat(format, {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'UTC',
-      }).format(Date.UTC(2026, 0, 1, hour)),
+    time: (date: Date, timeZone?: string) => clock(timeZone).format(date),
+    hour: (hour: number) => clock('UTC').format(Date.UTC(2026, 0, 1, hour)),
     date: (date: Date) => new Intl.DateTimeFormat(format, { dateStyle: 'medium' }).format(date),
   };
 }
