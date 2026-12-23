@@ -77,7 +77,7 @@ function Details({ station }: { station: Station }) {
         <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:gap-12">
           <StationArt
             station={station}
-            eager
+            large
             className="aspect-square w-52 shrink-0 rounded-[36px] shadow-[0_40px_80px_-30px_rgb(0_0_0/.65)] sm:w-[min(32vw,320px)]"
           />
           <div className="min-w-0">

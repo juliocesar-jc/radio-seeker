@@ -25,7 +25,14 @@ function monogram(name: string): string {
  * Artwork drawn from the station's identity, like a waveform only it has. Shown while the logo
  * loads and whenever there is no usable one, so a broken image is never seen.
  */
-function GeneratedArt({ station }: { station: Pick<Station, 'id' | 'name' | 'genres'> }) {
+function GeneratedArt({
+  station,
+  plain,
+}: {
+  station: Pick<Station, 'id' | 'name' | 'genres'>;
+  /** Leaves out the initials, to serve as a background. */
+  plain: boolean;
+}) {
   const art = useMemo(() => {
     const seed = hash(station.id);
     const random = seeded(seed);
@@ -93,45 +100,53 @@ function GeneratedArt({ station }: { station: Pick<Station, 'id' | 'name' | 'gen
             opacity={ring.opacity}
           />
         ))}
-      <text
-        x="50"
-        y="51"
-        fill="#fff"
-        fontSize={monogram(station.name).length > 2 ? 27 : 34}
-        fontWeight="760"
-        textAnchor="middle"
-        dominantBaseline="central"
-        style={{ fontStretch: '125%', letterSpacing: '-0.04em' }}
-      >
-        {monogram(station.name)}
-      </text>
+      {!plain && (
+        <text
+          x="50"
+          y="51"
+          fill="#fff"
+          fontSize={monogram(station.name).length > 2 ? 27 : 34}
+          fontWeight="760"
+          textAnchor="middle"
+          dominantBaseline="central"
+          style={{ fontStretch: '125%', letterSpacing: '-0.04em' }}
+        >
+          {monogram(station.name)}
+        </text>
+      )}
     </svg>
   );
 }
 
 /** Favicons blown up to artwork size look worse than no logo. */
 const MIN_LOGO_PX = 56;
+/** Below this, a logo filling the big artwork would be a blur: it becomes a badge instead. */
+const MIN_LARGE_LOGO_PX = 220;
 
 export const StationArt = memo(function StationArt({
   station,
   className,
-  eager = false,
+  large = false,
 }: {
   station: Station;
   className?: string;
-  eager?: boolean;
+  /** Shown alone at full size: loads first and needs a sharper logo. */
+  large?: boolean;
 }) {
-  const [logo, setLogo] = useState<{ src: string; ok: boolean } | null>(null);
-  const loaded = logo?.src === station.logo && logo.ok;
-  const failed = logo?.src === station.logo && !logo.ok;
+  const [logo, setLogo] = useState<{ src: string; size: number } | null>(null);
+  const size = logo?.src === station.logo ? logo.size : null;
+  const loaded = size !== null && size >= MIN_LOGO_PX;
+  const failed = size !== null && !loaded;
+  const badge = large && loaded && size < MIN_LARGE_LOGO_PX;
 
   return (
     <div className={clsx('relative isolate overflow-hidden bg-raised', className)}>
-      <GeneratedArt station={station} />
+      <GeneratedArt station={station} plain={badge} />
       {station.logo && !failed && (
         <div
           className={clsx(
-            'absolute inset-0 bg-white transition-opacity duration-500',
+            'absolute overflow-hidden bg-white transition-opacity duration-500',
+            badge ? 'inset-[29%] rounded-[22%] shadow-2xl' : 'inset-0',
             loaded ? 'opacity-100' : 'opacity-0',
           )}
         >
@@ -139,18 +154,15 @@ export const StationArt = memo(function StationArt({
             key={station.logo}
             src={station.logo}
             alt=""
-            loading={eager ? 'eager' : 'lazy'}
+            loading={large ? 'eager' : 'lazy'}
             decoding="async"
             referrerPolicy="no-referrer"
             draggable={false}
             className="size-full object-contain"
             onLoad={({ currentTarget: img }) =>
-              setLogo({
-                src: station.logo,
-                ok: Math.min(img.naturalWidth, img.naturalHeight) >= MIN_LOGO_PX,
-              })
+              setLogo({ src: station.logo, size: Math.min(img.naturalWidth, img.naturalHeight) })
             }
-            onError={() => setLogo({ src: station.logo, ok: false })}
+            onError={() => setLogo({ src: station.logo, size: 0 })}
           />
         </div>
       )}
