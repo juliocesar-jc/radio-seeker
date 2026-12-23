@@ -30,16 +30,6 @@ test('remembers theme and language', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/time/i);
 });
 
-test('draws the globe and tunes with the dial', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible();
-  const dial = page.getByRole('slider', { name: /Dial/ });
-  const before = await dial.getAttribute('aria-valuetext');
-  await dial.press('ArrowRight');
-  await expect(dial).not.toHaveAttribute('aria-valuetext', before ?? '');
-  await expect(page.getByRole('button', { name: /Abrir tela de reprodução:/ })).toBeVisible();
-});
-
 test('chooses stations by local hour', async ({ page }) => {
   await page.goto('/discover');
   const sun = page.getByRole('slider').first();

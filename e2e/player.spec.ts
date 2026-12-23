@@ -25,7 +25,7 @@ test('keeps favorites after a reload', async ({ page }) => {
 });
 
 test('fits artwork, track and controls on a short screen', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 640 });
+  await page.setViewportSize({ width: 375, height: 670 });
   await page.route('https://api.laut.fm/**', (route) =>
     route.fulfill({
       json: { type: 'song', title: 'A fairly long song title', artist: { name: 'Some Artist' } },

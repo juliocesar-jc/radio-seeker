@@ -8,7 +8,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: 3,
+  workers: process.env.CI ? 3 : 8,
   reporter: process.env.CI ? 'github' : 'list',
   timeout: 20_000,
   use: {
@@ -20,8 +20,6 @@ export default defineConfig({
     launchOptions: {
       // Points to an already installed Chromium when Playwright's own is missing.
       executablePath: process.env.CHROMIUM_PATH,
-      // The globe needs WebGL, which CI machines only have in software.
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
     },
   },
   projects: [

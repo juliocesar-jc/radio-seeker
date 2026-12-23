@@ -28,7 +28,7 @@ test('broken saved data never takes the app down', async ({ page }) => {
     );
   });
   await page.goto('/library');
-  await expect(page.getByText('Boa')).toBeVisible();
-  await expect(page.getByText('Má', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Boa' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Má' })).toBeVisible();
   await expect(page.locator('a[href^="javascript"]')).toHaveCount(0);
 });
