@@ -12,6 +12,7 @@ export interface AudioEvents {
 
 const CONNECT_TIMEOUT = 14_000;
 const MAX_RECONNECTS = 3;
+const HEALTHY_AFTER = 60_000;
 
 /** iOS suspends Web Audio when the screen locks, which would stop the radio. */
 const isIos =
@@ -43,6 +44,7 @@ export function createAudio(events: AudioEvents) {
   let teardown: (() => void) | null = null;
   let volume = 1;
   let fade = 1;
+  let fading = 0;
   const refusesCors = new Set<string>();
 
   const applyVolume = () => {
@@ -141,7 +143,7 @@ export function createAudio(events: AudioEvents) {
   async function play(station: Station) {
     const current = ++session;
     release();
-    fade = 1;
+    // A station picked during the final fade of the sleep timer still goes to sleep.
     applyVolume();
 
     const hls = isHls(station);
@@ -180,6 +182,7 @@ export function createAudio(events: AudioEvents) {
     const controller = new AbortController();
     const { signal } = controller;
     const stopHls = teardown;
+    const healthySince = performance.now();
     let stalled: ReturnType<typeof setTimeout> | undefined;
     teardown = () => {
       controller.abort();
@@ -191,6 +194,8 @@ export function createAudio(events: AudioEvents) {
       if (current !== session || signal.aborted) return;
       controller.abort();
       clearTimeout(stalled);
+      // A drop after a long healthy stretch is a new problem, not the same one again.
+      if (performance.now() - healthySince > HEALTHY_AFTER) reconnects = 0;
       if (reconnects >= MAX_RECONNECTS) {
         release();
         return events.onFailure('offline');
@@ -242,15 +247,16 @@ export function createAudio(events: AudioEvents) {
   function stop() {
     session++;
     release();
+    cancelFade();
   }
 
   /** Lowers the volume over `seconds`, then stops. Used by the sleep timer. */
   function fadeOut(seconds: number): Promise<void> {
-    const current = session;
+    const run = ++fading;
     const started = performance.now();
     return new Promise((resolve) => {
       const step = () => {
-        if (current !== session) return resolve();
+        if (run !== fading) return resolve();
         fade = Math.max(0, 1 - (performance.now() - started) / (seconds * 1000));
         applyVolume();
         if (fade > 0) setTimeout(step, 100);
@@ -258,6 +264,12 @@ export function createAudio(events: AudioEvents) {
       };
       step();
     });
+  }
+
+  function cancelFade() {
+    fading++;
+    fade = 1;
+    applyVolume();
   }
 
   /** Radio static, 0–1. Synthesised, so it costs no download. */
@@ -295,6 +307,7 @@ export function createAudio(events: AudioEvents) {
     play,
     stop,
     fadeOut,
+    cancelFade,
     setNoise,
     setVolume(value: number) {
       volume = value;

@@ -37,6 +37,8 @@ interface PlayerState {
 let engine: AudioEngine | null = null;
 let listening: ReturnType<typeof setTimeout>[] = [];
 let sleepTimer: ReturnType<typeof setTimeout> | undefined;
+/** Changes when the timer is replaced or cancelled, even halfway through the final fade. */
+let sleepRun = 0;
 
 /** Created on first use: browsers only allow audio after a gesture. */
 export function audio(): AudioEngine {
@@ -135,12 +137,15 @@ export const usePlayer = create<PlayerState>()(
 
       sleepIn(minutes) {
         clearTimeout(sleepTimer);
+        const run = ++sleepRun;
+        engine?.cancelFade();
         if (minutes === null) return set({ sleepAt: null });
         const ms = minutes * 60_000;
         set({ sleepAt: Date.now() + ms });
         sleepTimer = setTimeout(
           async () => {
             await engine?.fadeOut(FADE_SECONDS);
+            if (run !== sleepRun) return;
             set({ sleepAt: null });
             get().pause();
           },
