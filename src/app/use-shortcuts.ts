@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { useLibrary } from '@/library/store';
 import { usePlayer } from '@/player/store';
+import { focusSearch } from '@/search/focus';
 import { useSurprise } from '@/station/use-surprise';
 
 const isTyping = (target: EventTarget | null) =>
@@ -31,7 +32,7 @@ export function useShortcuts() {
           break;
         case '/':
           void navigate({ to: '/search' });
-          requestAnimationFrame(() => document.getElementById('search-input')?.focus());
+          focusSearch();
           break;
         case 'm':
           player.toggleMute();

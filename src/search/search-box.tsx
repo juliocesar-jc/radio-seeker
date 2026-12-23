@@ -8,6 +8,7 @@ import { useQuery } from '@/catalog/use-catalog';
 import { useI18n } from '@/i18n';
 import { IconButton } from '@/ui/button';
 import { Flag } from '@/ui/flag';
+import { claimPendingFocus, focusSearch, SEARCH_INPUT_ID } from './focus';
 
 const TYPING_PAUSE = 120;
 
@@ -43,6 +44,8 @@ export function SearchBox({
 
   // The URL can change from outside: back button, cleared filters, picked suggestion.
   useEffect(() => setText(value), [value]);
+
+  useEffect(claimPendingFocus, []);
 
   useEffect(() => {
     if (text === value) return;
@@ -108,7 +111,7 @@ export function SearchBox({
       <div className="flex h-16 items-center gap-3 rounded-full border border-line bg-surface pr-2.5 pl-6 transition-[border-color,box-shadow] focus-within:border-glow focus-within:shadow-[0_0_0_4px_color-mix(in_oklab,var(--glow)_18%,transparent)]">
         <MagnifyingGlass weight="bold" className="shrink-0 text-xl text-muted" />
         <input
-          id="search-input"
+          id={SEARCH_INPUT_ID}
           type="text"
           role="combobox"
           enterKeyHint="search"
@@ -136,7 +139,7 @@ export function SearchBox({
             onClick={() => {
               setText('');
               onText('');
-              document.getElementById('search-input')?.focus();
+              focusSearch();
             }}
           >
             <X weight="bold" />

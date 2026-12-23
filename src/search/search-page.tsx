@@ -142,7 +142,7 @@ export function SearchPage() {
         )}
         <section className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="wide mr-auto text-xl sm:text-2xl" aria-live="polite">
+            <p className="wide mr-auto text-2xl max-sm:w-full" aria-live="polite">
               {data ? i18n.count('stations', data.rows.length) : t('common.loading')}
             </p>
             {!isDesktop && (
@@ -242,7 +242,10 @@ function SortSelect({
       value={value}
       onValueChange={(sort) => onChange(sort === 'best' ? undefined : (sort as Sort))}
     >
-      <Select.Trigger aria-label={t('search.label')} className={buttonStyles()}>
+      <Select.Trigger
+        aria-label={`${t('sort.label')}: ${t(`sort.${value}`)}`}
+        className={buttonStyles()}
+      >
         <Select.Value>{t(`sort.${value}`)}</Select.Value>
         <Select.Icon>
           <CaretDown weight="bold" className="text-sm text-muted" />
