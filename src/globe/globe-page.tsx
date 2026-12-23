@@ -101,6 +101,7 @@ export function GlobePage() {
   const target = useFocus((s) => s.target);
   useEffect(() => {
     if (!target?.station.place || !places) return;
+    setOpen(null);
     // Wait for the map to exist when arriving from another page.
     const timer = setTimeout(() => {
       if (target.station.place) globe.current?.flyTo(target.station.place, 5, target.whirl);
@@ -287,7 +288,10 @@ export function GlobePage() {
                 onTune={(next) => {
                   setPassing(null);
                   play(next, stations);
-                  if (next.place) globe.current?.flyTo(next.place);
+                  if (!next.place) return;
+                  // An open city panel follows the dial, and the camera follows the panel.
+                  if (open && open.index !== next.place.index) setOpen(next.place);
+                  else globe.current?.flyTo(next.place);
                 }}
               />
             </div>
