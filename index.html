@@ -1,12 +1,37 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Radio Seeker</title>
+    <meta
+      name="description"
+      content="Live radio from every corner of the planet: spin the globe, turn the dial or search by city, genre and language. Free, no sign-up."
+    />
+    <meta name="theme-color" content="#080c14" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Radio Seeker" />
+    <meta property="og:description" content="Live radio from every corner of the planet." />
+    <meta property="og:image" content="https://radio-seeker.vercel.app/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+    <script>
+      // Theme and language before the first paint. `useDocumentPreferences` takes over from here.
+      try {
+        const { theme, locale } =
+          JSON.parse(localStorage.getItem('seeker:settings') ?? '{}').state ?? {};
+        const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        const root = document.documentElement;
+        root.dataset.theme = theme === 'light' || theme === 'dark' ? theme : system;
+        if (locale) root.lang = locale;
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>Radio Seeker needs JavaScript to play radio.</noscript>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>
