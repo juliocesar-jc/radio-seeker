@@ -174,6 +174,7 @@ export const pt = {
   'settings.shortcut.mute': 'Silenciar',
   'settings.shortcut.favorite': 'Favoritar',
   'settings.shortcut.surprise': 'Surpresa',
+  'settings.evolution': 'Antes e depois',
   'settings.catalog': 'Catálogo de {date}, com dados abertos de',
 
   'station.notFound': 'Rádio não encontrada',

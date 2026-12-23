@@ -175,6 +175,7 @@ export const en: Messages = {
   'settings.shortcut.mute': 'Mute',
   'settings.shortcut.favorite': 'Favorite',
   'settings.shortcut.surprise': 'Surprise',
+  'settings.evolution': 'Before and after',
   'settings.catalog': 'Catalog from {date}, built on open data from',
 
   'station.notFound': 'Station not found',

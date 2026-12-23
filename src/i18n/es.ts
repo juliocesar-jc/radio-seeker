@@ -176,6 +176,7 @@ export const es: Messages = {
   'settings.shortcut.mute': 'Silenciar',
   'settings.shortcut.favorite': 'Favorita',
   'settings.shortcut.surprise': 'Sorpresa',
+  'settings.evolution': 'Antes y después',
   'settings.catalog': 'Catálogo del {date}, con datos abiertos de',
 
   'station.notFound': 'Radio no encontrada',

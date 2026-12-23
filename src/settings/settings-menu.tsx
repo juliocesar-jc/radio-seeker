@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   GearSix,
   GlobeHemisphereWest,
   Monitor,
@@ -6,6 +7,7 @@ import {
   SquaresFour,
   Sun,
 } from '@phosphor-icons/react';
+import { Link } from '@tanstack/react-router';
 import { Popover, Switch } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { useCatalogInfo } from '@/catalog/use-catalog';
@@ -135,6 +137,14 @@ export function SettingsMenu({ className }: { className?: string }) {
               </dl>
             </Row>
           )}
+          <Popover.Close asChild>
+            <Link
+              to="/evolution"
+              className="flex items-center justify-between text-[15px] hover:underline"
+            >
+              {t('settings.evolution')} <ArrowRight className="text-muted" />
+            </Link>
+          </Popover.Close>
           {info && (
             <p className="border-t border-line pt-4 text-xs leading-relaxed text-pretty text-faint">
               {i18n.count('stations', info.manifest.total)},{' '}
