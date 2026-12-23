@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { catalog } from '@/catalog/client';
 import type { Filters } from '@/catalog/filters';
+import type { Station } from '@/catalog/format';
 import { GENRE_IDS } from '@/catalog/genres';
 import { localHour } from '@/catalog/local-hour';
 import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
@@ -15,6 +16,8 @@ import { GenreTile } from './genre-tile';
 import { SunBand, stationsPerHour } from './sun-band';
 
 const SHELF = 18;
+/** Enough to fill a shelf after leaving out what is already above it. */
+const FETCHED = 60;
 
 /** Country of the device's time zone; no permission or network needed. */
 function useHomeCountry(): string | null {
@@ -37,6 +40,22 @@ function useHomeCountry(): string | null {
 function useMix(filters: Filters | null, perCountry: number, limit = SHELF) {
   const key = filters && JSON.stringify([filters, perCountry, limit]);
   return useQuery(key, () => catalog.mix(filters ?? {}, limit, perCountry, null)).data;
+}
+
+/** A station shows up once per page. Each shelf waits for the ones above it. */
+function withoutRepeats(
+  first: Station[] | null,
+  shelves: (Station[] | null)[],
+): (Station[] | null)[] {
+  const seen = new Set(first?.map((s) => s.id));
+  let waiting = first === null;
+  return shelves.map((stations) => {
+    waiting ||= stations === null;
+    if (waiting || !stations) return null;
+    const fresh = stations.filter((s) => !seen.has(s.id)).slice(0, SHELF);
+    for (const { id } of fresh) seen.add(id);
+    return fresh;
+  });
 }
 
 export function DiscoverPage() {
@@ -64,15 +83,17 @@ export function DiscoverPage() {
   const [shown, setShown] = useState({ list: atHour, hour: deferredHour });
   if (atHour && shown.list !== atHour) setShown({ list: atHour, hour: deferredHour });
   const shownHour = shown.hour;
-  const trending = useMix({ sort: 'trending' }, 2);
-  const popularMix = useMix({ sort: 'popular' }, 2, SHELF * 2);
-  // A station already on the shelf above would only waste a place here.
-  const popular = useMemo(() => {
-    const above = new Set(trending?.map((s) => s.id));
-    return popularMix?.filter((s) => !above.has(s.id)).slice(0, SHELF) ?? null;
-  }, [popularMix, trending]);
-  const local = useMix(homeCountry ? { country: [homeCountry] } : null, SHELF);
-  const gems = useMix({ sort: 'gems' }, 2);
+  const local = useMix(homeCountry ? { country: [homeCountry] } : null, FETCHED, FETCHED);
+  const trending = useMix({ sort: 'trending' }, 2, FETCHED);
+  const popular = useMix({ sort: 'popular' }, 2, FETCHED);
+  const gems = useMix({ sort: 'gems' }, 2, FETCHED);
+  // Only the first hour counts: moving the sun must not reshuffle the rest of the page.
+  const [opening, setOpening] = useState(atHour);
+  if (atHour && !opening) setOpening(atHour);
+  const shelves = useMemo(
+    () => withoutRepeats(opening, [homeCountry ? local : [], trending, popular, gems]),
+    [opening, homeCountry, local, trending, popular, gems],
+  );
   const totals = useQuery('totals', () => catalog.search({}, null)).data?.facets;
 
   if (info.error) return <CatalogError />;
@@ -107,14 +128,14 @@ export function DiscoverPage() {
         <Shelf
           title={t('discover.country')}
           hint={i18n.country(homeCountry)}
-          stations={local}
+          stations={shelves[0] ?? null}
           seeAll={{ country: [homeCountry] }}
         />
       )}
       <Shelf
         title={t('discover.trending')}
         hint={t('discover.trendingHint')}
-        stations={trending}
+        stations={shelves[1] ?? null}
         seeAll={{ sort: 'trending' }}
       />
       <section>
@@ -125,11 +146,15 @@ export function DiscoverPage() {
           ))}
         </div>
       </section>
-      <Shelf title={t('discover.popular')} stations={popular} seeAll={{ sort: 'popular' }} />
+      <Shelf
+        title={t('discover.popular')}
+        stations={shelves[2] ?? null}
+        seeAll={{ sort: 'popular' }}
+      />
       <Shelf
         title={t('discover.gems')}
         hint={t('discover.gemsHint')}
-        stations={gems}
+        stations={shelves[3] ?? null}
         seeAll={{ sort: 'gems' }}
       />
       <section>

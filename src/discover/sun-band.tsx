@@ -16,7 +16,7 @@ const wrap = (hour: number) => (hour + 24) % 24;
 const arcY = (x: number) => {
   const hour = x / SLOT - 0.5;
   const phase = hour >= 6 && hour <= 18 ? (hour - 6) / 12 : wrap(hour - 18) / 12;
-  return 176 - Math.sin(phase * Math.PI) * 118;
+  return 276 - Math.sin(phase * Math.PI) * 78;
 };
 
 /** How many stations live in each local hour at this very moment. */
@@ -39,8 +39,9 @@ export function stationsPerHour(
 }
 
 /**
- * The whole day happening at once. The skyline is real: each hour is as tall as the number of
- * stations living it now. Moving the sun chooses the hour to listen to.
+ * The sky of the hour being listened to, over a skyline that is real: from midnight on the left to
+ * midnight on the right, each hour is as tall as the number of stations living it now. Moving the
+ * sun changes the hour.
  */
 export function SunBand({
   hour,
@@ -81,15 +82,14 @@ export function SunBand({
 
   const stars = useMemo(() => {
     const random = seeded(3);
-    return Array.from({ length: 70 }, (_, id) => {
-      const side = random() > 0.5;
-      return {
-        id,
-        x: side ? random() * 23 : 100 - random() * 20,
-        y: random() * 47,
-        r: 0.6 + random() * 1.3,
-      };
-    });
+    const all = Array.from({ length: 190 }, (_, id) => ({
+      id,
+      x: random() * 100,
+      y: random() ** 1.3 * 66,
+      r: 0.6 + random() * 1.3,
+    }));
+    // None behind the words.
+    return all.filter((star) => star.y > 40 || star.x < 14 || star.x > 86);
   }, []);
 
   const pick = (event: PointerEvent) => {
@@ -108,6 +108,7 @@ export function SunBand({
 
   const x = (hour + 0.5) * SLOT;
   const daylight = hour >= 6 && hour < 18;
+  const starlight = hour < 5 || hour > 19 ? 1 : hour === 5 || hour === 19 ? 0.4 : 0;
 
   return (
     <section className="relative overflow-hidden rounded-[32px] text-white">
@@ -126,9 +127,40 @@ export function SunBand({
           pick(event);
         }}
         onPointerMove={(event) => event.buttons === 1 && pick(event)}
-        className="relative h-[380px] cursor-ew-resize touch-pan-y select-none outline-offset-[-6px] sm:h-[400px]"
+        className="relative h-[340px] cursor-ew-resize touch-pan-y select-none outline-offset-[-6px] sm:h-[400px] flat:h-[250px]"
       >
-        <Sky className="absolute inset-0 size-full" />
+        <Sky
+          hour={hour}
+          sun={{ x: (x / W) * 100, y: (arcY(x) / H) * 100 }}
+          className="absolute inset-0"
+        />
+        {/* Stars, sun and moon live outside the stretched skyline, so they stay round. */}
+        <svg
+          className="pointer-events-none absolute inset-0 size-full transition-opacity duration-700"
+          style={{ opacity: starlight }}
+          aria-hidden="true"
+        >
+          {stars.map((star) => (
+            <circle
+              key={star.id}
+              // On phones the words reach further down.
+              className={star.y < 66 && star.x > 14 && star.x < 86 ? 'max-sm:hidden' : undefined}
+              cx={`${star.x}%`}
+              cy={`${star.y}%`}
+              r={star.r}
+              fill="#fff"
+              opacity="0.75"
+            />
+          ))}
+        </svg>
+        <div
+          aria-hidden="true"
+          className={clsx(
+            'pointer-events-none absolute size-10 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[left,top,background-color] duration-450 ease-out-soft sm:size-14',
+            daylight ? 'bg-[#fff3cf]' : 'bg-[#e6ecff]',
+          )}
+          style={{ left: `${(x / W) * 100}%`, top: `${(arcY(x) / H) * 100}%` }}
+        />
         <svg
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
@@ -179,40 +211,8 @@ export function SunBand({
           ))}
         </svg>
 
-        {/* Stars, sun and moon live outside the stretched SVG, so they stay round. */}
-        <svg className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
-          {stars.map((star) => (
-            <circle
-              key={star.id}
-              cx={`${star.x}%`}
-              cy={`${star.y}%`}
-              r={star.r}
-              fill="#fff"
-              opacity="0.75"
-            />
-          ))}
-        </svg>
-        <div
-          aria-hidden="true"
-          className={clsx(
-            'pointer-events-none absolute size-13 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[left,top,background-color] duration-350 ease-out-soft',
-            daylight ? 'bg-[#fff3cf]' : 'bg-[#e6ecff]',
-          )}
-          style={{ left: `${(x / W) * 100}%`, top: `${(arcY(x) / H) * 100}%` }}
-        />
-        <div
-          className="pointer-events-none absolute flex -translate-x-1/2 flex-col items-center transition-[left] duration-350 ease-out-soft"
-          style={{
-            left: `clamp(3.6rem, ${(x / W) * 100}%, calc(100% - 3.6rem))`,
-            bottom: '9.6rem',
-          }}
-        >
-          <span className="narrow rounded-full bg-black/45 px-3.5 py-1.5 text-[22px] leading-none">
-            {i18n.hour(hour)}
-          </span>
-        </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-[#0a1024]">
-          {HOURS.filter((h) => h % 3 === 0 || h === here).map((h) => (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-[#0a1024]">
+          {HOURS.filter((h) => (h % 3 === 0 && Math.abs(h - hour) > 1) || h === here).map((h) => (
             <span
               key={h}
               className={clsx(
@@ -225,9 +225,15 @@ export function SunBand({
               {h === here ? t('discover.now') : String(h).padStart(2, '0')}
             </span>
           ))}
+          <span
+            className="narrow absolute top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white px-3.5 py-1 text-[22px] leading-none whitespace-nowrap text-[#0a1024] transition-[left] duration-450 ease-out-soft"
+            style={{ left: `clamp(2.8rem, ${(x / W) * 100}%, calc(100% - 2.8rem))` }}
+          >
+            {i18n.hour(hour)}
+          </span>
         </div>
       </div>
-      <div className="pointer-events-none absolute inset-x-0 top-0 p-6 text-center sm:p-8">
+      <div className="pointer-events-none absolute inset-x-0 top-0 p-6 text-center sm:p-8 flat:p-5">
         <h1 className="wide text-[clamp(1.6rem,4.4vw,3.1rem)] leading-[1.05] text-balance">
           {title}
         </h1>
