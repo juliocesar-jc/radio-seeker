@@ -54,8 +54,9 @@ export function LibraryPage() {
               </Button>
             )}
             {tab === 'favorites' ? (
-              <Button onClick={() => downloadM3u(favorites)}>
-                <DownloadSimple weight="bold" /> {t('library.export')}
+              <Button aria-label={t('library.export')} onClick={() => downloadM3u(favorites)}>
+                <DownloadSimple weight="bold" />
+                <span className="max-sm:hidden">{t('library.export')}</span>
               </Button>
             ) : (
               <Button onClick={clearRecents}>
