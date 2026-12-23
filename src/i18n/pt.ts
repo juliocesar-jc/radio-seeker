@@ -115,11 +115,14 @@ export const pt = {
   'sort.name': 'Nome (A–Z)',
 
   'library.presets': 'Memórias',
-  'library.presetFree': 'Livre',
-  'library.presetsHint':
-    'As teclas 1 a 9 tocam estas rádios em qualquer tela. Arraste para trocar de lugar.',
+  'library.presetsHint': 'As teclas 1 a 9 tocam estas rádios em qualquer tela.',
   'settings.shortcut.preset': 'Memórias',
   'search.tryGenre': 'Ou comece por um estilo',
+  'error.detour': 'Essa estava fora do ar. Tentando outra…',
+  'library.arrange': 'Organizar',
+  'library.arrangeDone': 'Pronto',
+  'library.arrangeHint': 'Toque em uma memória e depois no lugar para onde ela vai.',
+  'library.presetAdd': 'Adicionar',
   'library.title': 'Biblioteca',
   'library.favorites': 'Favoritas',
   'library.recents': 'Recentes',

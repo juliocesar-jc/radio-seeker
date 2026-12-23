@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
+import { presetStations } from '@/library/presets';
 import { useLibrary } from '@/library/store';
 import { usePlayer } from '@/player/store';
 import { focusSearch } from '@/search/focus';
@@ -25,8 +26,9 @@ export function useShortcuts() {
       if (/^[1-9]$/.test(event.key)) {
         const { presets, favorites } = useLibrary.getState();
         const id = presets[Number(event.key) - 1];
-        const preset = favorites.find((s) => s.id === id);
-        if (preset) player.play(preset, favorites);
+        const stations = presetStations(presets, favorites);
+        const preset = stations.find((s) => s.id === id);
+        if (preset) player.play(preset, stations);
         return;
       }
       switch (event.key) {

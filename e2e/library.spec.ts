@@ -6,14 +6,32 @@ test('numbers favorites and plays them from the keyboard', async ({ page, isMobi
   await hearts.first().click();
   await hearts.first().click();
   await page.goto('/library');
-  const presets = page.getByRole('region', { name: 'Memórias' }).getByRole('button');
-  await expect(presets).toHaveCount(9);
+  const memories = page.getByRole('region', { name: 'Memórias' });
+  const presets = memories.getByRole('button', { name: /^\d: / });
+  await expect(presets).toHaveCount(2);
   const second = (await presets.nth(1).getAttribute('title')) ?? '';
-  await expect(presets.nth(2)).toBeDisabled();
+  await expect(memories.getByRole('link', { name: '3: Adicionar' })).toBeVisible();
   if (isMobile) await presets.nth(1).click();
   else await page.keyboard.press('2');
   await expect(presets.nth(1)).toHaveAttribute('aria-pressed', 'true');
   await expect(
     page.getByRole('button', { name: `Abrir tela de reprodução: ${second}` }),
   ).toBeVisible();
+});
+
+test('moves a memory to another number without dragging', async ({ page }) => {
+  await page.goto('/search?q=jazz');
+  const hearts = page.locator('article').getByRole('button', { name: 'Adicionar às favoritas' });
+  await hearts.first().click();
+  await hearts.first().click();
+  await page.goto('/library');
+  const memories = page.getByRole('region', { name: 'Memórias' });
+  const name = (await memories.getByRole('button', { name: /^1: / }).getAttribute('title')) ?? '';
+  await memories.getByRole('button', { name: 'Organizar' }).click();
+  await memories.getByRole('button', { name: /^1: / }).press('Enter');
+  await memories.getByRole('button', { name: /^5: / }).press('Enter');
+  await memories.getByRole('button', { name: 'Pronto' }).click();
+  await page.reload();
+  await expect(memories.getByRole('button', { name: `5: ${name}` })).toBeVisible();
+  await expect(memories.getByRole('link', { name: '1: Adicionar' })).toBeVisible();
 });

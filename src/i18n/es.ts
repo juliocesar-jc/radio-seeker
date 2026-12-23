@@ -117,11 +117,14 @@ export const es: Messages = {
   'sort.name': 'Nombre (A–Z)',
 
   'library.presets': 'Memorias',
-  'library.presetFree': 'Libre',
-  'library.presetsHint':
-    'Las teclas 1 a 9 ponen estas radios desde cualquier pantalla. Arrastra para cambiarlas de lugar.',
+  'library.presetsHint': 'Las teclas 1 a 9 ponen estas radios desde cualquier pantalla.',
   'settings.shortcut.preset': 'Memorias',
   'search.tryGenre': 'O empieza por un estilo',
+  'error.detour': 'Esa estaba fuera del aire. Probando otra…',
+  'library.arrange': 'Organizar',
+  'library.arrangeDone': 'Listo',
+  'library.arrangeHint': 'Toca una memoria y después el lugar al que va.',
+  'library.presetAdd': 'Añadir',
   'library.title': 'Biblioteca',
   'library.favorites': 'Favoritas',
   'library.recents': 'Recientes',

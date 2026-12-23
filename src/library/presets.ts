@@ -26,3 +26,7 @@ export function assignPresets(
   }
   return slots;
 }
+
+/** What previous and next go through when a memory is playing, whichever way it was started. */
+export const presetStations = (presets: readonly (string | null)[], favorites: Station[]) =>
+  presets.flatMap((id) => favorites.find((s) => s.id === id) ?? []);
