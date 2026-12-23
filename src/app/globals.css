@@ -244,6 +244,7 @@
   height: 11px;
   border: 0;
   background: var(--needle);
+  transform: scale(calc(1 + var(--level, 0) * 1.9));
   animation: none;
 }
 

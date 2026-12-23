@@ -3,8 +3,26 @@ import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
 import type { Locale } from '@/i18n';
 import { NIGHT_MAX_ZOOM, nightTiles } from './night';
 import type { GlobePalette } from './palette';
+import { SIGNAL } from './signal';
 
 export const STATIONS = 'stations';
+export const glowOpacity = (glow: number): ExpressionSpecification => [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  0,
+  glow,
+  6,
+  glow * 0.7,
+];
+
+/** How far the first wave of light has travelled: 1 lights every place up. */
+export function lit(reach: number, opacity: number | ExpressionSpecification) {
+  if (reach >= 1) return opacity;
+  const arrived = ['/', ['-', reach * 1.2, ['get', 'd']], 0.14];
+  return ['*', 0.9, ['max', 0, ['min', 1, arrived]]] as unknown as ExpressionSpecification;
+}
+
 export const HIT_LAYERS = ['station-core', 'station-hub'];
 
 const FONT = ['Noto Sans Regular'];
@@ -63,6 +81,11 @@ export function buildStyle(
         maxzoom: NIGHT_MAX_ZOOM,
       },
       [STATIONS]: { type: 'geojson', data: stations, promoteId: 'i' },
+      [SIGNAL]: {
+        type: 'geojson',
+        lineMetrics: true,
+        data: { type: 'FeatureCollection', features: [] },
+      },
     },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': palette.land } },
@@ -138,6 +161,24 @@ export function buildStyle(
         },
       },
       {
+        id: SIGNAL,
+        type: 'line',
+        source: SIGNAL,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-width': ['interpolate', ['linear'], ['zoom'], 0, 2.5, 6, 4],
+          'line-gradient': [
+            'interpolate',
+            ['linear'],
+            ['line-progress'],
+            0,
+            'rgba(0,0,0,0)',
+            1,
+            'rgba(0,0,0,0)',
+          ],
+        },
+      },
+      {
         id: 'station-glow',
         type: 'circle',
         source: STATIONS,
@@ -146,15 +187,7 @@ export function buildStyle(
           'circle-radius': radius(4),
           'circle-color': palette.station,
           'circle-blur': 1,
-          'circle-opacity': [
-            'interpolate',
-            ['linear'],
-            ['zoom'],
-            0,
-            palette.glow,
-            6,
-            palette.glow * 0.7,
-          ],
+          'circle-opacity': glowOpacity(palette.glow),
         },
       },
       {

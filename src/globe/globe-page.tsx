@@ -18,7 +18,7 @@ import { Dial } from '@/dial/dial';
 import { useI18n } from '@/i18n';
 import { useIsDesktop, useMedia } from '@/lib/use-media';
 import { usePosition } from '@/lib/use-position';
-import { usePlayer } from '@/player/store';
+import { audio, usePlayer } from '@/player/store';
 import { buttonStyles, Chip, IconButton } from '@/ui/button';
 import { CatalogError } from '@/ui/catalog-error';
 import { Empty } from '@/ui/empty';
@@ -161,6 +161,8 @@ export function GlobePage() {
             playing={status === 'idle' ? null : (station?.place ?? null)}
             highlighted={passing?.place ?? open}
             offsetX={covered}
+            sheet={open !== null && !isDesktop}
+            spectrum={(data) => audio().spectrum(data)}
             onSelect={select}
             onHover={setHover}
             onSettle={setSettled}

@@ -15,7 +15,8 @@ import { useNow } from '@/lib/use-now';
 import { useTheme } from '@/settings/theme';
 import { nightTiles, registerNight } from './night';
 import { PALETTES } from './palette';
-import { buildStyle, HIT_LAYERS, STATIONS } from './style';
+import { sendSignal } from './signal';
+import { buildStyle, glowOpacity, HIT_LAYERS, lit, STATIONS } from './style';
 
 setWorkerUrl(workerUrl);
 
@@ -43,17 +44,29 @@ interface GlobeMapProps {
   highlighted: Place | null;
   /** Pixels covered by panels, so targets land in the visible part. */
   offsetX: number;
+  /** A city is open over the map. */
+  sheet: boolean;
   onSelect: (place: Place) => void;
   onHover: (hover: GlobeHover | null) => void;
   onSettle: (centre: { lat: number; lon: number }) => void;
   onError: () => void;
+  /** Fills the array with the frequencies on air. False when the station does not allow it. */
+  spectrum: (data: Uint8Array<ArrayBuffer>) => boolean;
 }
 
 const SPIN_DEGREES_PER_SECOND = 2.2;
+/** The planet arrives spinning and settles, like a globe someone just flicked. */
+const FLICK_DEGREES = 70;
+const FLICK_SECONDS = 0.75;
+const IGNITION_MS = 2200;
 const NIGHT_REFRESH_MINUTES = 5;
 const HIT_PX = 12;
 
-function toFeatures(places: Place[], counts: Int32Array): FeatureCollection {
+function toFeatures(
+  places: Place[],
+  counts: Int32Array,
+  origin: { lat: number; lon: number },
+): FeatureCollection {
   return {
     type: 'FeatureCollection',
     features: places.flatMap((place) => {
@@ -62,20 +75,36 @@ function toFeatures(places: Place[], counts: Int32Array): FeatureCollection {
       return {
         type: 'Feature' as const,
         geometry: { type: 'Point' as const, coordinates: [place.lon, place.lat] },
-        properties: { i: place.index, n, hub: place.isCountryHub ? 1 : 0 },
+        properties: {
+          i: place.index,
+          n,
+          hub: place.isCountryHub ? 1 : 0,
+          // Share of the way to the other side of the planet: when the first light gets there.
+          d: Math.acos(Math.min(1, cosAngle(origin, place))) / Math.PI,
+        },
       };
     }),
   };
 }
+
+const RAD = Math.PI / 180;
+const cosAngle = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
+  Math.sin(a.lat * RAD) * Math.sin(b.lat * RAD) +
+  Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.cos((a.lon - b.lon) * RAD);
 
 /** Zoom at which the planet fills most of the viewport. */
 const planetZoom = (element: HTMLElement) =>
   Math.log2((Math.min(element.clientWidth * 1.12, element.clientHeight * 0.8) * Math.PI) / 512);
 
 /** Distance from the canvas centre to the middle of what panels and dock leave visible. */
-const visualOffset = (element: HTMLElement, offsetX: number): [x: number, y: number] => [
+const visualOffset = (
+  element: HTMLElement,
+  offsetX: number,
+  sheet: boolean,
+): [x: number, y: number] => [
   offsetX / 2,
-  element.clientWidth < 860 ? -70 : -30,
+  // On phones an open city covers the lower half.
+  element.clientWidth < 860 ? (sheet ? element.clientHeight * -0.21 : -70) : -30,
 ];
 
 function rings(className: string): HTMLElement {
@@ -94,6 +123,7 @@ export function GlobeMap(props: GlobeMapProps) {
   latest.current = props;
   const theme = useTheme();
   const { locale, t } = useI18n();
+  const styled = useRef({ theme, locale });
   const now = useNow();
 
   // Created once. Everything that changes later goes through the effects below.
@@ -103,12 +133,16 @@ export function GlobeMap(props: GlobeMapProps) {
     if (!element) return;
     registerNight();
     const { start } = latest.current;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let instance: MapLibre;
     try {
       instance = new MapLibre({
         container: element,
-        style: buildStyle(PALETTES[theme], locale, toFeatures(places, counts), new Date()),
-        center: [start.lon, Math.max(-28, Math.min(38, start.lat * 0.7))],
+        style: buildStyle(PALETTES[theme], locale, toFeatures(places, counts, start), new Date()),
+        center: [
+          start.lon - (calm ? 0 : FLICK_DEGREES),
+          Math.max(-28, Math.min(38, start.lat * 0.7)),
+        ],
         zoom: planetZoom(element),
         minZoom: 0.4,
         maxZoom: 11.5,
@@ -132,7 +166,18 @@ export function GlobeMap(props: GlobeMapProps) {
       highlighted: new Marker({ element: rings('globe-target') }),
     };
 
-    let spinning = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const light = (reach: number) => {
+      const { glow } = PALETTES[styled.current.theme];
+      if (!instance.getLayer('station-core')) return;
+      instance.setPaintProperty('station-core', 'circle-opacity', lit(reach, 0.95));
+      instance.setPaintProperty('station-glow', 'circle-opacity', lit(reach, glowOpacity(glow)));
+      instance.setPaintProperty('station-hub', 'circle-stroke-opacity', lit(reach, 0.75));
+    };
+    if (!calm) instance.once('style.load', () => light(0));
+
+    let spinning = !calm;
+    let ignited = calm;
+    let begun = 0;
     let frame = 0;
     let last = performance.now();
     const spin = (time: number) => {
@@ -142,7 +187,11 @@ export function GlobeMap(props: GlobeMapProps) {
       last = time;
       if (document.hidden) return;
       const centre = instance.getCenter();
-      instance.jumpTo({ center: [centre.lng + SPIN_DEGREES_PER_SECOND * dt, centre.lat] });
+      const flick =
+        (FLICK_DEGREES / FLICK_SECONDS) * Math.exp(-(time - begun) / 1000 / FLICK_SECONDS);
+      instance.jumpTo({
+        center: [centre.lng + (SPIN_DEGREES_PER_SECOND + flick) * dt, centre.lat],
+      });
     };
     const stopSpinning = () => {
       spinning = false;
@@ -150,7 +199,16 @@ export function GlobeMap(props: GlobeMapProps) {
     };
     instance.once('load', () => {
       last = performance.now();
+      begun = last;
       frame = requestAnimationFrame(spin);
+      const ignite = (time: number) => {
+        if (ignited || !map.current) return;
+        const reach = Math.min(1, Math.max(0, (time - begun) / IGNITION_MS));
+        light(reach);
+        ignited = reach === 1;
+        requestAnimationFrame(ignite);
+      };
+      requestAnimationFrame(ignite);
     });
     for (const type of ['pointerdown', 'wheel', 'keydown'] as const) {
       element.addEventListener(type, stopSpinning, { passive: true });
@@ -199,7 +257,7 @@ export function GlobeMap(props: GlobeMapProps) {
     instance.on('movestart', () => latest.current.onHover(null));
     instance.on('moveend', () => {
       if (spinning) return;
-      const [dx, dy] = visualOffset(element, latest.current.offsetX);
+      const [dx, dy] = visualOffset(element, latest.current.offsetX, latest.current.sheet);
       const { lat, lng } = instance
         .unproject([element.clientWidth / 2 + dx, element.clientHeight / 2 + dy])
         .wrap();
@@ -224,7 +282,7 @@ export function GlobeMap(props: GlobeMapProps) {
       instance.flyTo({
         center: [lon, lat],
         zoom: zoom ?? Math.max(instance.getZoom(), 4.6),
-        offset: visualOffset(element, latest.current.offsetX),
+        offset: visualOffset(element, latest.current.offsetX, latest.current.sheet),
         speed: 0.9,
         curve: 1.5,
         essential: true,
@@ -240,18 +298,19 @@ export function GlobeMap(props: GlobeMapProps) {
     },
   }));
 
-  const styled = useRef({ theme, locale });
   useEffect(() => {
     if (styled.current.theme === theme && styled.current.locale === locale) return;
     styled.current = { theme, locale };
-    const { places, counts } = latest.current;
+    const { places, counts, start } = latest.current;
     map.current?.setStyle(
-      buildStyle(PALETTES[theme], locale, toFeatures(places, counts), new Date()),
+      buildStyle(PALETTES[theme], locale, toFeatures(places, counts, start), new Date()),
     );
   }, [theme, locale]);
 
   useEffect(() => {
-    map.current?.getSource<GeoJSONSource>(STATIONS)?.setData(toFeatures(places, counts));
+    map.current
+      ?.getSource<GeoJSONSource>(STATIONS)
+      ?.setData(toFeatures(places, counts, latest.current.start));
   }, [places, counts]);
 
   const period = Math.floor(now.getTime() / 60_000 / NIGHT_REFRESH_MINUTES);
@@ -272,6 +331,35 @@ export function GlobeMap(props: GlobeMapProps) {
     show(markers.current.playing, playing);
     show(markers.current.highlighted, highlighted?.index === playing?.index ? null : highlighted);
   }, [playing, highlighted]);
+
+  // The signal travels from the last city to the new one.
+  const last = useRef<Place | null>(null);
+  useEffect(() => {
+    const from = last.current;
+    last.current = playing;
+    if (!map.current || !from || !playing || from.index === playing.index) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    return sendSignal(map.current, from, playing, PALETTES[styled.current.theme].station);
+  }, [playing]);
+
+  // Where it is playing beats with the actual sound.
+  useEffect(() => {
+    const element = markers.current?.playing.getElement();
+    if (!playing || !element) return;
+    const data = new Uint8Array(1024);
+    let frame = 0;
+    let level = 0;
+    const beat = () => {
+      frame = requestAnimationFrame(beat);
+      let bass = 0;
+      if (latest.current.spectrum(data)) for (let i = 1; i < 9; i++) bass += data[i] ?? 0;
+      const target = (bass / 8 / 255) ** 3;
+      level += (target - level) * (target > level ? 0.5 : 0.14);
+      element.style.setProperty('--level', level.toFixed(3));
+    };
+    frame = requestAnimationFrame(beat);
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
 
   // MapLibre's own stylesheet makes its container `position: relative`, hence the wrapper.
   return (
