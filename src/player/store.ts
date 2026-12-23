@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Station } from '@/catalog/format';
+import { safeStorage } from '@/lib/storage';
+import { savedStation } from '@/library/saved';
 import { useLibrary } from '@/library/store';
 import { type AudioEngine, type AudioFailure, createAudio } from './audio';
 
@@ -151,13 +153,19 @@ export const usePlayer = create<PlayerState>()(
     {
       name: 'seeker:player',
       version: 1,
+      storage: safeStorage(),
       partialize: ({ station, volume, muted }) => ({ station, volume, muted }),
       merge: (saved, initial) => {
-        const state = { ...initial, ...(saved as Partial<PlayerState>) };
+        const { station: last, volume, muted } = (saved ?? {}) as Partial<PlayerState>;
+        const station = savedStation(last);
         return {
-          ...state,
-          status: state.station ? 'paused' : 'idle',
-          queue: state.station ? [state.station] : [],
+          ...initial,
+          station,
+          volume:
+            typeof volume === 'number' && volume >= 0 && volume <= 1 ? volume : initial.volume,
+          muted: muted === true,
+          status: station ? 'paused' : 'idle',
+          queue: station ? [station] : [],
         };
       },
     },

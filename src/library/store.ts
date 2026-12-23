@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Station } from '@/catalog/format';
+import { safeStorage } from '@/lib/storage';
 import { readLegacyFavorites } from './legacy';
+import { savedStations } from './saved';
 
 const MAX_RECENTS = 40;
 
@@ -30,7 +32,19 @@ export const useLibrary = create<Library>()(
         })),
       clearRecents: () => set({ recents: [] }),
     }),
-    { name: 'seeker:library', version: 1 },
+    {
+      name: 'seeker:library',
+      version: 1,
+      storage: safeStorage(),
+      merge: (saved, initial) => {
+        const { favorites, recents } = (saved ?? {}) as Partial<Library>;
+        return {
+          ...initial,
+          favorites: favorites ? savedStations(favorites) : initial.favorites,
+          recents: savedStations(recents),
+        };
+      },
+    },
   ),
 );
 

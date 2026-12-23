@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { detectLocale, type Locale } from '@/i18n/locales';
+import { detectLocale, LOCALES, type Locale } from '@/i18n/locales';
+import { safeStorage } from '@/lib/storage';
 
 export type Theme = 'system' | 'light' | 'dark';
 export type StartPage = 'globe' | 'discover';
@@ -23,6 +24,26 @@ export const useSettings = create<Settings>()(
       tuningNoise: true,
       update: (patch) => set(patch),
     }),
-    { name: 'seeker:settings', version: 1 },
+    {
+      name: 'seeker:settings',
+      version: 1,
+      storage: safeStorage(),
+      merge: (saved, initial) => {
+        const s = (saved ?? {}) as Partial<Settings>;
+        const oneOf = <T>(value: T | undefined, options: readonly T[], fallback: T) =>
+          value !== undefined && options.includes(value) ? value : fallback;
+        return {
+          ...initial,
+          theme: oneOf(s.theme, ['system', 'light', 'dark'], initial.theme),
+          locale: oneOf(
+            s.locale,
+            LOCALES.map((l) => l.id),
+            initial.locale,
+          ),
+          start: oneOf(s.start, ['globe', 'discover'], initial.start),
+          tuningNoise: oneOf(s.tuningNoise, [true, false], initial.tuningNoise),
+        };
+      },
+    },
   ),
 );

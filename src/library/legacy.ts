@@ -1,4 +1,5 @@
 import type { Station } from '@/catalog/format';
+import { httpUrl } from '@/catalog/urls';
 
 /** Shape saved by the first version of the app under `favorites`. */
 interface LegacyStation {
@@ -20,15 +21,15 @@ export function convertLegacyFavorites(json: string | null | undefined): Station
   if (!json) return [];
   try {
     return (JSON.parse(json) as LegacyStation[])
-      .filter((s) => s?.stationuuid && (s.url_resolved || s.url))
+      .filter((s) => s?.stationuuid && s.name && httpUrl(s.url_resolved || s.url))
       .map((s) => {
-        const stream = s.url_resolved || s.url;
+        const stream = httpUrl(s.url_resolved || s.url);
         return {
           id: s.stationuuid,
           name: s.name.trim(),
           stream,
-          homepage: s.homepage ?? '',
-          logo: s.favicon?.replace(/^http:/, 'https:') ?? '',
+          homepage: httpUrl(s.homepage ?? ''),
+          logo: httpUrl(s.favicon ?? '').replace(/^http:/, 'https:'),
           source: 'radio-browser',
           country: s.countrycode ?? '',
           place: null,
