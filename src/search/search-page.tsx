@@ -1,0 +1,329 @@
+import {
+  CaretDown,
+  Check,
+  GlobeHemisphereWest,
+  MagnifyingGlass,
+  SlidersHorizontal,
+  X,
+} from '@phosphor-icons/react';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { Dialog, Select } from 'radix-ui';
+import { useCallback, useEffect, useMemo } from 'react';
+import { catalog } from '@/catalog/client';
+import { countFilters, type Filters, SORTS, type Sort } from '@/catalog/filters';
+import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
+import { type I18n, useI18n } from '@/i18n';
+import { useIsDesktop } from '@/lib/use-media';
+import { usePosition } from '@/lib/use-position';
+import { StationList } from '@/station/station-list';
+import { StationRowSkeleton } from '@/station/station-row';
+import { Button, buttonStyles, Chip, IconButton } from '@/ui/button';
+import { CatalogError } from '@/ui/catalog-error';
+import { Empty } from '@/ui/empty';
+import { FilterPanel, SOURCE_NAMES, toggled } from './filter-panel';
+import { SearchBox } from './search-box';
+
+const SKELETONS = Array.from({ length: 12 }, (_, i) => i);
+
+interface ActiveChip {
+  key: string;
+  label: string;
+  remove: Partial<Filters>;
+}
+
+function activeChips(filters: Filters, placeName: string | undefined, i18n: I18n): ActiveChip[] {
+  const { t } = i18n;
+  const chips: ActiveChip[] = [];
+  if (filters.place)
+    chips.push({ key: 'place', label: placeName ?? filters.place, remove: { place: undefined } });
+  for (const id of filters.genre ?? [])
+    chips.push({ key: id, label: t(`genre.${id}`), remove: { genre: toggled(filters.genre, id) } });
+  for (const code of filters.country ?? [])
+    chips.push({
+      key: code,
+      label: i18n.country(code),
+      remove: { country: toggled(filters.country, code) },
+    });
+  for (const code of filters.lang ?? [])
+    chips.push({
+      key: `l-${code}`,
+      label: i18n.language(code),
+      remove: { lang: toggled(filters.lang, code) },
+    });
+  if (filters.hour !== undefined)
+    chips.push({
+      key: 'hour',
+      label: t('filter.hourValue', { time: i18n.hour(filters.hour) }),
+      remove: { hour: undefined },
+    });
+  if (filters.near)
+    chips.push({
+      key: 'near',
+      label: t('filter.nearValue', { n: filters.near }),
+      remove: { near: undefined },
+    });
+  if (filters.bitrate)
+    chips.push({
+      key: 'bitrate',
+      label: `${filters.bitrate}+ kbps`,
+      remove: { bitrate: undefined },
+    });
+  for (const codec of filters.codec ?? [])
+    chips.push({ key: codec, label: codec, remove: { codec: toggled(filters.codec, codec) } });
+  for (const source of filters.source ?? [])
+    chips.push({
+      key: source,
+      label: SOURCE_NAMES[source],
+      remove: { source: toggled(filters.source, source) },
+    });
+  if (filters.exact)
+    chips.push({ key: 'exact', label: t('filter.exact'), remove: { exact: undefined } });
+  if (filters.insecure)
+    chips.push({ key: 'insecure', label: t('filter.insecure'), remove: { insecure: undefined } });
+  return chips;
+}
+
+export function SearchPage() {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const filters = useSearch({ from: '/search' });
+  const navigate = useNavigate({ from: '/search' });
+  const isDesktop = useIsDesktop();
+  const { position, request } = usePosition();
+  const info = useCatalogInfo();
+  const result = useQuery(JSON.stringify([filters, position]), () =>
+    catalog.search(filters, position),
+  );
+  const { data } = result;
+
+  const change = useCallback(
+    (patch: Partial<Filters>) =>
+      void navigate({ search: (old) => ({ ...old, ...patch }), replace: true, resetScroll: false }),
+    [navigate],
+  );
+
+  // A shared link can say "near me" but never where "me" is.
+  useEffect(() => {
+    if (filters.near && !position)
+      void request().then((found) => found || change({ near: undefined }));
+  }, [filters.near, position, request, change]);
+
+  const placeName = useMemo(() => {
+    if (!filters.place || !info.data) return undefined;
+    const place = info.data.places[info.data.slugs.indexOf(filters.place)];
+    return place?.name || i18n.country(place?.country ?? '');
+  }, [filters.place, info.data, i18n]);
+
+  if (info.error || result.error) return <CatalogError />;
+
+  const chips = activeChips(filters, placeName, i18n);
+  const clear = () => void navigate({ search: { q: filters.q, sort: filters.sort } });
+  const panel = <FilterPanel filters={filters} facets={data?.facets ?? null} onChange={change} />;
+
+  return (
+    <div className="mx-auto max-w-[1400px] px-5 pt-5 pb-dock sm:px-8">
+      <h1 className="sr-only">{t('search.label')}</h1>
+      <div className="mx-auto max-w-3xl">
+        <SearchBox
+          value={filters.q ?? ''}
+          onText={(q) => change({ q: q || undefined })}
+          onPick={(patch) => change({ ...patch, q: undefined })}
+        />
+      </div>
+
+      <div className="mt-6 flex gap-10 lg:mt-9">
+        {isDesktop && (
+          <aside
+            aria-label={t('search.filters')}
+            className="sticky top-6 h-[calc(100dvh-var(--dock-height,5rem)-4.5rem)] w-68 shrink-0 self-start overflow-y-auto overscroll-contain pr-3"
+          >
+            {panel}
+          </aside>
+        )}
+        <section className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="wide mr-auto text-xl sm:text-2xl" aria-live="polite">
+              {data ? i18n.count('stations', data.rows.length) : t('common.loading')}
+            </p>
+            {!isDesktop && (
+              <FilterSheet
+                count={countFilters(filters)}
+                total={data?.rows.length ?? 0}
+                onClear={clear}
+              >
+                {panel}
+              </FilterSheet>
+            )}
+            <SortSelect value={filters.sort ?? 'best'} onChange={(sort) => change({ sort })} />
+            <Link
+              to="/"
+              search={filters}
+              className={buttonStyles()}
+              aria-label={t('search.onGlobe')}
+            >
+              <GlobeHemisphereWest className="text-xl" />
+              <span className="max-sm:hidden">{t('search.onGlobe')}</span>
+            </Link>
+          </div>
+
+          {chips.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {chips.map((chip) => (
+                <Chip
+                  key={chip.key}
+                  active
+                  aria-label={t('search.remove', { name: chip.label })}
+                  onClick={() => change(chip.remove)}
+                >
+                  <span className="max-w-52 truncate">{chip.label}</span> <X weight="bold" />
+                </Chip>
+              ))}
+              {chips.length > 1 && (
+                <button
+                  type="button"
+                  onClick={clear}
+                  className="h-9 px-2 text-sm font-semibold text-muted hover:text-text hover:underline"
+                >
+                  {t('search.clearFilters')}
+                </button>
+              )}
+            </div>
+          )}
+
+          {data?.corrected && (
+            <p className="mt-4 text-muted">{t('search.corrected', { q: data.corrected })}</p>
+          )}
+
+          <div className="mt-4 -mx-2">
+            {!data && SKELETONS.map((i) => <StationRowSkeleton key={i} />)}
+            {data && data.rows.length > 0 && <StationList rows={data.rows} />}
+            {data && data.rows.length === 0 && (
+              <Empty
+                icon={<MagnifyingGlass />}
+                title={t('search.empty')}
+                hint={t('search.emptyHint')}
+              >
+                {chips.length > 0 && (
+                  <Button kind="solid" onClick={clear}>
+                    {t('search.clearFilters')}
+                  </Button>
+                )}
+              </Empty>
+            )}
+          </div>
+          {data && data.hiddenInsecure > 0 && (
+            <p className="mt-6 text-center text-sm text-pretty text-faint">
+              {i18n.count('search.hidden', data.hiddenInsecure)}{' '}
+              <button
+                type="button"
+                onClick={() => change({ insecure: true })}
+                className="font-semibold text-muted underline hover:text-text"
+              >
+                {t('search.showHidden')}
+              </button>
+            </p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function SortSelect({
+  value,
+  onChange,
+}: {
+  value: Sort;
+  onChange: (sort: Sort | undefined) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <Select.Root
+      value={value}
+      onValueChange={(sort) => onChange(sort === 'best' ? undefined : (sort as Sort))}
+    >
+      <Select.Trigger aria-label={t('search.label')} className={buttonStyles()}>
+        <Select.Value>{t(`sort.${value}`)}</Select.Value>
+        <Select.Icon>
+          <CaretDown weight="bold" className="text-sm text-muted" />
+        </Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content
+          position="popper"
+          sideOffset={8}
+          align="end"
+          className="z-70 min-w-56 rounded-2xl border border-line bg-surface p-1.5 shadow-float"
+        >
+          <Select.Viewport>
+            {SORTS.map((sort) => (
+              <Select.Item
+                key={sort}
+                value={sort}
+                className="flex h-10 cursor-pointer items-center justify-between gap-4 rounded-xl px-3 text-[15px] outline-none data-[highlighted]:bg-line"
+              >
+                <Select.ItemText>{t(`sort.${sort}`)}</Select.ItemText>
+                <Select.ItemIndicator>
+                  <Check weight="bold" className="text-glow" />
+                </Select.ItemIndicator>
+              </Select.Item>
+            ))}
+          </Select.Viewport>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+  );
+}
+
+function FilterSheet({
+  count,
+  total,
+  onClear,
+  children,
+}: {
+  count: number;
+  total: number;
+  onClear: () => void;
+  children: React.ReactNode;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger className={buttonStyles()}>
+        <SlidersHorizontal className="text-xl" />
+        <span className="max-[420px]:sr-only">{t('search.filters')}</span>
+        {count > 0 && (
+          <span className="grid size-5.5 place-items-center rounded-full bg-glow text-xs font-bold text-on-glow">
+            {count}
+          </span>
+        )}
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-[32px] border-t border-line bg-surface outline-none"
+        >
+          <header className="flex items-center justify-between px-5 pt-4 pb-1">
+            <Dialog.Title className="wide text-xl">{t('search.filters')}</Dialog.Title>
+            <Dialog.Close asChild>
+              <IconButton label={t('common.close')}>
+                <X weight="bold" />
+              </IconButton>
+            </Dialog.Close>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5">{children}</div>
+          <footer className="flex gap-3 border-t border-line px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+            <Button onClick={onClear} disabled={!count} className="disabled:opacity-40">
+              {t('common.clear')}
+            </Button>
+            <Dialog.Close className={`${buttonStyles('solid')} flex-1`}>
+              {t('search.showResults', { n: i18n.count('stations', total) })}
+            </Dialog.Close>
+          </footer>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
