@@ -180,7 +180,7 @@ export function buildStyle(
         source: SIGNAL,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-width': ['interpolate', ['linear'], ['zoom'], 0, 2.5, 6, 4],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 0, 3.5, 6, 5],
           'line-gradient': [
             'interpolate',
             ['linear'],

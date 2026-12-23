@@ -44,7 +44,7 @@ function comet(t: number, color: string): ExpressionSpecification {
   const tail = Math.max(0.001, t - 0.45);
   const stops: (number | string)[] = [0, clear];
   if (tail < head) stops.push(tail, clear);
-  stops.push(head, t > 1 ? clear : color, Math.min(1, head + 0.001), clear);
+  stops.push(head, tail < head ? color : clear, Math.min(1, head + 0.001), clear);
   return ['interpolate', ['linear'], ['line-progress'], ...stops] as ExpressionSpecification;
 }
 
