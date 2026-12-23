@@ -23,6 +23,8 @@ interface PlayerState {
   /** Epoch in ms when the sleep timer ends. */
   sleepAt: number | null;
   expanded: boolean;
+  /** How many silent stations may still be skipped without asking. */
+  detours: number;
 
   play: (station: Station, queue?: Station[]) => void;
   toggle: (station?: Station, queue?: Station[]) => void;
@@ -85,6 +87,7 @@ export const usePlayer = create<PlayerState>()(
       muted: false,
       sleepAt: null,
       expanded: false,
+      detours: 0,
 
       play(station, queue) {
         stopListening();
@@ -94,6 +97,7 @@ export const usePlayer = create<PlayerState>()(
           queue: known.some((s) => s.id === station.id) ? known : [station, ...known],
           status: 'connecting',
           failure: null,
+          detours: 0,
         });
         audio().setVolume(effectiveVolume(get()));
         void audio().play(station);

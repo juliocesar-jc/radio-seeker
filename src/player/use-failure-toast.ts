@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
 import { showToast } from '@/ui/toast';
 import { usePlayer } from './store';
@@ -12,7 +13,15 @@ export function useFailureToast() {
 
   useEffect(() => {
     if (status !== 'failed' || !failure || !station) return;
-    const { queue, skip, play } = usePlayer.getState();
+    const { queue, skip, play, detours } = usePlayer.getState();
+    if (detours > 0 && navigator.onLine && queue.length > 1) {
+      skip(1);
+      usePlayer.setState({ detours: detours - 1 });
+      const next = usePlayer.getState().station;
+      if (next && location.pathname === '/') flyTo(next);
+      showToast(t('error.detour'));
+      return;
+    }
     const actions = [];
     if (failure === 'insecure') {
       actions.push({

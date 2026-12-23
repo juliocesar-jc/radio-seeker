@@ -20,7 +20,7 @@ export interface CatalogApi {
   around(centre: Position, filters: Filters, position: Position | null): Station[];
   mix(filters: Filters, limit: number, perCountry: number, position: Position | null): Station[];
   similar(station: Station): Station[];
-  random(filters: Filters, position: Position | null): Station | null;
+  random(filters: Filters, position: Position | null, count: number): Station[];
   find(id: string): Station | null;
 }
 

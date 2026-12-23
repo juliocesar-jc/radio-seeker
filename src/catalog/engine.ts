@@ -573,10 +573,14 @@ export function createEngine(core: CatalogCore) {
   }
 
   /** A surprise worth keeping: any match, leaning towards stations somebody listens to. */
-  function random(filters: Filters, position: Position | null = null): number | null {
+  /** Different rows drawn at random, the popular ones more often. */
+  function random(filters: Filters, position: Position | null = null, count = 1): number[] {
     const { rows } = search({ ...filters, sort: 'popular' }, position);
-    if (!rows.length) return null;
-    return rows[Math.floor(Math.random() ** 2 * rows.length)] ?? null;
+    const drawn = new Set<number>();
+    for (let i = 0; i < count * 3 && drawn.size < Math.min(count, rows.length); i++) {
+      drawn.add(rows[Math.floor(Math.random() ** 2 * rows.length)] ?? 0);
+    }
+    return [...drawn];
   }
 
   return { places, slugs, placeTotals, search, suggest, placeCounts, around, mix, similar, random };

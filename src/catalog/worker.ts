@@ -115,10 +115,7 @@ const handlers: Handlers = {
     const found = await hydrate(ready().engine.similar(station, 20));
     return found.filter((s) => s.id !== station.id).slice(0, 18);
   },
-  async random(filters, position) {
-    const row = ready().engine.random(filters, position);
-    return row === null ? null : ((await hydrate([row]))[0] ?? null);
-  },
+  random: (filters, position, count) => hydrate(ready().engine.random(filters, position, count)),
   async find(id) {
     const row = (await ready().ids()).indexOf(id);
     return row < 0 ? null : ((await hydrate([row]))[0] ?? null);

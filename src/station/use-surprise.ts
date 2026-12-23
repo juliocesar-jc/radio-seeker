@@ -4,14 +4,20 @@ import { catalog } from '@/catalog/client';
 import { flyTo } from '@/globe/focus';
 import { usePlayer } from '@/player/store';
 
-/** Teleports to a random station. On the globe, the camera travels there too. */
+const DRAWN = 16;
+const DETOURS = 3;
+
+/** Teleports to a random station, with more of them up next. On the globe, the camera goes too. */
 export function useSurprise() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   return useCallback(async () => {
-    const station = await catalog.random({}, null);
+    const stations = await catalog.random({}, null, DRAWN);
+    const [station] = stations;
     if (!station) return;
-    usePlayer.getState().play(station, [station]);
+    usePlayer.getState().play(station, stations);
+    // Nobody chose this station: if it is silent, the next one will do.
+    usePlayer.setState({ detours: DETOURS });
     if (pathname === '/') flyTo(station, true);
     else if (!usePlayer.getState().expanded)
       void navigate({ to: '/', search: {} }).then(() => flyTo(station, true));

@@ -58,3 +58,12 @@ test('leaving the player for the station page keeps the way back', async ({ page
   await page.goBack();
   await expect(page).toHaveURL(/q=jazz/);
 });
+
+test('surprise moves on by itself when a station is silent', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
+  await page.goto('/discover');
+  await page.getByRole('button', { name: /aleatória/ }).click();
+  await expect(page.getByText('Essa estava fora do ar. Tentando outra…')).toBeVisible({
+    timeout: 15_000,
+  });
+});
