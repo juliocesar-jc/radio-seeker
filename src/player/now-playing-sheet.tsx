@@ -157,7 +157,7 @@ function Screen({
         <SleepButton />
       </header>
 
-      <div className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center justify-center gap-[clamp(1rem,3.5dvh,2.5rem)] px-6 pt-3 lg:flex-row lg:pt-0 lg:gap-16 lg:px-12 flat:flex-row flat:gap-8 flat:pt-0">
+      <div className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center justify-center gap-[clamp(1rem,3.5dvh,2.5rem)] px-6 pt-3 lg:flex-row lg:pt-0 lg:gap-16 lg:px-12 flat:flex-row flat:gap-12 flat:pt-0">
         {/* On phones the artwork takes whatever height the text and controls leave. */}
         <div className="grid min-h-0 w-full flex-1 place-items-center max-lg:[container-type:size] lg:w-auto lg:flex-none flat:w-auto flat:flex-none flat:[container-type:normal]">
           <div
@@ -183,14 +183,14 @@ function Screen({
           </div>
         </div>
 
-        <div className="flex w-full max-w-xl min-w-0 flex-col items-center max-lg:shrink-0 gap-[clamp(.75rem,2.4dvh,1.75rem)] text-center lg:items-start lg:text-left flat:items-start flat:text-left">
+        <div className="flex w-full max-w-xl min-w-0 flex-col items-center max-lg:shrink-0 gap-[clamp(.75rem,2.4dvh,1.75rem)] text-center lg:items-start lg:text-left flat:w-auto flat:items-start flat:text-left">
           <div className="w-full min-w-0">
             <h2 className="wide line-clamp-2 text-[clamp(1.6rem,5.2vw,3.4rem)] leading-[1.04] text-balance [overflow-wrap:anywhere]">
               <TuningText tuning={status === 'connecting'}>{station.name}</TuningText>
             </h2>
             <StationOrigin
               station={station}
-              className="mt-2.5 justify-center text-base text-muted lg:justify-start"
+              className="mt-2.5 justify-center text-base text-muted lg:justify-start flat:justify-start!"
             />
             <div aria-live="polite">
               {track && (
@@ -202,9 +202,9 @@ function Screen({
             </div>
           </div>
 
-          <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:-ml-3 lg:justify-start">
+          <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:-ml-3 lg:justify-start flat:-ml-3 flat:flex-nowrap flat:justify-start!">
             <Transport large />
-            <div className="flex items-center gap-1 max-lg:w-full max-lg:justify-center">
+            <div className="flex items-center gap-1 max-lg:w-full max-lg:justify-center flat:w-auto!">
               <FavoriteButton station={station} />
               <IconButton label={t('player.share')} onClick={() => void share(station)}>
                 <ShareNetwork />
