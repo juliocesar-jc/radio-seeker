@@ -40,7 +40,7 @@ export function Toaster() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.97 }}
             transition={{ type: 'spring', bounce: 0.25, duration: 0.5 }}
-            className="pointer-events-auto flex max-w-lg flex-wrap items-center gap-x-4 gap-y-1 rounded-3xl bg-text px-5 py-3 text-[15px] font-medium text-bg shadow-float"
+            className="pointer-events-auto flex max-w-lg flex-wrap items-center gap-x-4 gap-y-1 rounded-3xl bg-text px-5 py-3 text-[15px] font-medium text-bg"
           >
             <span className="min-w-0 flex-1 text-pretty">{toast.message}</span>
             {toast.actions.map((action) => (

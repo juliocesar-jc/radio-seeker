@@ -22,7 +22,7 @@ export function SleepButton() {
       <DropdownMenu.Trigger asChild>
         <IconButton
           label={left ? t('player.sleepLeft', { n: left }) : t('player.sleep')}
-          className={clsx('relative', left && 'text-glow')}
+          className={clsx('relative', left && 'text-tuned')}
         >
           <MoonStars weight={left ? 'fill' : 'regular'} />
           {left && (
@@ -36,7 +36,7 @@ export function SleepButton() {
         <DropdownMenu.Content
           side="top"
           sideOffset={12}
-          className="z-70 min-w-48 rounded-2xl border border-line bg-surface p-1.5 shadow-float"
+          className="z-70 min-w-48 rounded-2xl border border-line bg-surface p-1.5"
         >
           <DropdownMenu.Label className="px-3 pt-2 pb-1 text-[13px] font-semibold text-muted">
             {left ? t('player.sleepLeft', { n: left }) : t('player.sleep')}

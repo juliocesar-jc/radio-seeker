@@ -23,7 +23,7 @@ export function StationCard({
         type="button"
         onClick={onPlay}
         aria-label={label}
-        className="relative block aspect-square w-full overflow-hidden rounded-[22px] shadow-[0_10px_30px_-14px_rgb(0_0_0/.55)] transition-transform duration-300 ease-out-soft group-hover:-translate-y-1 active:scale-[0.97]"
+        className="relative block aspect-square w-full overflow-hidden rounded-[22px] transition-transform duration-300 ease-out-soft group-hover:-translate-y-1 active:scale-[0.97]"
       >
         <StationArt
           station={station}
@@ -32,7 +32,7 @@ export function StationCard({
         <span className="pointer-events-none absolute inset-0 rounded-[22px] ring-1 ring-white/10 ring-inset" />
         <span
           className={clsx(
-            'absolute right-2.5 bottom-2.5 grid size-12 place-items-center rounded-full bg-glow text-on-glow shadow-lg transition-[opacity,transform] duration-300 ease-out-soft',
+            'absolute right-2.5 bottom-2.5 grid size-12 place-items-center rounded-full bg-glow text-on-glow transition-[opacity,transform] duration-300 ease-out-soft',
             active
               ? 'opacity-100'
               : 'translate-y-2 opacity-0 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100',
@@ -61,7 +61,7 @@ export function StationCard({
         title={station.name}
         className={clsx(
           'mt-3 block truncate text-[15px] font-semibold hover:underline',
-          active && 'text-glow',
+          active && 'text-tuned',
         )}
       >
         {station.name}

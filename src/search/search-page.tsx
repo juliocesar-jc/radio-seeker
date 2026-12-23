@@ -256,7 +256,7 @@ function SortSelect({
           position="popper"
           sideOffset={8}
           align="end"
-          className="z-70 min-w-56 rounded-2xl border border-line bg-surface p-1.5 shadow-float"
+          className="z-70 min-w-56 rounded-2xl border border-line bg-surface p-1.5"
         >
           <Select.Viewport>
             {SORTS.map((sort) => (
@@ -267,7 +267,7 @@ function SortSelect({
               >
                 <Select.ItemText>{t(`sort.${sort}`)}</Select.ItemText>
                 <Select.ItemIndicator>
-                  <Check weight="bold" className="text-glow" />
+                  <Check weight="bold" className="text-tuned" />
                 </Select.ItemIndicator>
               </Select.Item>
             ))}

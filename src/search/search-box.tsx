@@ -112,7 +112,7 @@ export function SearchBox({
 
   return (
     <search className="relative block">
-      <div className="flex h-16 items-center gap-3 rounded-full border border-line bg-surface pr-2.5 pl-6 transition-[border-color,box-shadow] focus-within:border-glow focus-within:shadow-[0_0_0_4px_color-mix(in_oklab,var(--glow)_18%,transparent)]">
+      <div className="flex h-16 items-center gap-3 rounded-full border border-line bg-surface pr-2.5 pl-6 transition-colors focus-within:border-glow focus-within:shadow-[0_0_0_4px_color-mix(in_oklab,var(--glow)_18%,transparent)]">
         <MagnifyingGlass weight="bold" className="shrink-0 text-xl text-muted" />
         <input
           id={SEARCH_INPUT_ID}
@@ -155,7 +155,7 @@ export function SearchBox({
           id={listId}
           role="listbox"
           aria-label={t('search.suggestions')}
-          className="absolute inset-x-0 top-full z-30 mt-2 rounded-[26px] border border-line bg-surface p-2 shadow-float"
+          className="absolute inset-x-0 top-full z-30 mt-2 rounded-[26px] border border-line bg-surface p-2"
         >
           {suggestions.map((suggestion, i) => {
             const { icon, label, detail } = describe(suggestion);
@@ -176,7 +176,7 @@ export function SearchBox({
                   i === cursor && 'bg-line',
                 )}
               >
-                <span className="grid size-6 place-items-center text-lg text-glow">{icon}</span>
+                <span className="grid size-6 place-items-center text-lg text-tuned">{icon}</span>
                 <span className="min-w-0 flex-1 truncate">
                   <span className="font-semibold">{label}</span>{' '}
                   <span className="text-sm text-muted">{detail}</span>

@@ -7,8 +7,10 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Two sides of the same planet.
- * Night: ink-blue darkness lit by the amber of a tuning dial. Day: cool morning air and a red needle.
+ * The same receiver in two rooms.
+ * Night: ink-blue darkness lit by the amber of a tuning dial.
+ * Day: a white faceplate, black controls and one orange signal. Nothing casts a shadow: depth comes
+ * from solid fills and hairlines.
  */
 :root,
 [data-theme="dark"] {
@@ -20,31 +22,49 @@
   --line-strong: rgb(190 214 255 / 0.2);
   --text: #eef3f8;
   --muted: #98a6b8;
-  --faint: #66758a;
+  --faint: #7c8ba0;
   --glow: #ffb65c;
   --on-glow: #221200;
+  --tuned: #ffb65c;
   --needle: #ff5c3f;
   --live: #58d6a4;
-  --veil: rgb(8 12 20 / 0.72);
-  --shadow: 0 24px 70px -20px rgb(0 0 0 / 0.75), 0 2px 10px rgb(0 0 0 / 0.35);
+  --veil: rgb(8 12 20 / 0.78);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #e8eef3;
-  --surface: #f6f9fb;
+  --bg: #f2f2f0;
+  --surface: #ffffff;
   --raised: #ffffff;
-  --line: rgb(16 40 62 / 0.11);
-  --line-strong: rgb(16 40 62 / 0.22);
-  --text: #0e2233;
-  --muted: #4d6377;
-  --faint: #71869a;
-  --glow: #d8401f;
+  --line: rgb(18 18 18 / 0.1);
+  --line-strong: rgb(18 18 18 / 0.2);
+  --text: #121212;
+  --muted: #565653;
+  --faint: #6b6b67;
+  --glow: #121212;
   --on-glow: #ffffff;
-  --needle: #d8401f;
-  --live: #0b8059;
-  --veil: rgb(232 238 243 / 0.74);
-  --shadow: 0 24px 60px -24px rgb(20 50 80 / 0.38), 0 2px 8px rgb(20 50 80 / 0.08);
+  --tuned: #c43a00;
+  --needle: #ff4d12;
+  --live: #0a7a4f;
+  --veil: #ffffff;
+}
+
+/* By day the dock is the black unit on the white table. */
+[data-theme="light"] [data-console] {
+  color-scheme: dark;
+  --bg: #121212;
+  --surface: #121212;
+  --raised: #262624;
+  --line: rgb(255 255 255 / 0.13);
+  --line-strong: rgb(255 255 255 / 0.26);
+  --text: #ffffff;
+  --muted: #b1b1ac;
+  --faint: #94948f;
+  --glow: #ff6a33;
+  --on-glow: #120500;
+  --tuned: #ff7d4d;
+  --veil: #121212;
+  color: var(--text);
 }
 
 @theme inline {
@@ -58,9 +78,9 @@
   --color-faint: var(--faint);
   --color-glow: var(--glow);
   --color-on-glow: var(--on-glow);
+  --color-tuned: var(--tuned);
   --color-needle: var(--needle);
   --color-live: var(--live);
-  --shadow-float: var(--shadow);
   --font-sans: "Archivo Variable", "Archivo", system-ui, "Segoe UI", "Noto Sans", sans-serif;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -224,7 +244,6 @@
   height: 11px;
   border: 0;
   background: var(--needle);
-  box-shadow: 0 0 16px 3px var(--needle);
   animation: none;
 }
 

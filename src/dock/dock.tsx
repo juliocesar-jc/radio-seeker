@@ -66,9 +66,10 @@ export function Dock({ track }: { track: Track | null }) {
         layout
         transition={spring}
         aria-label={t('player.region')}
+        data-console
         style={{ borderRadius: 30 }}
         className={clsx(
-          'glass pointer-events-auto shadow-float',
+          'glass pointer-events-auto',
           isDesktop ? 'flex items-center gap-2 p-2' : 'w-full max-w-md p-1.5',
           isDesktop && station && 'w-full max-w-[1120px]',
         )}
@@ -174,7 +175,7 @@ function Tabs() {
         onClick={() => void surprise()}
         aria-label={t('nav.surpriseHint')}
         title={t('nav.surpriseHint')}
-        className="group mx-1 grid size-13 shrink-0 place-items-center rounded-full bg-glow text-[23px] text-on-glow shadow-[0_6px_24px_-6px_var(--glow)] transition-transform hover:scale-105 active:scale-90"
+        className="group mx-1 grid size-13 shrink-0 place-items-center rounded-full bg-glow text-[23px] text-on-glow transition-transform hover:scale-105 active:scale-90"
       >
         <Shuffle
           weight="bold"
@@ -299,7 +300,7 @@ export function Volume({ className }: { className?: string }) {
         </Slider.Track>
         <Slider.Thumb
           aria-label={t('player.volume')}
-          className="block size-3.5 rounded-full bg-text shadow transition-transform group-hover:scale-115"
+          className="block size-3.5 rounded-full bg-text transition-transform group-hover:scale-115"
         />
       </Slider.Root>
     </div>

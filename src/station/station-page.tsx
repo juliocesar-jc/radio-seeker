@@ -78,7 +78,7 @@ function Details({ station }: { station: Station }) {
           <StationArt
             station={station}
             large
-            className="aspect-square w-52 shrink-0 rounded-[36px] shadow-[0_40px_80px_-30px_rgb(0_0_0/.65)] sm:w-[min(32vw,320px)]"
+            className="aspect-square w-52 shrink-0 rounded-[36px] sm:w-[min(32vw,320px)]"
           />
           <div className="min-w-0">
             <h1 className="wide text-[clamp(2rem,5.5vw,4.4rem)] leading-[1.02] text-balance [overflow-wrap:anywhere]">

@@ -39,7 +39,7 @@ export function Segmented<T extends string>({
             {active && (
               <motion.span
                 layoutId={id}
-                className="absolute inset-0 rounded-full bg-raised shadow-sm ring-1 ring-line-strong"
+                className="absolute inset-0 rounded-full bg-raised ring-1 ring-line-strong"
                 transition={{ type: 'spring', bounce: 0.18, duration: 0.45 }}
               />
             )}

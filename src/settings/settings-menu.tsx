@@ -63,7 +63,7 @@ export function SettingsMenu({ className }: { className?: string }) {
           align="end"
           sideOffset={10}
           collisionPadding={12}
-          className="z-70 max-h-(--radix-popover-content-available-height) w-[min(360px,calc(100vw-24px))] space-y-5 overflow-y-auto rounded-[28px] border border-line bg-surface p-5 shadow-float"
+          className="z-70 max-h-(--radix-popover-content-available-height) w-[min(360px,calc(100vw-24px))] space-y-5 overflow-y-auto rounded-[28px] border border-line bg-surface p-5"
         >
           <h2 className="wide text-lg">{t('settings.title')}</h2>
           <Row label={t('settings.theme')}>
@@ -190,7 +190,7 @@ export function SwitchRow({
         onCheckedChange={onChange}
         className="relative h-7 w-12 shrink-0 rounded-full bg-line-strong transition-colors data-[state=checked]:bg-glow"
       >
-        <Switch.Thumb className="block size-5 translate-x-1 rounded-full bg-white shadow transition-transform duration-200 ease-out-soft data-[state=checked]:translate-x-6" />
+        <Switch.Thumb className="block size-5 translate-x-1 rounded-full bg-white transition-transform duration-200 ease-out-soft data-[state=checked]:translate-x-6" />
       </Switch.Root>
     </label>
   );

@@ -146,7 +146,7 @@ export const StationArt = memo(function StationArt({
         <div
           className={clsx(
             'absolute overflow-hidden bg-white transition-opacity duration-500',
-            badge ? 'inset-[29%] rounded-[22%] shadow-2xl' : 'inset-0',
+            badge ? 'inset-[29%] rounded-[22%]' : 'inset-0',
             loaded ? 'opacity-100' : 'opacity-0',
           )}
         >

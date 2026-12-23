@@ -55,7 +55,7 @@ export function StationRow({
           title={station.name}
           className={clsx(
             'block truncate text-[15px] font-semibold hover:underline',
-            active && 'text-glow',
+            active && 'text-tuned',
           )}
         >
           {station.name}

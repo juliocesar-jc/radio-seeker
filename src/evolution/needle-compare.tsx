@@ -38,7 +38,7 @@ export function NeedleCompare({
   return (
     <div
       className={clsx(
-        'relative mx-auto overflow-hidden rounded-[28px] border border-line-strong bg-surface shadow-float select-none has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-glow',
+        'relative mx-auto overflow-hidden rounded-[28px] border border-line-strong bg-surface select-none has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-glow',
         portrait ? 'aspect-[390/844] w-full max-w-[390px]' : 'aspect-[16/10] w-full',
       )}
     >
@@ -62,10 +62,10 @@ export function NeedleCompare({
         {labels[1]}
       </span>
       <div
-        className="pointer-events-none absolute inset-y-0 w-1 -translate-x-1/2 bg-[#ff5c3f] shadow-[0_0_28px_6px_rgb(255_92_63/.55)]"
+        className="pointer-events-none absolute inset-y-0 w-1 -translate-x-1/2 bg-[#ff5c3f]"
         style={{ left: `${split}%` }}
       >
-        <span className="absolute top-1/2 left-1/2 flex h-14 w-9 -translate-1/2 items-center justify-center gap-[5px] rounded-full bg-[#ff5c3f] shadow-lg">
+        <span className="absolute top-1/2 left-1/2 flex h-14 w-9 -translate-1/2 items-center justify-center gap-[5px] rounded-full bg-[#ff5c3f]">
           {[0, 1, 2].map((i) => (
             <span key={i} className="h-5 w-0.5 rounded-full bg-white/85" />
           ))}

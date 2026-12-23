@@ -59,7 +59,7 @@ export function Dial({ stations, index, onTune, onPass, className }: DialProps) 
     >
       {/* The bulb behind the glass. */}
       <div
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 hidden dark:block"
         style={{
           background:
             'radial-gradient(ellipse 210px 80px at 50% 100%, color-mix(in oklab, var(--glow) 26%, transparent), transparent)',
@@ -106,7 +106,7 @@ const Notch = memo(function Notch({
       <span
         className={clsx(
           'narrow mt-1.5 text-[22px] leading-none transition-colors',
-          active ? 'text-glow' : 'text-muted',
+          active ? 'text-tuned' : 'text-muted',
         )}
       >
         {place ? i18n.time(now, place.tz) : '··:··'}
@@ -129,6 +129,6 @@ const Notch = memo(function Notch({
 
 function Needle() {
   return (
-    <div className="pointer-events-none absolute bottom-0 left-1/2 h-7 w-[3px] -translate-x-1/2 rounded-t-full bg-needle shadow-[0_0_14px_2px_var(--needle)]" />
+    <div className="pointer-events-none absolute bottom-0 left-1/2 h-7 w-[3px] -translate-x-1/2 rounded-t-full bg-needle" />
   );
 }
