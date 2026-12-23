@@ -1,0 +1,67 @@
+import clsx from 'clsx';
+import type { ComponentProps, ReactNode } from 'react';
+
+type ButtonProps = ComponentProps<'button'>;
+
+/** Round, icon-only. `label` is both the accessible name and the tooltip. */
+export function IconButton({
+  label,
+  className,
+  size = 'md',
+  children,
+  ...props
+}: ButtonProps & { label: string; size?: 'sm' | 'md' | 'lg' }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={clsx(
+        'inline-grid shrink-0 place-items-center rounded-full text-muted transition-[color,background-color,transform] duration-200 hover:bg-line hover:text-text active:scale-90 disabled:pointer-events-none disabled:opacity-35',
+        size === 'sm' && 'size-9 text-[18px]',
+        size === 'md' && 'size-11 text-[21px]',
+        size === 'lg' && 'size-13 text-[25px]',
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+export const buttonStyles = (kind: 'solid' | 'soft' = 'soft') =>
+  clsx(
+    'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap transition-[background-color,transform,border-color] duration-200 active:scale-[0.97]',
+    kind === 'solid'
+      ? 'bg-glow text-on-glow hover:brightness-110'
+      : 'border border-line-strong hover:bg-line',
+  );
+
+export function Button({ kind, className, ...props }: ButtonProps & { kind?: 'solid' | 'soft' }) {
+  return <button type="button" className={clsx(buttonStyles(kind), className)} {...props} />;
+}
+
+export function Chip({
+  active = false,
+  className,
+  children,
+  ...props
+}: ButtonProps & { active?: boolean; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      className={clsx(
+        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-[background-color,color,border-color,transform] duration-200 active:scale-95',
+        active
+          ? 'border-transparent bg-text text-bg'
+          : 'border-line bg-surface/60 text-muted hover:border-line-strong hover:text-text',
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}

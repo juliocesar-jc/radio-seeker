@@ -1,0 +1,190 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Two sides of the same planet.
+ * Night: ink-blue darkness lit by the amber of a tuning dial. Day: cool morning air and a red needle.
+ */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #080c14;
+  --surface: #101722;
+  --raised: #182130;
+  --line: rgb(190 214 255 / 0.1);
+  --line-strong: rgb(190 214 255 / 0.2);
+  --text: #eef3f8;
+  --muted: #98a6b8;
+  --faint: #66758a;
+  --glow: #ffb65c;
+  --on-glow: #221200;
+  --needle: #ff5c3f;
+  --live: #58d6a4;
+  --veil: rgb(8 12 20 / 0.72);
+  --shadow: 0 24px 70px -20px rgb(0 0 0 / 0.75), 0 2px 10px rgb(0 0 0 / 0.35);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #e8eef3;
+  --surface: #f6f9fb;
+  --raised: #ffffff;
+  --line: rgb(16 40 62 / 0.11);
+  --line-strong: rgb(16 40 62 / 0.22);
+  --text: #0e2233;
+  --muted: #4d6377;
+  --faint: #71869a;
+  --glow: #d8401f;
+  --on-glow: #ffffff;
+  --needle: #d8401f;
+  --live: #0b8059;
+  --veil: rgb(232 238 243 / 0.74);
+  --shadow: 0 24px 60px -24px rgb(20 50 80 / 0.38), 0 2px 8px rgb(20 50 80 / 0.08);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-glow: var(--glow);
+  --color-on-glow: var(--on-glow);
+  --color-needle: var(--needle);
+  --color-live: var(--live);
+  --shadow-float: var(--shadow);
+  --font-sans: "Archivo Variable", "Archivo", system-ui, "Segoe UI", "Noto Sans", sans-serif;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: clip;
+    overscroll-behavior-y: none;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  label:has(input) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--glow);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--glow);
+    color: var(--on-glow);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+/* The hi-fi faceplate voice: wide, tight and heavy. */
+@utility wide {
+  font-stretch: 125%;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+}
+
+/* Dial numerals: tall and narrow. */
+@utility narrow {
+  font-stretch: 72%;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility glass {
+  background: var(--veil);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(26px) saturate(1.5);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Content never hides behind the dock. */
+@utility pb-dock {
+  padding-bottom: calc(var(--dock-height, 6rem) + env(safe-area-inset-bottom) + 2rem);
+}
+
+@utility fade-x {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 1.5rem,
+    #000 calc(100% - 1.5rem),
+    transparent
+  );
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes equalize {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes broadcast {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}
