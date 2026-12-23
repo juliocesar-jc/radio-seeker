@@ -114,6 +114,12 @@ export const pt = {
   'sort.gems': 'Pérolas escondidas',
   'sort.name': 'Nome (A–Z)',
 
+  'library.presets': 'Memórias',
+  'library.presetFree': 'Livre',
+  'library.presetsHint':
+    'As teclas 1 a 9 tocam estas rádios em qualquer tela. Arraste para trocar de lugar.',
+  'settings.shortcut.preset': 'Memórias',
+  'search.tryGenre': 'Ou comece por um estilo',
   'library.title': 'Biblioteca',
   'library.favorites': 'Favoritas',
   'library.recents': 'Recentes',

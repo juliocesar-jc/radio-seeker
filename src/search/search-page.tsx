@@ -132,7 +132,7 @@ export function SearchPage() {
       </div>
 
       <div className="mt-6 flex gap-10 lg:mt-9">
-        {isDesktop && (
+        {isDesktop && !(data?.rows.length === 0 && chips.length === 0) && (
           <aside
             aria-label={t('search.filters')}
             className="sticky top-6 h-[calc(100dvh-var(--dock-height,5rem)-4.5rem)] w-68 shrink-0 self-start overflow-y-auto overscroll-contain pr-3"
@@ -203,10 +203,21 @@ export function SearchPage() {
                 title={t('search.empty')}
                 hint={t('search.emptyHint')}
               >
-                {chips.length > 0 && (
+                {chips.length > 0 ? (
                   <Button kind="solid" onClick={clear}>
                     {t('search.clearFilters')}
                   </Button>
+                ) : (
+                  <>
+                    <p className="w-full text-sm text-muted">{t('search.tryGenre')}</p>
+                    {(['pop', 'news', 'jazz', 'rock', 'classical', 'electronic'] as const).map(
+                      (id) => (
+                        <Chip key={id} onClick={() => change({ q: undefined, genre: [id] })}>
+                          {t(`genre.${id}`)}
+                        </Chip>
+                      ),
+                    )}
+                  </>
                 )}
               </Empty>
             )}

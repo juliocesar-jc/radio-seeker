@@ -135,8 +135,9 @@ function Screen({
       <Horizon
         pulse={pulse}
         hue={hue}
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[46dvh] w-full"
+        className="pointer-events-none absolute inset-x-0 bottom-(--ground) h-[13dvh] w-full lg:h-[26dvh]"
       />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-(--ground) bg-(--land)" />
 
       <header
         onPointerDown={onGrab}

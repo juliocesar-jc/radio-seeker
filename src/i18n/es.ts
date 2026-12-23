@@ -116,6 +116,12 @@ export const es: Messages = {
   'sort.gems': 'Joyas ocultas',
   'sort.name': 'Nombre (A–Z)',
 
+  'library.presets': 'Memorias',
+  'library.presetFree': 'Libre',
+  'library.presetsHint':
+    'Las teclas 1 a 9 ponen estas radios desde cualquier pantalla. Arrastra para cambiarlas de lugar.',
+  'settings.shortcut.preset': 'Memorias',
+  'search.tryGenre': 'O empieza por un estilo',
   'library.title': 'Biblioteca',
   'library.favorites': 'Favoritas',
   'library.recents': 'Recientes',

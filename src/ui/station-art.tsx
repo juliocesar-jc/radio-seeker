@@ -38,7 +38,7 @@ function GeneratedArt({
     const seed = hash(station.id);
     const random = seeded(seed);
     const hue = stationHue(station);
-    const second = (hue + 28 + random() * 40) % 360;
+    const second = (hue + 8 + random() * 26) % 360;
     const cx = 12 + random() * 76;
     const cy = random() > 0.5 ? 88 + random() * 16 : -4 - random() * 12;
     const rings = Array.from({ length: 7 }, (_, i) => ({

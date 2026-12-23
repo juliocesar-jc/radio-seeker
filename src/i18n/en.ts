@@ -116,6 +116,11 @@ export const en: Messages = {
   'sort.gems': 'Hidden gems',
   'sort.name': 'Name (A–Z)',
 
+  'library.presets': 'Presets',
+  'library.presetFree': 'Empty',
+  'library.presetsHint': 'Keys 1 to 9 play these stations from any screen. Drag to swap them.',
+  'settings.shortcut.preset': 'Presets',
+  'search.tryGenre': 'Or start from a genre',
   'library.title': 'Library',
   'library.favorites': 'Favorites',
   'library.recents': 'Recent',

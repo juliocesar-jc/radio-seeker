@@ -21,9 +21,9 @@ export function useFailureToast() {
       });
     } else actions.push({ label: t('common.retry'), onClick: () => play(station) });
     if (queue.length > 1) actions.push({ label: t('error.next'), onClick: () => skip(1) });
-    const message = navigator.onLine
-      ? t(`error.${failure}`, { name: station.name })
-      : t('error.disconnected');
+    const name =
+      station.name.length > 42 ? `${station.name.slice(0, 40).trimEnd()}…` : station.name;
+    const message = navigator.onLine ? t(`error.${failure}`, { name }) : t('error.disconnected');
     showToast(message, actions);
   }, [status, failure, station, t]);
 }
