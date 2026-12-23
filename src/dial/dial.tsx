@@ -4,10 +4,11 @@ import { type KeyboardEvent, memo } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { useNow } from '@/lib/use-now';
+import { usePlayer } from '@/player/store';
+import { Ticks } from './ticks';
 import { useDial } from './use-dial';
 
 const STEP = 148;
-const MINOR = STEP / 8;
 /** Notches drawn to each side of the needle: a queue can have hundreds. */
 const REACH = 8;
 
@@ -35,6 +36,8 @@ export function Dial({ stations, index, onTune, onPass, offAir = false, classNam
     onPass: (i) => stations[i] && onPass?.(stations[i]),
   });
 
+  const status = usePlayer((s) => s.status);
+  const tunedId = usePlayer((s) => s.station?.id);
   const first = Math.max(0, passing - REACH);
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -58,38 +61,24 @@ export function Dial({ stations, index, onTune, onPass, offAir = false, classNam
       aria-valuetext={stations[passing]?.name}
       onKeyDown={onKeyDown}
       className={clsx(
-        'relative h-[92px] cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing',
+        'relative h-[100px] cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing',
         '[mask-image:linear-gradient(to_right,transparent,#000_16%,#000_84%,transparent)]',
         className,
       )}
     >
-      {/* The bulb behind the glass. */}
-      <div
-        className="pointer-events-none absolute inset-0 hidden dark:block"
-        style={{
-          background:
-            'radial-gradient(ellipse 210px 80px at 50% 100%, color-mix(in oklab, var(--glow) 26%, transparent), transparent)',
-        }}
-      />
       <motion.div className="absolute inset-y-0 left-1/2" style={{ x }}>
-        <div
-          className="absolute bottom-0 h-3 opacity-45"
-          style={{
-            left: -STEP * 6,
-            width: STEP * (stations.length + 11),
-            backgroundImage: `repeating-linear-gradient(to right, var(--muted) 0 1px, transparent 1px ${MINOR}px)`,
-          }}
-        />
         {stations.slice(first, passing + REACH + 1).map((station, i) => (
           <Notch
             key={station.id}
             station={station}
             x={(first + i) * STEP}
             active={first + i === passing}
+            previous={stations[first + i - 1]}
           />
         ))}
       </motion.div>
-      <Needle offAir={offAir} />
+      <Ticks x={x} step={STEP} locked={status === 'playing' && !offAir} lockKey={tunedId} />
+      <Needle offAir={offAir} seeking={!offAir && status === 'connecting'} />
     </div>
   );
 }
@@ -98,53 +87,53 @@ const Notch = memo(function Notch({
   station,
   x,
   active,
+  previous,
 }: {
   station: Station;
   x: number;
   active: boolean;
+  previous: Station | undefined;
 }) {
   const i18n = useI18n();
   const now = useNow();
   const place = station.place;
+  const time = place ? i18n.time(now, place.tz) : '··:··';
+  // Neighbours in the same hour would only repeat it.
+  const before = previous?.place && i18n.time(now, previous.place.tz);
   return (
     <div
       className={clsx(
         'pointer-events-none absolute inset-y-0 flex flex-col items-center transition-opacity duration-200',
-        active ? 'opacity-100' : 'opacity-55',
+        active ? 'opacity-100' : 'opacity-80',
       )}
       style={{ left: x - STEP / 2 + 4, width: STEP - 8 }}
     >
       <span
         className={clsx(
           'narrow mt-1.5 text-[22px] leading-none transition-colors',
-          active ? 'text-tuned' : 'text-muted',
+          active ? 'text-tuned' : before === time ? 'text-transparent' : 'text-muted',
         )}
       >
-        {place ? i18n.time(now, place.tz) : '··:··'}
+        {time}
       </span>
-      <span className="mt-1 max-w-full truncate text-[13px] leading-tight font-semibold">
+      <span className="mt-1 max-w-full truncate text-[14px] leading-tight font-semibold">
         {station.name}
       </span>
-      <span className="max-w-full truncate text-[11px] leading-tight text-muted">
+      <span className="max-w-full truncate text-[12px] leading-tight text-muted">
         {place ? i18n.place(place) : i18n.country(station.country)}
       </span>
-      <span
-        className={clsx(
-          'mt-auto w-px transition-[height,background-color]',
-          active ? 'h-0' : 'h-5 bg-muted',
-        )}
-      />
     </div>
   );
 });
 
-function Needle({ offAir }: { offAir: boolean }) {
+function Needle({ offAir, seeking }: { offAir: boolean; seeking: boolean }) {
   return (
     <div
       className={clsx(
         'transition-colors duration-300',
         offAir ? 'bg-muted' : 'bg-needle',
-        'pointer-events-none absolute bottom-0 left-1/2 h-7 w-[3px] -translate-x-1/2 rounded-t-full',
+        seeking && 'animate-[seek_.42s_steps(2)_infinite]',
+        'pointer-events-none absolute bottom-0 left-1/2 z-10 h-9 w-[3px] -translate-x-1/2 rounded-t-full',
       )}
     />
   );
