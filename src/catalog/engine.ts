@@ -336,7 +336,7 @@ export function createEngine(core: CatalogCore) {
     };
 
     const rows = matched.slice(0, size);
-    sortRows(rows, scores, filters, position, generic);
+    sortRows(rows, scores, filters, position);
     return {
       rows,
       hiddenInsecure,
@@ -359,7 +359,6 @@ export function createEngine(core: CatalogCore) {
     scores: Float32Array,
     filters: Filters,
     position: Position | null,
-    generic: boolean,
   ) {
     const descending = (key: (row: number) => number) => {
       const keys = new Float64Array(total);
@@ -397,10 +396,7 @@ export function createEngine(core: CatalogCore) {
               : -1e9;
           });
         }
-        if (filters.q) {
-          const weight = generic ? 1 / 12 : 1 / 28;
-          descending((r) => (scores[r] ?? 0) + popularity(r) * weight);
-        }
+        if (filters.q) descending((r) => (scores[r] ?? 0) + popularity(r) / 28);
     }
   }
 
