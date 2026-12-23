@@ -38,8 +38,9 @@ function useHomeCountry(): string | null {
 }
 
 function useMix(filters: Filters | null, perCountry: number, limit = SHELF) {
-  const key = filters && JSON.stringify([filters, perCountry, limit]);
-  return useQuery(key, () => catalog.mix(filters ?? {}, limit, perCountry, null)).data;
+  const key = filters && `mix:${JSON.stringify([filters, perCountry, limit])}`;
+  return useQuery(key, () => catalog.mix(filters ?? {}, limit, perCountry, null), { keep: true })
+    .data;
 }
 
 /** A station shows up once per page. Each shelf waits for the ones above it. */
@@ -94,7 +95,7 @@ export function DiscoverPage() {
     () => withoutRepeats(opening, [homeCountry ? local : [], trending, popular, gems]),
     [opening, homeCountry, local, trending, popular, gems],
   );
-  const totals = useQuery('totals', () => catalog.search({}, null)).data?.facets;
+  const totals = useQuery('totals', () => catalog.search({}, null), { keep: true }).data?.facets;
 
   if (info.error) return <CatalogError />;
   const time = i18n.hour(deferredHour);
