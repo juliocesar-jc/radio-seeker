@@ -111,16 +111,19 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
         <SleepButton />
       </header>
 
-      <div className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center justify-center gap-[clamp(1rem,3.5dvh,2.5rem)] px-6 lg:flex-row lg:gap-16 lg:px-12">
-        <motion.div
-          layoutId="now-art"
-          className="aspect-square w-[min(72vw,38dvh)] shrink-0 overflow-hidden shadow-[0_40px_90px_-30px_rgb(0_0_0/.7)] lg:w-[min(36vw,54dvh)]"
-          style={{ borderRadius: 40 }}
-        >
-          <StationArt station={station} className="size-full" large />
-        </motion.div>
+      <div className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center justify-center gap-[clamp(1rem,3.5dvh,2.5rem)] px-6 pt-3 lg:flex-row lg:pt-0 lg:gap-16 lg:px-12">
+        {/* On phones the artwork takes whatever height the text and controls leave. */}
+        <div className="grid min-h-0 w-full flex-1 place-items-center max-lg:[container-type:size] lg:w-auto lg:flex-none">
+          <motion.div
+            layoutId="now-art"
+            className="aspect-square w-[min(72vw,100cqh)] overflow-hidden shadow-[0_40px_90px_-30px_rgb(0_0_0/.7)] lg:w-[min(36vw,54dvh)]"
+            style={{ borderRadius: 40 }}
+          >
+            <StationArt station={station} className="size-full" large />
+          </motion.div>
+        </div>
 
-        <div className="flex w-full max-w-xl min-w-0 flex-col items-center gap-[clamp(.75rem,2.4dvh,1.75rem)] text-center lg:items-start lg:text-left">
+        <div className="flex w-full max-w-xl min-w-0 flex-col items-center max-lg:shrink-0 gap-[clamp(.75rem,2.4dvh,1.75rem)] text-center lg:items-start lg:text-left">
           <div className="w-full min-w-0">
             {place && <p className="narrow text-[22px] text-glow">{time(now, place.tz)}</p>}
             <h2 className="wide mt-1 line-clamp-2 text-[clamp(1.6rem,5.2vw,3.4rem)] leading-[1.04] text-balance [overflow-wrap:anywhere]">

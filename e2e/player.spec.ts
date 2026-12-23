@@ -23,3 +23,33 @@ test('keeps favorites after a reload', async ({ page }) => {
   await page.reload();
   await expect(page.locator('article').first()).toContainText(name);
 });
+
+test('fits artwork, track and controls on a short screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 640 });
+  await page.route('https://api.laut.fm/**', (route) =>
+    route.fulfill({
+      json: { type: 'song', title: 'A fairly long song title', artist: { name: 'Some Artist' } },
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  );
+  await page.goto('/search?source=lautfm');
+  await page.locator('article button').first().click();
+  await page.getByRole('button', { name: /Abrir tela de reprodução:/ }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByText('A fairly long song title')).toBeVisible();
+  // Waits for the opening animation to settle before measuring.
+  await page.waitForTimeout(900);
+  const box = async (locator: ReturnType<typeof sheet.locator>) => {
+    const bounds = await locator.boundingBox();
+    if (!bounds) throw new Error('Not on screen');
+    return bounds;
+  };
+  const live = await box(sheet.getByText('Ao vivo'));
+  const art = await box(sheet.locator('.aspect-square').first());
+  const title = await box(sheet.locator('h2.wide'));
+  const share = await box(sheet.getByRole('button', { name: 'Compartilhar' }));
+  const dial = await box(sheet.getByRole('slider', { name: /Dial/ }));
+  expect(art.y).toBeGreaterThanOrEqual(live.y + live.height);
+  expect(title.y).toBeGreaterThanOrEqual(art.y + art.height);
+  expect(dial.y).toBeGreaterThanOrEqual(share.y + share.height - 1);
+});
