@@ -8,10 +8,12 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function StationLink({
   station,
   className,
+  tabIndex,
   children,
 }: {
   station: Station;
   className?: string;
+  tabIndex?: number;
   children: ReactNode;
 }) {
   return (
@@ -21,6 +23,7 @@ export function StationLink({
       title={station.name}
       viewTransition={!calm()}
       className={className}
+      tabIndex={tabIndex}
       onClick={(event) => {
         const art = event.currentTarget
           .closest('article')

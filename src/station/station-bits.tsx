@@ -28,10 +28,12 @@ export function FavoriteButton({
   station,
   size,
   className,
+  tabIndex,
 }: {
   station: Station;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
+  tabIndex?: number;
 }) {
   const { t } = useI18n();
   const favorite = useIsFavorite(station.id);
@@ -41,6 +43,7 @@ export function FavoriteButton({
       label={t(favorite ? 'player.unfavorite' : 'player.favorite')}
       aria-pressed={favorite}
       size={size}
+      tabIndex={tabIndex}
       className={clsx(favorite && 'text-needle hover:text-needle', className)}
       onClick={() => toggle(station)}
     >

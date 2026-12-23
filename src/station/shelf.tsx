@@ -32,7 +32,7 @@ export function ShelfHeader({
         <Link
           to="/search"
           search={seeAll}
-          className="shrink-0 py-1 text-sm font-semibold text-muted hover:text-text hover:underline"
+          className="shrink-0 py-1 text-sm pointer-coarse:py-3 pointer-coarse:-my-2 font-semibold text-muted hover:text-text hover:underline"
         >
           {t('common.seeAll')}
         </Link>
