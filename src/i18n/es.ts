@@ -49,7 +49,7 @@ export const es: Messages = {
 
   'discover.heroTitle': '¿Qué hora quieres escuchar?',
   'discover.heroHint': 'Elige una hora y escucha los lugares que la viven ahora.',
-  'discover.hourTitle': 'Donde son las {time} ahora',
+  'discover.hourTitle': 'Donde el reloj marca {time}',
   'discover.now': 'Aquí',
   'discover.trending': 'En ascenso',
   'discover.trendingHint': 'Las que más oyentes ganaron desde ayer',

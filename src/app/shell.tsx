@@ -1,0 +1,56 @@
+import { Link, Outlet, useLocation } from '@tanstack/react-router';
+import { MotionConfig } from 'motion/react';
+import { Dock } from '@/dock/dock';
+import { useI18n } from '@/i18n';
+import { useNowPlaying } from '@/player/now-playing';
+import { NowPlayingSheet } from '@/player/now-playing-sheet';
+import { isActive, usePlayer } from '@/player/store';
+import { useFailureToast } from '@/player/use-failure-toast';
+import { useMediaSession } from '@/player/use-media-session';
+import { SettingsMenu } from '@/settings/settings-menu';
+import { useDocumentPreferences } from '@/settings/theme';
+import { Toaster } from '@/ui/toast';
+import { Logo } from './logo';
+import { useShortcuts } from './use-shortcuts';
+
+export function Shell() {
+  useDocumentPreferences();
+  useShortcuts();
+  useFailureToast();
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const station = usePlayer((s) => s.station);
+  const active = usePlayer((s) => isActive(s.status));
+  const track = useNowPlaying(station, active);
+  useMediaSession(track);
+  const onGlobe = pathname === '/';
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <a
+        href="#main"
+        className="fixed top-3 left-3 z-80 -translate-y-20 rounded-full bg-text px-5 py-3 font-semibold text-bg focus:translate-y-0"
+      >
+        {t('nav.skip')}
+      </a>
+      <header
+        className={
+          onGlobe
+            ? 'pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] *:pointer-events-auto sm:px-6 sm:pt-5'
+            : 'mx-auto flex max-w-[1400px] items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-6 sm:pt-5'
+        }
+      >
+        <Link to="/" aria-label="Radio Seeker" className="rounded-full">
+          <Logo />
+        </Link>
+        <SettingsMenu className={onGlobe ? 'glass' : undefined} />
+      </header>
+      <main id="main" tabIndex={-1} className="outline-none">
+        <Outlet />
+      </main>
+      <Dock track={track} />
+      <NowPlayingSheet track={track} />
+      <Toaster />
+    </MotionConfig>
+  );
+}

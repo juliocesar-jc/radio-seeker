@@ -48,7 +48,7 @@ export const pt = {
 
   'discover.heroTitle': 'Que horas você quer ouvir?',
   'discover.heroHint': 'Escolha uma hora e ouça os lugares onde ela é agora.',
-  'discover.hourTitle': 'Onde são {time} agora',
+  'discover.hourTitle': 'Onde o relógio marca {time}',
   'discover.now': 'Aqui',
   'discover.trending': 'Subindo agora',
   'discover.trendingHint': 'As que mais ganharam ouvintes desde ontem',

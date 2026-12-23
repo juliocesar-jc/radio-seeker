@@ -1,0 +1,53 @@
+import { useNavigate } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { useLibrary } from '@/library/store';
+import { usePlayer } from '@/player/store';
+import { useSurprise } from '@/station/use-surprise';
+
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+export function useShortcuts() {
+  const navigate = useNavigate();
+  const surprise = useSurprise();
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
+      const player = usePlayer.getState();
+      const onControl =
+        event.target instanceof HTMLElement && event.target.closest('button,a,[role=slider]');
+      switch (event.key) {
+        case ' ':
+          // Space on a focused button must press that button.
+          if (onControl || !player.station) return;
+          player.toggle();
+          break;
+        case 'ArrowLeft':
+        case 'ArrowRight':
+          if (onControl || !player.station) return;
+          player.skip(event.key === 'ArrowRight' ? 1 : -1);
+          break;
+        case '/':
+          void navigate({ to: '/search' });
+          requestAnimationFrame(() => document.getElementById('search-input')?.focus());
+          break;
+        case 'm':
+          player.toggleMute();
+          break;
+        case 'f':
+          if (player.station) useLibrary.getState().toggleFavorite(player.station);
+          break;
+        case 's':
+          void surprise();
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate, surprise]);
+}
