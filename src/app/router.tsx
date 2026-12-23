@@ -54,8 +54,14 @@ const station = createRoute({
   component: lazyRouteComponent(() => import('@/station/station-page'), 'StationPage'),
 });
 
+const evolution = createRoute({
+  getParentRoute: () => root,
+  path: '/evolution',
+  component: lazyRouteComponent(() => import('@/evolution/evolution-page'), 'EvolutionPage'),
+});
+
 export const router = createRouter({
-  routeTree: root.addChildren([globe, discover, search, library, station]),
+  routeTree: root.addChildren([globe, discover, search, library, station, evolution]),
   defaultPreload: 'intent',
   scrollRestoration: true,
   parseSearch,
