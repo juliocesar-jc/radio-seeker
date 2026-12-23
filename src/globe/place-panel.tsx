@@ -8,7 +8,7 @@ import type { Place } from '@/catalog/format';
 import { useQuery } from '@/catalog/use-catalog';
 import { useI18n } from '@/i18n';
 import { sunAltitude, sunPosition } from '@/lib/sun';
-import { useIsDesktop } from '@/lib/use-media';
+import { useIsDesktop, useIsFlat } from '@/lib/use-media';
 import { useNow } from '@/lib/use-now';
 import { playFromRows } from '@/station/play';
 import { PanelStationList } from '@/station/station-list';
@@ -40,7 +40,8 @@ export function PlacePanel({
   const i18n = useI18n();
   const { t } = i18n;
   const now = useNow();
-  const isDesktop = useIsDesktop();
+  const isFlat = useIsFlat();
+  const isDesktop = useIsDesktop() || isFlat;
   const scroller = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
   const query = { ...filters, place: slug };
@@ -71,13 +72,15 @@ export function PlacePanel({
       transition={{ type: 'spring', bounce: 0.12, duration: 0.5 }}
       className={clsx(
         'fixed z-30 flex flex-col overflow-hidden rounded-[30px] border border-line bg-surface',
-        isDesktop
-          ? 'top-22 left-6 bottom-[calc(var(--dock-height)+3rem)]'
-          : 'inset-x-2.5 h-[46dvh]',
+        isFlat
+          ? 'inset-y-2 left-[calc(env(safe-area-inset-left)+4.75rem)]'
+          : isDesktop
+            ? 'top-22 left-6 bottom-[calc(var(--dock-height)+3rem)]'
+            : 'inset-x-2.5 h-[46dvh]',
       )}
       style={
         isDesktop
-          ? { width: PANEL_WIDTH }
+          ? { width: isFlat ? PANEL_WIDTH - 60 : PANEL_WIDTH }
           : { bottom: 'calc(var(--dock-height) + env(safe-area-inset-bottom) + 1.25rem)' }
       }
     >
@@ -86,7 +89,7 @@ export function PlacePanel({
         className="relative shrink-0 touch-none p-5 pb-4 text-white transition-[background] duration-700"
         style={{ background: skyOf(place, now) }}
       >
-        <div className="mx-auto -mt-2 mb-2 h-1 w-10 rounded-full bg-white/50 min-[860px]:hidden" />
+        <div className="mx-auto -mt-2 mb-2 h-1 w-10 rounded-full bg-white/50 min-[860px]:hidden flat:hidden" />
         <IconButton
           label={t('common.close')}
           size="sm"

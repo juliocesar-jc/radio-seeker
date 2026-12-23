@@ -20,7 +20,7 @@ import { type RefObject, useLayoutEffect, useRef } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import type { MessageKey } from '@/i18n/pt';
-import { useIsDesktop } from '@/lib/use-media';
+import { useIsDesktop, useIsFlat } from '@/lib/use-media';
 import type { Track } from '@/player/now-playing';
 import { SleepButton } from '@/player/sleep-button';
 import { isActive, usePlayer } from '@/player/store';
@@ -40,16 +40,46 @@ const TABS: { to: '/' | '/discover' | '/search' | '/library'; label: MessageKey;
 ];
 
 /** Publishes the dock's height so pages and floating pieces can stay clear of it. */
-function useDockHeight(ref: RefObject<HTMLElement | null>) {
+function useDockHeight(ref: RefObject<HTMLElement | null>, onSide: boolean) {
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
+    if (onSide) return document.documentElement.style.setProperty('--dock-height', '0px');
     const observer = new ResizeObserver(() => {
       document.documentElement.style.setProperty('--dock-height', `${element.offsetHeight}px`);
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, onSide]);
+}
+
+/** On a phone lying down height is precious: the dock stands on the left edge, icons only. */
+function Rail({ ref }: { ref: RefObject<HTMLElement | null> }) {
+  const { t } = useI18n();
+  const station = usePlayer((s) => s.station);
+  const setExpanded = usePlayer((s) => s.setExpanded);
+  return (
+    <section
+      ref={ref}
+      aria-label={t('player.region')}
+      data-console
+      className="glass fixed inset-y-2 left-[calc(env(safe-area-inset-left)+0.5rem)] z-40 flex w-15 flex-col items-center justify-between rounded-[26px] p-1.5"
+    >
+      <Tabs />
+      {station && (
+        <div className="flex flex-col items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            aria-label={`${t('player.expand')}: ${station.name}`}
+          >
+            <StationArt station={station} className="size-11 rounded-2xl" />
+          </button>
+          <PlayButton />
+        </div>
+      )}
+    </section>
+  );
 }
 
 /** Navigation and player in a single floating object, one thumb away on phones. */
@@ -57,8 +87,11 @@ export function Dock({ track }: { track: Track | null }) {
   const { t } = useI18n();
   const ref = useRef<HTMLElement>(null);
   const isDesktop = useIsDesktop();
+  const isFlat = useIsFlat();
   const station = usePlayer((s) => s.station);
-  useDockHeight(ref);
+  useDockHeight(ref, isFlat);
+
+  if (isFlat) return <Rail ref={ref} />;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] sm:px-4 sm:pb-[calc(env(safe-area-inset-bottom)+1rem)]">
@@ -131,6 +164,8 @@ function Tabs() {
   const { pathname } = useLocation();
   const surprise = useSurprise();
   const isDesktop = useIsDesktop();
+  const isFlat = useIsFlat();
+  const bare = isDesktop || isFlat;
 
   const tab = ({ to, label, icon: TabIcon }: (typeof TABS)[number]) => {
     const active = pathname === to;
@@ -140,10 +175,10 @@ function Tabs() {
         to={to}
         aria-label={t(label)}
         aria-current={active ? 'page' : undefined}
-        title={isDesktop ? t(label) : undefined}
+        title={bare ? t(label) : undefined}
         className={clsx(
           'relative flex flex-col items-center justify-center rounded-3xl transition-colors',
-          isDesktop ? 'size-13' : 'h-14 flex-1 gap-0.5',
+          isFlat ? 'size-11' : isDesktop ? 'size-13' : 'h-14 flex-1 gap-0.5',
           active ? 'text-text' : 'text-muted hover:text-text',
         )}
       >
@@ -159,7 +194,7 @@ function Tabs() {
           weight={active ? (to === '/search' ? 'bold' : 'fill') : 'regular'}
           className="relative text-[23px]"
         />
-        {!isDesktop && (
+        {!bare && (
           <span className="relative max-w-full truncate px-0.5 text-[11px] font-medium">
             {t(label)}
           </span>
@@ -169,14 +204,14 @@ function Tabs() {
   };
 
   return (
-    <nav aria-label={t('nav.main')} className="flex items-center gap-0.5">
+    <nav aria-label={t('nav.main')} className="flex items-center gap-0.5 flat:flex-col">
       {TABS.slice(0, 2).map(tab)}
       <button
         type="button"
         onClick={() => void surprise()}
         aria-label={t('nav.surpriseHint')}
         title={t('nav.surpriseHint')}
-        className="group mx-1 grid size-13 shrink-0 place-items-center rounded-full bg-glow text-[23px] text-on-glow transition-transform hover:scale-105 active:scale-90"
+        className="group mx-1 grid size-13 shrink-0 flat:mx-0 flat:my-0.5 flat:size-11 place-items-center rounded-full bg-glow text-[23px] text-on-glow transition-transform hover:scale-105 active:scale-90"
       >
         <Shuffle
           weight="bold"
@@ -269,7 +304,7 @@ function PlayButton({ large = false }: { large?: boolean }) {
       aria-label={t(active ? 'player.pause' : 'player.play')}
       className={clsx(
         'grid shrink-0 place-items-center rounded-full bg-text text-bg transition-transform hover:scale-105 active:scale-90',
-        large ? 'size-19 text-[32px]' : 'size-12 text-[21px]',
+        large ? 'size-19 text-[32px]' : 'size-12 text-[21px] flat:size-11',
       )}
     >
       <PlayGlyph playing={active} />

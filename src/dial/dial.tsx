@@ -61,7 +61,7 @@ export function Dial({ stations, index, onTune, onPass, offAir = false, classNam
       aria-valuetext={stations[passing]?.name}
       onKeyDown={onKeyDown}
       className={clsx(
-        'relative h-[100px] cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing',
+        'relative h-[100px] flat:h-[62px] cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing',
         '[mask-image:linear-gradient(to_right,transparent,#000_16%,#000_84%,transparent)]',
         className,
       )}
@@ -110,16 +110,16 @@ const Notch = memo(function Notch({
     >
       <span
         className={clsx(
-          'narrow mt-1.5 text-[22px] leading-none transition-colors',
+          'narrow mt-1.5 text-[22px] flat:hidden leading-none transition-colors',
           active ? 'text-tuned' : before === time ? 'text-transparent' : 'text-muted',
         )}
       >
         {time}
       </span>
-      <span className="mt-1 max-w-full truncate text-[14px] leading-tight font-semibold">
+      <span className="mt-1 flat:mt-2 max-w-full truncate text-[14px] leading-tight font-semibold">
         {station.name}
       </span>
-      <span className="max-w-full truncate text-[12px] leading-tight text-muted">
+      <span className="max-w-full truncate text-[12px] leading-tight text-muted flat:hidden">
         {place ? i18n.place(place) : i18n.country(station.country)}
       </span>
     </div>
@@ -133,7 +133,7 @@ function Needle({ offAir, seeking }: { offAir: boolean; seeking: boolean }) {
         'transition-colors duration-300',
         offAir ? 'bg-muted' : 'bg-needle',
         seeking && 'animate-[seek_.42s_steps(2)_infinite]',
-        'pointer-events-none absolute bottom-0 left-1/2 z-10 h-9 w-[3px] -translate-x-1/2 rounded-t-full',
+        'pointer-events-none absolute bottom-0 left-1/2 z-10 h-9 flat:h-7 w-[3px] -translate-x-1/2 rounded-t-full',
       )}
     />
   );

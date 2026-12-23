@@ -35,22 +35,26 @@ export function Shell() {
         {t('nav.skip')}
       </a>
       <header
-        className={
+        className={clsx(
+          'rail-clear',
           onGlobe
             ? 'pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] *:pointer-events-auto sm:px-6 sm:pt-5'
-            : 'relative z-10 mx-auto flex max-w-[1400px] items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-8 sm:pt-5'
-        }
+            : 'relative z-10 mx-auto flex max-w-[1400px] items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-8 sm:pt-5',
+        )}
       >
         <Link
           to="/"
           aria-label="Radio Seeker"
-          className={clsx('rounded-full', onGlobe && 'glass p-0.5 min-[1000px]:pr-4')}
+          className={clsx(
+            'rounded-full',
+            onGlobe && 'glass p-0.5 min-[1000px]:pr-4 flat:invisible',
+          )}
         >
           <Logo compact={onGlobe} />
         </Link>
         <SettingsMenu className={onGlobe ? 'glass' : undefined} />
       </header>
-      <main id="main" tabIndex={-1} className="outline-none">
+      <main id="main" tabIndex={-1} className={clsx('outline-none', !onGlobe && 'rail-clear')}>
         <Outlet />
       </main>
       <Dock track={track} />

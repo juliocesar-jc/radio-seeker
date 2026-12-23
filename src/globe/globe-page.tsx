@@ -17,7 +17,7 @@ import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { Dial } from '@/dial/dial';
 import { useI18n } from '@/i18n';
 import { useBackToClose } from '@/lib/use-back-to-close';
-import { useIsDesktop, useMedia } from '@/lib/use-media';
+import { useIsDesktop, useIsFlat, useMedia } from '@/lib/use-media';
 import { usePosition } from '@/lib/use-position';
 import { audio, usePlayer } from '@/player/store';
 import { buttonStyles, Chip, IconButton } from '@/ui/button';
@@ -57,12 +57,17 @@ function withTuned(
   return at < 0 ? [...band, tuned] : band.toSpliced(at, 0, tuned);
 }
 
+/** Room the dock takes on the left of a phone lying down. */
+const RAIL_WIDTH = 76;
+
 export function GlobePage() {
   const i18n = useI18n();
   const { t } = i18n;
   const filters = useSearch({ from: '/' });
   const navigate = useNavigate();
-  const isDesktop = useIsDesktop();
+  const isFlat = useIsFlat();
+  // A city opens beside the map where there is width for it, and over it on upright phones.
+  const isDesktop = useIsDesktop() || isFlat;
   // Wide enough for the map credits beside the dock.
   const roomy = useMedia('(min-width: 1440px)');
   const globe = useRef<GlobeHandle>(null);
@@ -145,6 +150,7 @@ export function GlobePage() {
   }
 
   const covered = open && isDesktop ? PANEL_WIDTH + 24 : 0;
+  const railed = isFlat ? RAIL_WIDTH : 0;
   const genre = filters.genre?.[0];
   const refined = Boolean(filters.q) || countFilters(filters) > (genre ? 1 : 0);
 
@@ -189,7 +195,10 @@ export function GlobePage() {
         </div>
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 flex justify-center px-16 sm:top-5">
+      <div
+        style={isFlat ? { paddingLeft: covered + railed + 16 } : undefined}
+        className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 flex justify-center px-16 sm:top-5 flat:pr-20"
+      >
         <Link
           to="/search"
           search={filters}
@@ -200,7 +209,7 @@ export function GlobePage() {
         </Link>
       </div>
       <div
-        className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-20 transition-[padding] duration-500 ease-out-soft sm:top-18"
+        className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-20 transition-[padding] duration-500 ease-out-soft sm:top-18 flat:hidden"
         style={{ paddingLeft: covered }}
       >
         <div className="no-scrollbar mx-auto max-w-3xl fade-x flex gap-2 overflow-x-auto px-6 py-1">
@@ -266,12 +275,12 @@ export function GlobePage() {
         <div
           className="fixed inset-x-0 z-10"
           style={{
-            bottom: 'calc(var(--dock-height, 5rem) + env(safe-area-inset-bottom) + 1.25rem)',
-            paddingLeft: covered,
+            bottom: `calc(var(--dock-height, 5rem) + env(safe-area-inset-bottom) + ${isFlat ? 0.5 : 1.25}rem)`,
+            paddingLeft: covered + railed,
           }}
         >
           {view.data && (
-            <p className="mb-2 text-center" aria-live="polite">
+            <p className="mb-2 text-center flat:hidden" aria-live="polite">
               <span className="glass inline-block rounded-full px-3 py-1 text-[13px] font-medium text-muted">
                 {t('globe.live', { n: i18n.number(view.data.total) })}
               </span>
@@ -279,7 +288,7 @@ export function GlobePage() {
           )}
           {stations.length > 0 ? (
             // The front plate of the radio: solid, so names never fight with the map behind.
-            <div className="glass mx-2.5 overflow-hidden rounded-[28px] sm:mx-auto sm:max-w-4xl">
+            <div className="dial-plate glass mx-2.5 flat:mx-2.5! overflow-hidden rounded-[28px] sm:mx-auto sm:max-w-4xl">
               <Dial
                 stations={stations}
                 index={tuned >= 0 ? tuned : Math.floor(stations.length / 2)}
