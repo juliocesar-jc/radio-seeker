@@ -1,0 +1,303 @@
+import {
+  Books,
+  CaretUp,
+  GlobeHemisphereWest,
+  type Icon,
+  MagnifyingGlass,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  SpeakerHigh,
+  SpeakerLow,
+  SpeakerX,
+  SquaresFour,
+} from '@phosphor-icons/react';
+import { Link, useLocation } from '@tanstack/react-router';
+import clsx from 'clsx';
+import { AnimatePresence, motion } from 'motion/react';
+import { Slider } from 'radix-ui';
+import { type RefObject, useLayoutEffect, useRef } from 'react';
+import type { Station } from '@/catalog/format';
+import { useI18n } from '@/i18n';
+import type { MessageKey } from '@/i18n/pt';
+import { useIsDesktop } from '@/lib/use-media';
+import type { Track } from '@/player/now-playing';
+import { SleepButton } from '@/player/sleep-button';
+import { isActive, usePlayer } from '@/player/store';
+import { FavoriteButton, PlayGlyph, StationOrigin } from '@/station/station-bits';
+import { useSurprise } from '@/station/use-surprise';
+import { IconButton } from '@/ui/button';
+import { StationArt } from '@/ui/station-art';
+
+const spring = { type: 'spring', bounce: 0.16, duration: 0.5 } as const;
+
+const TABS: { to: '/' | '/discover' | '/search' | '/library'; label: MessageKey; icon: Icon }[] = [
+  { to: '/', label: 'nav.globe', icon: GlobeHemisphereWest },
+  { to: '/discover', label: 'nav.discover', icon: SquaresFour },
+  { to: '/search', label: 'nav.search', icon: MagnifyingGlass },
+  { to: '/library', label: 'nav.library', icon: Books },
+];
+
+/** Publishes the dock's height so pages and floating pieces can stay clear of it. */
+function useDockHeight(ref: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--dock-height', `${element.offsetHeight}px`);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+}
+
+/** Navigation and player in a single floating object, one thumb away on phones. */
+export function Dock({ track }: { track: Track | null }) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLElement>(null);
+  const isDesktop = useIsDesktop();
+  const station = usePlayer((s) => s.station);
+  useDockHeight(ref);
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] sm:px-4 sm:pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      <motion.section
+        ref={ref}
+        layout
+        transition={spring}
+        aria-label={t('player.region')}
+        style={{ borderRadius: 30 }}
+        className={clsx(
+          'glass pointer-events-auto shadow-float',
+          isDesktop ? 'flex items-center gap-2 p-2' : 'w-full max-w-md p-1.5',
+          isDesktop && station && 'w-full max-w-[1120px]',
+        )}
+      >
+        {isDesktop ? (
+          <>
+            <Tabs />
+            <AnimatePresence initial={false}>
+              {station && (
+                <motion.div
+                  key="player"
+                  layout="position"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex min-w-0 flex-1 items-center gap-1 border-l border-line pl-2"
+                >
+                  <NowBar station={station} track={track} />
+                  <Transport />
+                  <FavoriteButton station={station} />
+                  <SleepButton />
+                  <Volume />
+                  <ExpandButton />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </>
+        ) : (
+          <>
+            <AnimatePresence initial={false}>
+              {station && (
+                <motion.div
+                  key="player"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={spring}
+                  className="overflow-hidden"
+                >
+                  <div className="flex items-center gap-1 border-b border-line pb-1.5">
+                    <NowBar station={station} track={track} />
+                    <FavoriteButton station={station} />
+                    <PlayButton />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <Tabs />
+          </>
+        )}
+      </motion.section>
+    </div>
+  );
+}
+
+function Tabs() {
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const surprise = useSurprise();
+  const isDesktop = useIsDesktop();
+
+  const tab = ({ to, label, icon: TabIcon }: (typeof TABS)[number]) => {
+    const active = pathname === to;
+    return (
+      <Link
+        key={to}
+        to={to}
+        aria-label={t(label)}
+        aria-current={active ? 'page' : undefined}
+        title={isDesktop ? t(label) : undefined}
+        className={clsx(
+          'relative flex flex-col items-center justify-center rounded-3xl transition-colors',
+          isDesktop ? 'size-13' : 'h-14 flex-1 gap-0.5',
+          active ? 'text-text' : 'text-muted hover:text-text',
+        )}
+      >
+        {active && (
+          <motion.span
+            layoutId="tab"
+            className="absolute inset-0 rounded-3xl bg-line"
+            transition={spring}
+          />
+        )}
+        <TabIcon weight={active ? 'fill' : 'regular'} className="relative text-[23px]" />
+        {!isDesktop && (
+          <span className="relative max-w-full truncate px-0.5 text-[11px] font-medium">
+            {t(label)}
+          </span>
+        )}
+      </Link>
+    );
+  };
+
+  return (
+    <nav aria-label={t('nav.main')} className="flex items-center gap-0.5">
+      {TABS.slice(0, 2).map(tab)}
+      <button
+        type="button"
+        onClick={() => void surprise()}
+        aria-label={t('nav.surpriseHint')}
+        title={t('nav.surpriseHint')}
+        className="group mx-1 grid size-13 shrink-0 place-items-center rounded-full bg-glow text-[23px] text-on-glow shadow-[0_6px_24px_-6px_var(--glow)] transition-transform hover:scale-105 active:scale-90"
+      >
+        <Shuffle
+          weight="bold"
+          className="transition-transform duration-500 ease-out-soft group-hover:rotate-180"
+        />
+      </button>
+      {TABS.slice(2).map(tab)}
+    </nav>
+  );
+}
+
+function useStatusText(track: Track | null): string | null {
+  const { t } = useI18n();
+  const status = usePlayer((s) => s.status);
+  if (status === 'connecting') return t('player.connecting');
+  if (status === 'reconnecting') return t('player.reconnecting');
+  if (track) return [track.artist, track.title].filter(Boolean).join(' · ');
+  return null;
+}
+
+function NowBar({ station, track }: { station: Station; track: Track | null }) {
+  const { t } = useI18n();
+  const setExpanded = usePlayer((s) => s.setExpanded);
+  const status = usePlayer((s) => s.status);
+  const text = useStatusText(track);
+  return (
+    <button
+      type="button"
+      onClick={() => setExpanded(true)}
+      aria-label={`${t('player.expand')}: ${station.name}`}
+      className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-3xl px-1 text-left transition-colors hover:bg-line"
+    >
+      <motion.span
+        layoutId="now-art"
+        className="relative size-12 shrink-0 overflow-hidden"
+        style={{ borderRadius: 18 }}
+      >
+        <StationArt station={station} className="size-full" eager />
+        {(status === 'connecting' || status === 'reconnecting') && (
+          <span className="absolute inset-0 overflow-hidden bg-black/30">
+            <span className="absolute inset-0 animate-[sweep_1.1s_infinite] bg-linear-to-r from-transparent via-white/60 to-transparent" />
+          </span>
+        )}
+      </motion.span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold">{station.name}</span>
+        {text ? (
+          <span className="block truncate text-[13px] text-muted">{text}</span>
+        ) : (
+          <StationOrigin station={station} className="text-[13px] text-muted" />
+        )}
+      </span>
+    </button>
+  );
+}
+
+export function PlayButton({ large = false }: { large?: boolean }) {
+  const { t } = useI18n();
+  const toggle = usePlayer((s) => s.toggle);
+  const active = usePlayer((s) => isActive(s.status));
+  return (
+    <button
+      type="button"
+      onClick={() => toggle()}
+      aria-label={t(active ? 'player.pause' : 'player.play')}
+      className={clsx(
+        'grid shrink-0 place-items-center rounded-full bg-text text-bg transition-transform hover:scale-105 active:scale-90',
+        large ? 'size-19 text-[32px]' : 'size-12 text-[21px]',
+      )}
+    >
+      <PlayGlyph playing={active} />
+    </button>
+  );
+}
+
+function Transport() {
+  const { t } = useI18n();
+  const skip = usePlayer((s) => s.skip);
+  const single = usePlayer((s) => s.queue.length < 2);
+  return (
+    <div className="flex items-center gap-1 px-2">
+      <IconButton label={t('player.previous')} disabled={single} onClick={() => skip(-1)}>
+        <SkipBack weight="fill" />
+      </IconButton>
+      <PlayButton />
+      <IconButton label={t('player.next')} disabled={single} onClick={() => skip(1)}>
+        <SkipForward weight="fill" />
+      </IconButton>
+    </div>
+  );
+}
+
+export function Volume({ className }: { className?: string }) {
+  const { t } = useI18n();
+  const { volume, muted, setVolume, toggleMute } = usePlayer();
+  const silent = muted || volume === 0;
+  const VolumeIcon = silent ? SpeakerX : volume < 0.5 ? SpeakerLow : SpeakerHigh;
+  return (
+    <div className={clsx('flex items-center', className)}>
+      <IconButton label={t(silent ? 'player.unmute' : 'player.mute')} onClick={toggleMute}>
+        <VolumeIcon />
+      </IconButton>
+      <Slider.Root
+        value={[muted ? 0 : volume]}
+        max={1}
+        step={0.01}
+        onValueChange={([value = 0]) => setVolume(value)}
+        className="group relative flex h-11 w-24 flex-1 touch-none items-center"
+      >
+        <Slider.Track className="relative h-1 grow overflow-hidden rounded-full bg-line-strong transition-[height] group-hover:h-1.5">
+          <Slider.Range className="absolute h-full bg-text group-hover:bg-glow" />
+        </Slider.Track>
+        <Slider.Thumb
+          aria-label={t('player.volume')}
+          className="block size-3.5 rounded-full bg-text shadow transition-transform group-hover:scale-115"
+        />
+      </Slider.Root>
+    </div>
+  );
+}
+
+function ExpandButton() {
+  const { t } = useI18n();
+  const setExpanded = usePlayer((s) => s.setExpanded);
+  return (
+    <IconButton label={t('player.expand')} onClick={() => setExpanded(true)}>
+      <CaretUp weight="bold" />
+    </IconButton>
+  );
+}
