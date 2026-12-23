@@ -60,55 +60,58 @@ function Details({ station }: { station: Station }) {
   const toggle = usePlayer((s) => s.toggle);
   const { active, label } = usePlayLabel(station);
   const similar = useQuery(station.id, () => catalog.similar(station)).data;
-  const hue = stationHue(station);
   const genres = genresOf(station.genres);
   const place = station.place;
 
   return (
-    <div className="relative isolate pb-dock">
+    <div className="pb-dock">
+      {/* Reaches up behind the page's header, and grows with the name of the station. */}
       <div
-        aria-hidden="true"
-        className="station-field absolute inset-x-0 -top-24 -z-10 h-[27rem] sm:h-[25rem]"
-        style={{ '--hue': hue } as CSSProperties}
-      />
-      <div className="mx-auto max-w-[1400px] space-y-16 px-5 pt-8 sm:px-8 sm:pt-12">
-        <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:gap-12">
-          <StationArt
-            station={station}
-            large
-            className="[view-transition-name:station-art] aspect-square w-52 shrink-0 rounded-[36px] sm:w-[min(32vw,320px)]"
-          />
-          <div className="min-w-0">
-            <h1 className="wide text-[clamp(2rem,5.5vw,4.4rem)] leading-[1.02] text-balance [overflow-wrap:anywhere]">
-              {station.name}
-            </h1>
-            <StationOrigin station={station} className="mt-4 text-lg text-muted" />
-            <div className="mt-6 flex flex-wrap items-center gap-2.5">
-              <Button
-                kind="solid"
-                className="h-13 px-7 text-base"
-                aria-label={label}
-                onClick={() => toggle(station, [station, ...(similar ?? [])])}
-              >
-                <PlayGlyph playing={active} className="text-xl" />
-                {t(active ? 'player.pause' : 'player.play')}
-              </Button>
-              <FavoriteButton station={station} size="lg" className="border border-line-strong" />
-              <Button className="h-13" onClick={() => void share(station)}>
-                <ShareNetwork className="text-xl" /> {t('player.share')}
-              </Button>
-              {place && (
+        className="station-field -mt-24 pt-24"
+        style={{ '--hue': stationHue(station) } as CSSProperties}
+      >
+        <div className="mx-auto max-w-[1400px] px-5 pt-8 pb-9 sm:px-8 sm:pt-12 sm:pb-10">
+          <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:gap-12">
+            <StationArt
+              station={station}
+              large
+              className="[view-transition-name:station-art] aspect-square w-52 shrink-0 rounded-[36px] sm:-mb-24 sm:w-[min(32vw,320px)]"
+            />
+            <div className="min-w-0">
+              <h1 className="wide text-[clamp(2rem,5.5vw,4.4rem)] leading-[1.02] text-balance [overflow-wrap:anywhere]">
+                {station.name}
+              </h1>
+              <StationOrigin station={station} className="mt-4 text-lg text-muted" />
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
                 <Button
-                  className="h-13"
-                  onClick={() => void navigate({ to: '/', search: {} }).then(() => flyTo(station))}
+                  kind="solid"
+                  className="h-13 px-7 text-base"
+                  aria-label={label}
+                  onClick={() => toggle(station, [station, ...(similar ?? [])])}
                 >
-                  <GlobeHemisphereWest className="text-xl" /> {t('player.showOnGlobe')}
+                  <PlayGlyph playing={active} className="text-xl" />
+                  {t(active ? 'player.pause' : 'player.play')}
                 </Button>
-              )}
+                <FavoriteButton station={station} size="lg" className="border border-line-strong" />
+                <Button className="h-13" onClick={() => void share(station)}>
+                  <ShareNetwork className="text-xl" /> {t('player.share')}
+                </Button>
+                {place && (
+                  <Button
+                    className="h-13"
+                    onClick={() =>
+                      void navigate({ to: '/', search: {} }).then(() => flyTo(station))
+                    }
+                  >
+                    <GlobeHemisphereWest className="text-xl" /> {t('player.showOnGlobe')}
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </div>
-
+      </div>
+      <div className="mx-auto max-w-[1400px] space-y-16 px-5 pt-9 sm:px-8 sm:pt-28">
         <div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
             {place && (
@@ -126,7 +129,11 @@ function Details({ station }: { station: Station }) {
                 {genres.map((g, i) => (
                   <span key={g}>
                     {i > 0 && ', '}
-                    <Link to="/search" search={{ genre: [g] }} className="hover:underline">
+                    <Link
+                      to="/search"
+                      search={{ genre: [g] }}
+                      className="-my-1 inline-block py-1 hover:underline"
+                    >
                       {t(`genre.${g}`)}
                     </Link>
                   </span>
