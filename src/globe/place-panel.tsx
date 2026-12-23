@@ -116,7 +116,7 @@ export function PlacePanel({
           )}
         </div>
       </header>
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 pb-20">
         {place.isCountryHub && (
           <p className="px-3 py-2 text-sm text-pretty text-muted">{t('globe.countryHubHint')}</p>
         )}

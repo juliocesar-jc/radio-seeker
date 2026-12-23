@@ -72,6 +72,12 @@ function toFeatures(places: Place[], counts: Int32Array): FeatureCollection {
 const planetZoom = (element: HTMLElement) =>
   Math.log2((Math.min(element.clientWidth * 1.12, element.clientHeight * 0.8) * Math.PI) / 512);
 
+/** Distance from the canvas centre to the middle of what panels and dock leave visible. */
+const visualOffset = (element: HTMLElement, offsetX: number): [x: number, y: number] => [
+  offsetX / 2,
+  element.clientWidth < 860 ? -70 : -30,
+];
+
 function rings(className: string): HTMLElement {
   const element = document.createElement('div');
   element.className = className;
@@ -192,7 +198,10 @@ export function GlobeMap(props: GlobeMapProps) {
     instance.on('movestart', () => latest.current.onHover(null));
     instance.on('moveend', () => {
       if (spinning) return;
-      const { lat, lng } = instance.getCenter().wrap();
+      const [dx, dy] = visualOffset(element, latest.current.offsetX);
+      const { lat, lng } = instance
+        .unproject([element.clientWidth / 2 + dx, element.clientHeight / 2 + dy])
+        .wrap();
       latest.current.onSettle({ lat, lon: lng });
     });
 
@@ -214,7 +223,7 @@ export function GlobeMap(props: GlobeMapProps) {
       instance.flyTo({
         center: [lon, lat],
         zoom: zoom ?? Math.max(instance.getZoom(), 4.6),
-        offset: [latest.current.offsetX / 2, element.clientWidth < 860 ? -70 : -30],
+        offset: visualOffset(element, latest.current.offsetX),
         speed: 0.9,
         curve: 1.5,
         essential: true,

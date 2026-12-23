@@ -39,6 +39,22 @@ function homeOf(places: Place[], totals: Int32Array): { lat: number; lon: number
   return best ?? { lat: 15, lon: (-new Date().getTimezoneOffset() / 60) * 15 };
 }
 
+const NEARBY_DEGREES = 4;
+
+/** Keeps what is playing on the band even when busier stations around it filled every notch. */
+function withTuned(
+  band: Station[],
+  tuned: Station | null,
+  centre: { lat: number; lon: number } | null,
+): Station[] {
+  const place = tuned?.place;
+  if (!place || !centre || band.some((s) => s.id === tuned.id)) return band;
+  const far = Math.hypot(place.lat - centre.lat, place.lon - centre.lon) > NEARBY_DEGREES;
+  if (far || !band.length) return band;
+  const at = band.findIndex((s) => (s.place?.lon ?? 0) >= place.lon);
+  return at < 0 ? [...band, tuned] : band.toSpliced(at, 0, tuned);
+}
+
 export function GlobePage() {
   const i18n = useI18n();
   const { t } = i18n;
@@ -71,7 +87,10 @@ export function GlobePage() {
     centre && `${centre.lat.toFixed(2)},${centre.lon.toFixed(2)},${filterKey}`,
     () => catalog.around(centre ?? { lat: 0, lon: 0 }, filters, position),
   );
-  const stations = band.data ?? [];
+  const stations = useMemo(
+    () => withTuned(band.data ?? [], station, centre),
+    [band.data, station, centre],
+  );
   const tuned = stations.findIndex((s) => s.id === station?.id);
 
   const target = useFocus((s) => s.target);
@@ -116,6 +135,7 @@ export function GlobePage() {
     );
   }
 
+  const covered = open && isDesktop ? PANEL_WIDTH + 24 : 0;
   const genre = filters.genre?.[0];
   const refined = Boolean(filters.q) || countFilters(filters) > (genre ? 1 : 0);
 
@@ -137,7 +157,7 @@ export function GlobePage() {
             start={home}
             playing={status === 'idle' ? null : (station?.place ?? null)}
             highlighted={passing?.place ?? open}
-            offsetX={open && isDesktop ? PANEL_WIDTH + 24 : 0}
+            offsetX={covered}
             onSelect={select}
             onHover={setHover}
             onSettle={setSettled}
@@ -145,6 +165,10 @@ export function GlobePage() {
           />
         </motion.div>
       )}
+
+      {/* Up close, map labels would run under the controls. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-linear-to-b from-bg/85 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-linear-to-t from-bg from-35% to-transparent" />
 
       {hover && (
         <div
@@ -160,7 +184,7 @@ export function GlobePage() {
         </div>
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 flex flex-col items-center gap-3 px-16 sm:top-5">
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 flex justify-center px-16 sm:top-5">
         <Link
           to="/search"
           search={filters}
@@ -170,8 +194,11 @@ export function GlobePage() {
           <span className="truncate">{filters.q || t('globe.searchHint')}</span>
         </Link>
       </div>
-      <div className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-20 mx-auto max-w-3xl sm:top-18">
-        <div className="no-scrollbar fade-x flex gap-2 overflow-x-auto px-6 py-1">
+      <div
+        className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-20 transition-[padding] duration-500 ease-out-soft sm:top-18"
+        style={{ paddingLeft: covered }}
+      >
+        <div className="no-scrollbar mx-auto max-w-3xl fade-x flex gap-2 overflow-x-auto px-6 py-1">
           {refined && (
             <Chip active onClick={() => setFilters({})}>
               {t('globe.filtered')} <X weight="bold" />
@@ -190,11 +217,19 @@ export function GlobePage() {
         </div>
       </div>
 
-      <div className="glass fixed top-1/2 right-3 z-20 flex -translate-y-1/2 flex-col rounded-full shadow-float sm:right-6">
-        <IconButton label={t('globe.zoomIn')} onClick={() => globe.current?.zoomBy(1)}>
+      <div className="glass fixed top-[46%] right-3 z-20 flex -translate-y-1/2 flex-col rounded-full shadow-float sm:right-6">
+        <IconButton
+          label={t('globe.zoomIn')}
+          className="pointer-coarse:hidden"
+          onClick={() => globe.current?.zoomBy(1)}
+        >
           <Plus weight="bold" />
         </IconButton>
-        <IconButton label={t('globe.zoomOut')} onClick={() => globe.current?.zoomBy(-1)}>
+        <IconButton
+          label={t('globe.zoomOut')}
+          className="pointer-coarse:hidden"
+          onClick={() => globe.current?.zoomBy(-1)}
+        >
           <Minus weight="bold" />
         </IconButton>
         <IconButton label={t('globe.north')} onClick={() => globe.current?.reset()}>
@@ -222,7 +257,7 @@ export function GlobePage() {
           className="fixed inset-x-0 z-10"
           style={{
             bottom: 'calc(var(--dock-height, 5rem) + env(safe-area-inset-bottom) + 1.1rem)',
-            paddingLeft: open && isDesktop ? PANEL_WIDTH + 24 : 0,
+            paddingLeft: covered,
           }}
         >
           {view.data && (
