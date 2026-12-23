@@ -6,6 +6,7 @@ import {
   cleanTags,
   dedupe,
   dropSharedLogos,
+  httpUrl,
   identityName,
   logoUrl,
   preferNative,
@@ -104,6 +105,24 @@ describe('classification', () => {
 
   it('drops tags that are places or filler', () => {
     expect(cleanTags(['fm', 'Brazil', 'MPB', ' mpb '], (t) => t === 'brazil')).toEqual(['mpb']);
+  });
+});
+
+describe('addresses', () => {
+  it('rejects anything inside the listener network and keeps lookalikes', () => {
+    for (const host of [
+      'localhost',
+      '127.0.0.1:18080',
+      '10.0.0.4',
+      '192.168.1.1',
+      '172.20.0.1',
+      '[::1]',
+      'nas.local',
+    ])
+      expect(httpUrl(`http://${host}/live`)).toBe('');
+    expect(httpUrl('https://10.stmip.net:8794/')).toBe('https://10.stmip.net:8794/');
+    expect(httpUrl('https://localhost.stream.laut.fm/localhost')).not.toBe('');
+    expect(httpUrl('javascript:alert(1)')).toBe('');
   });
 });
 
