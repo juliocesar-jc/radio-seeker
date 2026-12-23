@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createEngine, type Engine, localHour } from './engine.ts';
+import { createEngine, type Engine } from './engine.ts';
 import { countFilters, parseFilters } from './filters.ts';
 import { type CatalogCore, Flag } from './format.ts';
 import { type GenreId, genreBit } from './genres.ts';
+import { localHour } from './local-hour.ts';
 
 type Row = [
   name: string,

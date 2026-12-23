@@ -9,6 +9,7 @@ import {
   type Source,
 } from './format.ts';
 import { GENRES, type GenreId, genreBit } from './genres.ts';
+import { localHour } from './local-hour.ts';
 import { fold } from './text.ts';
 
 export interface Facets {
@@ -104,15 +105,6 @@ function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number): num
     Math.sin(((bLat - aLat) * rad) / 2) ** 2 +
     Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(((bLon - aLon) * rad) / 2) ** 2;
   return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-
-export function localHour(tz: string, now: Date): number {
-  const hour = new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    hourCycle: 'h23',
-    timeZone: tz,
-  }).format(now);
-  return Number.parseInt(hour, 10);
 }
 
 /** Within one edit (insert, delete, replace or swap), or two for long words. */
