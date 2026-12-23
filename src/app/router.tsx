@@ -7,10 +7,15 @@ import {
 } from '@tanstack/react-router';
 import { parseFilters } from '@/catalog/filters';
 import { useSettings } from '@/settings/store';
+import { Failure, NotFound } from './problems';
 import { parseSearch, stringifySearch } from './search-params';
 import { Shell } from './shell';
 
-const root = createRootRoute({ component: Shell });
+const root = createRootRoute({
+  component: Shell,
+  notFoundComponent: NotFound,
+  errorComponent: Failure,
+});
 
 let firstVisit = true;
 
@@ -63,8 +68,10 @@ const evolution = createRoute({
 export const router = createRouter({
   routeTree: root.addChildren([globe, discover, search, library, station, evolution]),
   defaultPreload: 'intent',
+  defaultErrorComponent: Failure,
   scrollRestoration: true,
-  parseSearch,
+  // Cleaned before the router sees it: it hands raw values to the pages next to validated ones.
+  parseSearch: (search) => parseFilters(parseSearch(search)) as Record<string, unknown>,
   stringifySearch,
 });
 
