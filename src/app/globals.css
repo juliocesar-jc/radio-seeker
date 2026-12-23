@@ -274,3 +274,13 @@
     text-align: left;
   }
 }
+
+.toaster {
+  bottom: calc(var(--dock-height, 6rem) + env(safe-area-inset-bottom) + 1.75rem);
+}
+
+/* The player screen keeps its controls at the bottom, so messages come from the top. */
+body:has([role="dialog"]) .toaster {
+  top: calc(env(safe-area-inset-top) + 4.5rem);
+  bottom: auto;
+}

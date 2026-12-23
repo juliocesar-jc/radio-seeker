@@ -30,8 +30,7 @@ export function Toaster() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 z-60 flex justify-center px-4"
-      style={{ bottom: 'calc(var(--dock-height, 6rem) + env(safe-area-inset-bottom) + 1.75rem)' }}
+      className="toaster pointer-events-none fixed inset-x-0 z-60 flex justify-center px-4"
     >
       <AnimatePresence mode="popLayout">
         {toast && (
