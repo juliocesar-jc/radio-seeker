@@ -1,0 +1,26 @@
+import { useEffect } from 'react';
+import { useI18n } from '@/i18n';
+import { showToast } from '@/ui/toast';
+import { usePlayer } from './store';
+
+/** Says what went wrong with a station and offers the way out. */
+export function useFailureToast() {
+  const { t } = useI18n();
+  const status = usePlayer((s) => s.status);
+  const failure = usePlayer((s) => s.failure);
+  const station = usePlayer((s) => s.station);
+
+  useEffect(() => {
+    if (status !== 'failed' || !failure || !station) return;
+    const { queue, skip, play } = usePlayer.getState();
+    const actions = [];
+    if (failure === 'insecure') {
+      actions.push({
+        label: t('error.openStream'),
+        onClick: () => window.open(station.stream, '_blank', 'noopener,noreferrer'),
+      });
+    } else actions.push({ label: t('common.retry'), onClick: () => play(station) });
+    if (queue.length > 1) actions.push({ label: t('error.next'), onClick: () => skip(1) });
+    showToast(t(`error.${failure}`, { name: station.name }), actions);
+  }, [status, failure, station, t]);
+}
