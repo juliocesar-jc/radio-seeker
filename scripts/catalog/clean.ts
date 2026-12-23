@@ -36,9 +36,9 @@ export function httpUrl(value: string): string {
   }
 }
 
-/** Default icons of site builders say nothing about the station. */
+/** Browser-tab icons are too small, and site-builder defaults say nothing about the station. */
 const GENERIC_LOGO =
-  /w-logo-blue|wordpress\.org|s\.w\.org|\/wp-includes\/|wix\.com\/favicon|placeholder|no-?image/i;
+  /\.ico(\?|$)|w-logo-blue|wordpress\.org|s\.w\.org|\/wp-includes\/|wix\.com\/favicon|placeholder|no-?image/i;
 
 /** Insecure images would be blocked anyway, and most hosts answer over HTTPS too. */
 export function logoUrl(value: string): string {
