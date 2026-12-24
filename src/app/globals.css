@@ -700,15 +700,6 @@ html:active-view-transition-type(station, station-back) {
   background: radial-gradient(circle, rgb(190 208 255 / 0.22), transparent 66%);
 }
 
-/* Falls from the sun on the hour being listened to. */
-.beam {
-  position: absolute;
-  width: calc(100% / 24);
-  height: 100%;
-  translate: -50% 0;
-  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.4) 48%);
-}
-
 /* The stations arrive after the page, and the city grows out of the ground. */
 .skyline {
   transform-origin: bottom;
@@ -878,5 +869,151 @@ body:has([role="dialog"]) .toaster {
   from {
     opacity: 0;
     transform: translateY(16px);
+  }
+}
+
+/* Before the planet is tuned in, there is only noise. */
+.tuning-static {
+  position: absolute;
+  inset: -80px;
+  background-size: 160px;
+  opacity: 0.5;
+  animation: static 0.5s steps(1) infinite;
+}
+
+.tuning-band {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, rgb(255 255 255 / 0.16), transparent);
+  background-size: 100% 26%;
+  background-repeat: no-repeat;
+  animation: band 1.5s linear infinite;
+}
+
+@keyframes static {
+  0% {
+    transform: translate(0, 0);
+  }
+  17% {
+    transform: translate(-53px, 31px);
+  }
+  34% {
+    transform: translate(37px, -61px);
+  }
+  50% {
+    transform: translate(-19px, -43px);
+  }
+  67% {
+    transform: translate(67px, 17px);
+  }
+  84% {
+    transform: translate(-71px, -11px);
+  }
+}
+
+@keyframes band {
+  from {
+    transform: translateY(-30%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tuning-static,
+  .tuning-band {
+    display: none;
+  }
+}
+
+/* Nobody is touching anything: only the planet, the station and its time stay. */
+:root :is(header, .dock-shell, .globe-tools) {
+  transition:
+    opacity 0.5s,
+    padding 0.5s var(--ease-out-soft);
+}
+
+:root[data-contemplating] :is(header, .dock-shell, .globe-tools) {
+  opacity: 0;
+  transition-duration: 1.6s;
+}
+
+.contemplation::before {
+  content: "";
+  position: absolute;
+  inset: 40% 0 0;
+  z-index: -1;
+  background: linear-gradient(transparent, color-mix(in oklab, var(--bg) 92%, transparent) 62%);
+  animation: appear 1.6s backwards;
+}
+
+.contemplation > * {
+  animation: rise 1.6s var(--ease-out-soft) backwards;
+}
+
+.contemplation > :nth-child(1) {
+  animation-delay: 0.9s;
+}
+
+.contemplation > :nth-child(2) {
+  animation-delay: 1.05s;
+}
+
+.contemplation > :nth-child(3) {
+  animation-delay: 1.2s;
+}
+
+/* Once in a while, for whoever is looking. */
+.shooting-star {
+  position: absolute;
+  width: 7rem;
+  height: 1.5px;
+  rotate: 24deg;
+  border-radius: 1px;
+  background: linear-gradient(to right, transparent, #fff);
+  opacity: 0;
+  animation: shoot 13s 3s linear infinite;
+}
+
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: translateX(-8rem) scaleX(0.2);
+  }
+  1.5% {
+    opacity: 0.9;
+  }
+  6% {
+    opacity: 0;
+    transform: translateX(22rem) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(22rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shooting-star {
+    display: none;
+  }
+}
+
+/* The poster turns to face whoever made it. */
+.poster-in {
+  animation: poster-in 0.75s var(--ease-out-soft) backwards;
+}
+
+@keyframes poster-in {
+  from {
+    opacity: 0;
+    transform: perspective(1100px) rotateY(-64deg) translateX(-12%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-in {
+    animation: none;
   }
 }

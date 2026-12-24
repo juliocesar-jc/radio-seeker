@@ -19,7 +19,6 @@ export function Sky({
   starsClear = false,
   quiet,
   className,
-  children,
 }: {
   position: MotionValue<number>;
   sunX: MotionValue<number>;
@@ -31,8 +30,6 @@ export function Sky({
   /** Box without stars, for the words over it: left, top, right and bottom in percent. */
   quiet?: Quiet;
   className?: string;
-  /** Between the sky and what stands in front of it. Travels with the sun. */
-  children?: React.ReactNode;
 }) {
   const even = useRef<HTMLDivElement>(null);
   const odd = useRef<HTMLDivElement>(null);
@@ -72,7 +69,6 @@ export function Sky({
       <motion.div className="absolute inset-0" style={{ transform }}>
         <motion.span style={{ opacity: day }} className="halo halo-day" />
         <motion.span style={{ opacity: night }} className="halo halo-night" />
-        {children}
         <motion.span
           style={{ opacity: day }}
           className={clsx('sun-disc bg-[#fff3cf]', discClassName)}
@@ -122,6 +118,11 @@ function Stars({ count, clear, quiet }: { count: number; clear: boolean; quiet?:
         ))}
       </svg>
       <Twinkles quiet={quiet} />
+      <span className="shooting-star" style={{ left: '12%', top: '16%' }} />
+      <span
+        className="shooting-star"
+        style={{ left: '58%', top: '34%', animationDelay: '9.5s', animationDuration: '17s' }}
+      />
     </>
   );
 }

@@ -21,6 +21,29 @@ const W = 1200;
 const H = 360;
 const SLOT = W / 24;
 
+/** What stands behind the city of the hours, wider than the picture because it moves. */
+const FAR_HILLS = `M-60 ${H}${Array.from({ length: 67 }, (_, i) => {
+  const x = -60 + i * 20;
+  const y = H - 96 - Math.sin(x / 130) * 26 - Math.sin(x / 57 + 2) * 13 - Math.sin(x / 23) * 4;
+  return `L${x} ${y.toFixed(1)}`;
+}).join('')}L${W + 60} ${H}Z`;
+const FAR_CITY = (() => {
+  const random = seeded(29);
+  let path = `M-60 ${H}`;
+  for (let x = -60; x < W + 60; ) {
+    const width = 12 + random() * 22;
+    const top = H - 44 - random() ** 2.2 * 74;
+    path += `V${top.toFixed(1)}H${(x + width).toFixed(1)}`;
+    // Some have an antenna of their own.
+    if (random() > 0.82) {
+      const mast = x + width / 2;
+      path += `H${(mast + 0.8).toFixed(1)}V${(top - 20).toFixed(1)}H${(mast - 0.8).toFixed(1)}V${top.toFixed(1)}H${(x + width).toFixed(1)}`;
+    }
+    x += width;
+  }
+  return `${path}V${H}Z`;
+})();
+
 /** How many stations live in each local hour at this very moment. */
 export function stationsPerHour(
   places: Place[],
@@ -85,6 +108,8 @@ export function SunBand({
   const position = useMotionValue(hour + 0.5);
   const sunX = useTransform(position, (at) => at / 24);
   const pillX = useTransform(position, (at) => `clamp(3.3rem, ${(at / 24) * 100}%, 100% - 3.3rem)`);
+  const farX = useTransform(position, (at) => (at / 24 - 0.5) * -26);
+  const midX = useTransform(position, (at) => (at / 24 - 0.5) * -70);
   const [held, setHeld] = useState(false);
   useEffect(() => {
     if (held) return;
@@ -160,15 +185,20 @@ export function SunBand({
           starsClear
           quiet={[8, 0, 92, 52]}
           className="absolute inset-0"
-        >
-          <span className="beam" />
-        </Sky>
+        />
         <svg
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
           className="absolute inset-0 size-full"
           aria-hidden="true"
         >
+          {/* Further away, so it moves less than the sun does. */}
+          <motion.g style={{ x: farX }}>
+            <path d={FAR_HILLS} fill="#0a1024" fillOpacity="0.16" />
+          </motion.g>
+          <motion.g style={{ x: midX }}>
+            <path d={FAR_CITY} fill="#0a1024" fillOpacity="0.26" />
+          </motion.g>
           <g key={max > 1 ? 'city' : 'waiting'} className={max > 1 ? 'skyline' : undefined}>
             {HOURS.map((h) => (
               <Block key={h} hour={h} buildings={skyline[h] ?? []} lit={h === hour} />
@@ -185,7 +215,7 @@ export function SunBand({
                 h === here ? 'z-10 rounded-full bg-[#ffb65c] px-2 text-[#221200]' : 'text-white/70',
                 (h === here
                   ? Math.abs(h - hour) < 5
-                  : h % 6 !== 0 || Math.abs(h - here) < 3 || Math.abs(h - hour) < 3) &&
+                  : h % 6 !== 0 || Math.abs(h - here) < 3 || Math.abs(h - hour) < 4) &&
                   'max-sm:hidden',
               )}
               style={{ left: `clamp(1rem, ${((h + 0.5) / 24) * 100}%, calc(100% - 1rem))` }}
