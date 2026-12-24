@@ -104,17 +104,18 @@ async function load({ root, manifest }: Found): Promise<Loaded> {
   // The same files may still be in the other folder.
   const roots = [root, ...bases.map((base) => `${base}/${here}`).filter((r) => r !== root)];
   const file = async <T>(path: string): Promise<T> => {
-    let gone = 0;
+    let gone = false;
     let problem: unknown;
     for (const place of roots) {
       try {
         return await getJson<T>(`${place}/${path}`);
       } catch (error) {
         problem = error;
-        if (error instanceof Gone) gone++;
+        gone ||= error instanceof Gone;
       }
     }
-    if (gone === roots.length) void replace(here);
+    // One folder is enough to suspect: the manifests tell whether there is something newer.
+    if (gone) void replace(here);
     throw problem;
   };
 

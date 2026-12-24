@@ -184,3 +184,48 @@ test('and says so when it never starts, instead of loading forever', async ({ pa
   await page.goto('/discover');
   await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
 });
+
+test('a page left open while the catalog is replaced moves on to the new one', async ({ page }) => {
+  await page.goto('/search?q=jazz');
+  await expect(
+    page
+      .getByRole('main')
+      .getByRole('button', { name: /^Tocar/ })
+      .first(),
+  ).toBeVisible();
+  const { version } = await (await page.request.get('/catalog/manifest.json')).json();
+  // The old files are gone, and the same stations are now under another name.
+  await page.route('**/catalog/**', async (route) => {
+    const url = route.request().url();
+    if (url.endsWith('manifest.json')) {
+      const manifest = await (await route.fetch()).json();
+      return route.fulfill({ json: { ...manifest, version: 'aaaaaaaaaaaa' } });
+    }
+    if (url.includes(version)) return route.fulfill({ status: 404, body: '' });
+    return route.fulfill({
+      response: await route.fetch({ url: url.replace('aaaaaaaaaaaa', version) }),
+    });
+  });
+  await page.getByRole('combobox').first().fill('jovem pan');
+  const found = page.locator('main article');
+  await expect.poll(() => found.count(), { timeout: 15_000 }).toBeGreaterThan(5);
+  // Search and details agree: these are rows of the new catalog.
+  await expect(found.first()).toContainText(/jovem pan/i, { timeout: 15_000 });
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('the results come back by themselves after the details fail to load', async ({ page }) => {
+  let down = true;
+  await page.route('**/catalog/*/d/*', (route) =>
+    down ? route.fulfill({ status: 503, body: '' }) : route.continue(),
+  );
+  await page.goto('/search?q=jazz');
+  await page.waitForTimeout(1500);
+  down = false;
+  await expect(
+    page
+      .getByRole('main')
+      .getByRole('button', { name: /^Tocar/ })
+      .first(),
+  ).toBeVisible();
+});
