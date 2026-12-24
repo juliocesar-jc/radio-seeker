@@ -218,7 +218,8 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
           </div>
         </div>
 
-        <div className="flex w-full max-w-xl min-w-0 flex-col items-center max-lg:shrink-0 gap-[clamp(.75rem,2.4dvh,1.75rem)] text-center lg:items-start lg:text-left flat:w-auto flat:shrink! flat:items-start flat:text-left">
+        {/* The artwork sinks into the ground. Words and buttons stay in front of it. */}
+        <div className="relative z-1 flex w-full max-w-xl min-w-0 flex-col items-center max-lg:shrink-0 gap-[clamp(.75rem,2.4dvh,1.75rem)] text-center lg:items-start lg:text-left flat:w-auto flat:shrink! flat:items-start flat:text-left">
           <div className="w-full min-w-0">
             <h2
               ref={name}
@@ -305,7 +306,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
         <Horizon
           pulse={pulse}
           hue={hue}
-          className="pointer-events-none absolute inset-x-0 bottom-full h-11 w-full lg:h-[26dvh]"
+          className="pointer-events-none absolute inset-x-0 bottom-full h-11 w-full lg:h-[26dvh] lg:[@media(max-height:820px)]:h-[17dvh]"
         />
         {queue.length > 1 && (
           <Dial
