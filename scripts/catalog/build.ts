@@ -301,6 +301,7 @@ async function main() {
       console.warn('The daily catalog could not be copied; building one.', error);
       return false;
     });
+    if (!copied) await rm(TMP, { recursive: true, force: true });
     if (copied) {
       await rm(OUT, { recursive: true, force: true });
       return rename(TMP, OUT);
