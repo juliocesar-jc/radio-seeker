@@ -72,6 +72,8 @@ interface GlobeMapProps {
 const SPIN_DEGREES_PER_SECOND = 2.2;
 /** The planet arrives spinning and settles, like a globe someone just flicked. */
 const FLICK_DEGREES = 70;
+/** From this zoom on, the rough coasts would show. */
+const CLOSE_UP = 2;
 const FLICK_SECONDS = 0.75;
 const IGNITION_MS = 2200;
 const WHIRL_MS = 1100;
@@ -219,29 +221,28 @@ export function GlobeMap(props: GlobeMapProps) {
     };
     if (!calm) instance.once('style.load', () => light(0));
 
-    // The rough land gives way once the detailed one is here for the whole planet, not only for the
-    // side in view: spun early, the globe would show a quarter without its sea. After a change of
-    // theme the tiles are already here, so it happens at once.
+    // The rough land gives way as soon as the detailed one is on screen, but only from close: with
+    // the whole planet in view it stays underneath, for the quarters that are late when the globe
+    // is spun. After a change of theme the tiles are already here, so it happens at once.
     let detailed = false;
-    const quarters = new Set<string>();
     const dress = () => {
       if (!instance.getLayer(OUTLINE)) return;
       const { land, water } = PALETTES[styled.current.theme];
-      instance.setPaintProperty('land', 'background-color', detailed ? land : water);
-      instance.setLayoutProperty(OUTLINE, 'visibility', detailed ? 'none' : 'visible');
+      instance.setPaintProperty(
+        'land',
+        'background-color',
+        detailed ? ['step', ['zoom'], water, CLOSE_UP, land] : water,
+      );
+      instance.setLayerZoomRange(OUTLINE, 0, detailed ? CLOSE_UP : 24);
     };
     const outline = landOutline().catch(() => null);
     instance.on('style.load', async () => {
       dress();
       const shape = await outline;
-      if (shape && !detailed) instance.getSource<GeoJSONSource>(OUTLINE)?.setData(shape);
+      if (shape) instance.getSource<GeoJSONSource>(OUTLINE)?.setData(shape);
     });
     instance.on('sourcedata', ({ sourceId, isSourceLoaded, tile }) => {
-      if (detailed || sourceId !== 'world' || !tile?.hasData()) return;
-      const { z, x, y } = tile.tileID.canonical;
-      if (z === 1) quarters.add(`${x}/${y}`);
-      const near = z > 1 && isSourceLoaded;
-      if (z > 0 && quarters.size < 4 && !near) return;
+      if (detailed || sourceId !== 'world' || !tile || !isSourceLoaded) return;
       detailed = true;
       dress();
     });
