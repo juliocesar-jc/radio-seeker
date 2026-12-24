@@ -61,6 +61,7 @@ function Rail({ ref }: { ref: RefObject<HTMLElement | null> }) {
       ref={ref}
       aria-label={t('player.region')}
       data-console
+      data-tip-side="right"
       className="glass fixed inset-y-2 left-[calc(env(safe-area-inset-left)+0.5rem)] z-40 flex w-15 flex-col items-center justify-between rounded-3xl p-1.5"
     >
       <Tabs />

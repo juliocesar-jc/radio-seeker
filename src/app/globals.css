@@ -452,6 +452,17 @@
   top: -4px;
 }
 
+.tooltip[data-side="left"]::after,
+.tooltip[data-side="right"]::after {
+  top: 50%;
+  left: calc(100% - 5px);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.tooltip[data-side="right"]::after {
+  left: -4px;
+}
+
 .tooltip kbd {
   display: inline-block;
   min-width: 1.35rem;

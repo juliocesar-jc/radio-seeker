@@ -276,7 +276,10 @@ export function GlobePage() {
       </div>
 
       {(isDesktop || !open) && (
-        <div className="glass fixed top-[46%] right-3 z-20 flex -translate-y-1/2 flex-col rounded-full sm:right-6">
+        <div
+          data-tip-side="left"
+          className="glass fixed top-[46%] right-3 z-20 flex -translate-y-1/2 flex-col rounded-full sm:right-6"
+        >
           <IconButton
             label={t('globe.zoomIn')}
             className="pointer-coarse:hidden"

@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { isCalm } from '@/lib/motion';
+import { EASE_OUT_CSS, isCalm } from '@/lib/motion';
 
 /**
  * What an element says when the pointer rests on it or the keyboard gets there. Spread on anything:
@@ -29,6 +29,7 @@ interface Shown {
   box: DOMRect;
   /** Comes in moving, unless another was just there. */
   fresh: boolean;
+  side: 'top' | 'left' | 'right';
 }
 
 /** Whether any text inside does not fit. */
@@ -49,9 +50,18 @@ export function Tooltips() {
     let left = Number.NEGATIVE_INFINITY;
     let visible = false;
     let byKeyboard = false;
+    /** Whoever pressed it knows what it does: it stays quiet until the pointer has left. */
+    let pressed: HTMLElement | null = null;
 
+    // What it says can change while it is read: play becomes pause.
+    const changes = new MutationObserver(() => {
+      const text = current?.dataset.tip;
+      if (text) setShown((was) => was && { ...was, text, fresh: false });
+      else hide();
+    });
     const hide = () => {
       clearTimeout(timer);
+      changes.disconnect();
       if (visible) left = performance.now();
       visible = false;
       current = null;
@@ -67,7 +77,15 @@ export function Tooltips() {
           const { tip: text, tipKey: shortcut, tipCut } = element.dataset;
           if (!text || !element.isConnected || (tipCut && !isCut(element))) return;
           visible = true;
-          setShown({ text, shortcut, box: element.getBoundingClientRect(), fresh });
+          const side = element.closest<HTMLElement>('[data-tip-side]')?.dataset.tipSide;
+          setShown({
+            text,
+            shortcut,
+            box: element.getBoundingClientRect(),
+            fresh,
+            side: side === 'left' || side === 'right' ? side : 'top',
+          });
+          changes.observe(element, { attributeFilter: ['data-tip'] });
         },
         fresh ? wait : 0,
       );
@@ -75,16 +93,23 @@ export function Tooltips() {
     const find = (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLElement>('[data-tip]') : null;
 
-    const onOver = (event: PointerEvent) => {
+    const onMove = (event: PointerEvent) => {
       // A finger has already pressed by the time it is over something.
-      if (event.pointerType === 'touch') return;
+      if (event.pointerType === 'touch' || event.buttons) return;
       const element = find(event.target);
-      if (element === current) return;
-      // The page moved under a pointer that is resting. Whoever uses the keyboard is still there.
-      if (!element && byKeyboard && current) return;
+      if (element === current || element === pressed) return;
+      pressed = null;
       if (current) hide();
       // With its menu open, a button has nothing left to explain.
       if (element && element.dataset.state !== 'open') show(element, DELAY_MS);
+    };
+    // What comes under a pointer that is resting only takes the old one away.
+    const onOver = ({ target }: PointerEvent) => {
+      if (current && !byKeyboard && find(target) !== current) hide();
+    };
+    const onPress = ({ target }: PointerEvent) => {
+      hide();
+      pressed = find(target);
     };
     const onFocus = (event: FocusEvent) => {
       const element = find(event.target);
@@ -97,18 +122,21 @@ export function Tooltips() {
       if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') hide();
     };
 
+    document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerover', onOver);
     document.addEventListener('pointerleave', hide);
-    document.addEventListener('pointerdown', hide, true);
+    document.addEventListener('pointerdown', onPress, true);
     document.addEventListener('focusin', onFocus);
     document.addEventListener('focusout', hide);
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => {
       clearTimeout(timer);
+      changes.disconnect();
+      document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerover', onOver);
       document.removeEventListener('pointerleave', hide);
-      document.removeEventListener('pointerdown', hide, true);
+      document.removeEventListener('pointerdown', onPress, true);
       document.removeEventListener('focusin', onFocus);
       document.removeEventListener('focusout', hide);
       document.removeEventListener('keydown', onKey, true);
@@ -122,20 +150,33 @@ export function Tooltips() {
     if (!shown || !element) return;
     const { box } = shown;
     const { offsetWidth: width, offsetHeight: height } = element;
-    const above = box.top - height - GAP >= MARGIN;
     const middle = box.left + box.width / 2;
-    const left = Math.max(MARGIN, Math.min(innerWidth - width - MARGIN, middle - width / 2));
+    let side: 'top' | 'bottom' | 'left' | 'right' = shown.side;
+    if (side === 'top' && box.top - height - GAP < MARGIN) side = 'bottom';
+    const beside = side === 'left' || side === 'right';
+    const left = beside
+      ? side === 'left'
+        ? box.left - width - GAP
+        : box.right + GAP
+      : Math.max(MARGIN, Math.min(innerWidth - width - MARGIN, middle - width / 2));
+    const top = beside
+      ? box.top + box.height / 2 - height / 2
+      : side === 'top'
+        ? box.top - height - GAP
+        : box.bottom + GAP;
     setStyle({
       left,
-      top: above ? box.top - height - GAP : box.bottom + GAP,
+      top,
       '--point': `${Math.max(14, Math.min(width - 14, middle - left))}px`,
     } as CSSProperties);
-    if (shown.fresh && !isCalm())
+    element.dataset.side = side;
+    if (shown.fresh && !isCalm()) {
+      const from = { top: '0,5px', bottom: '0,-5px', left: '5px,0', right: '-5px,0' }[side];
       element.animate(
-        { opacity: [0, 1], transform: [`translateY(${above ? 5 : -5}px) scale(.96)`, 'none'] },
-        { duration: 170, easing: 'cubic-bezier(.22,1,.36,1)' },
+        { opacity: [0, 1], transform: [`translate(${from}) scale(.96)`, 'none'] },
+        { duration: 170, easing: EASE_OUT_CSS },
       );
-    element.dataset.side = above ? 'top' : 'bottom';
+    }
   }, [shown]);
 
   if (!shown) return null;
