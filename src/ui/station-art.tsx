@@ -183,14 +183,16 @@ export const StationArt = memo(function StationArt({
   /** Shown alone at full size: loads first and needs a sharper logo. */
   large?: boolean;
 }) {
-  const [, setLoaded] = useState('');
+  const [ready, setReady] = useState('');
   const [instant] = useState(() => seen.has(station.logo));
   const size = seen.get(station.logo) ?? null;
   const settle = (value: number) => {
     seen.set(station.logo, value);
-    setLoaded(station.logo);
+    setReady(station.logo);
   };
   const loaded = size !== null && size >= MIN_LOGO_PX;
+  // Known is not the same as here: some servers make the browser fetch their logo every time.
+  const visible = loaded && ready === station.logo;
   const failed = size !== null && !loaded;
   const badge = large && loaded && size < MIN_LARGE_LOGO_PX;
 
@@ -201,13 +203,18 @@ export const StationArt = memo(function StationArt({
         <div
           className={clsx(
             'absolute overflow-hidden bg-white',
-            !instant && 'transition-opacity duration-500',
+            'transition-opacity',
+            instant ? 'duration-150' : 'duration-500',
             badge ? 'inset-[29%] rounded-[22%]' : 'inset-0',
-            loaded ? 'opacity-100' : 'opacity-0',
+            visible ? 'opacity-100' : 'opacity-0',
           )}
         >
           <img
             key={station.logo}
+            // Nothing to wait for when it comes from the cache.
+            ref={(img) => {
+              if (img?.complete && img.naturalWidth) setReady(station.logo);
+            }}
             src={station.logo}
             alt=""
             loading={large ? 'eager' : 'lazy'}
