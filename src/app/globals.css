@@ -109,6 +109,11 @@
     overscroll-behavior-y: none;
   }
 
+  /* On the body it goes to the window, and phones still zoom out to fit whatever slides in. */
+  #root {
+    overflow-x: clip;
+  }
+
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   label:has(input) {
