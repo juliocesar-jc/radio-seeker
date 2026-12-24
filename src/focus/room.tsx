@@ -7,8 +7,10 @@ import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { EASE_OUT, isCalm } from '@/lib/motion';
 import { hourAt, isDaylight, wrapHour } from '@/lib/sky';
+import { useAwake } from '@/lib/use-awake';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useNow } from '@/lib/use-now';
+import { useWakeLock } from '@/lib/use-wake-lock';
 import { Horizon } from '@/player/horizon';
 import type { Track } from '@/player/now-playing';
 import { isActive, usePlayer } from '@/player/store';
@@ -85,56 +87,11 @@ export default function Room({ track }: { track: Track | null }) {
   );
 }
 
-/** The screen stays on while the room is open. Browsers drop the lock when the tab is hidden. */
-function useWakeLock() {
-  useEffect(() => {
-    let lock: WakeLockSentinel | undefined;
-    let left = false;
-    const hold = async () => {
-      if (document.hidden) return;
-      try {
-        lock = await navigator.wakeLock?.request('screen');
-        if (left) void lock?.release();
-      } catch {
-        // Low battery, or not allowed: the room works the same.
-      }
-    };
-    void hold();
-    document.addEventListener('visibilitychange', hold);
-    return () => {
-      left = true;
-      document.removeEventListener('visibilitychange', hold);
-      void lock?.release();
-    };
-  }, []);
-}
-
-/** True while someone is there, and for a few seconds after. */
-function useAwake() {
-  const [awake, setAwake] = useState(true);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const stir = () => {
-      setAwake(true);
-      clearTimeout(timer);
-      timer = setTimeout(() => setAwake(false), HIDE_AFTER);
-    };
-    stir();
-    const events = ['pointermove', 'pointerdown', 'keydown', 'focusin'] as const;
-    for (const type of events) window.addEventListener(type, stir);
-    return () => {
-      clearTimeout(timer);
-      for (const type of events) window.removeEventListener(type, stir);
-    };
-  }, []);
-  return awake;
-}
-
 function Screen({ station, track }: { station: Station; track: Track | null }) {
   const i18n = useI18n();
   const { t } = i18n;
   const now = useNow();
-  const awake = useAwake();
+  const awake = useAwake(HIDE_AFTER);
   useWakeLock();
   const status = usePlayer((s) => s.status);
   const { toggle, skip, sleepIn } = usePlayer.getState();

@@ -135,6 +135,10 @@ function create(locale: Locale, messages: Messages) {
     hour: (hour: number) => clock('UTC').format(Date.UTC(2026, 0, 1, hour)),
     /** The week in the order this language counts it. 0 is Sunday. */
     weekdays,
+    shortDate: (date: Date) =>
+      new Intl.DateTimeFormat(format, { day: '2-digit', month: '2-digit', year: '2-digit' }).format(
+        date,
+      ),
     date: (date: Date) => new Intl.DateTimeFormat(format, { dateStyle: 'medium' }).format(date),
   };
 }

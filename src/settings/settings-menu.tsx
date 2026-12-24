@@ -1,21 +1,27 @@
 import {
   ArrowRight,
   ArrowsClockwise,
+  Car,
+  CornersOut,
   GearSix,
   GlobeHemisphereWest,
   Monitor,
   Moon,
   SquaresFour,
   Sun,
+  Television,
 } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { useUpdate } from '@/app/update';
 import { useCatalogInfo } from '@/catalog/use-catalog';
+import { enterRoom } from '@/focus/store';
 import { changeLocale, LOCALES, useI18n } from '@/i18n';
 import { canVibrate, feel } from '@/lib/haptics';
 import { useMedia } from '@/lib/use-media';
+import { goFull } from '@/modes/screens';
+import { usePlayer } from '@/player/store';
 import { Button, IconButton } from '@/ui/button';
 import { Segmented } from '@/ui/segmented';
 import { useSettings } from './store';
@@ -41,6 +47,9 @@ const SOURCES = [
   ['GeoNames', 'https://www.geonames.org'],
 ] as const;
 
+const screenButton =
+  'flex h-19 flex-col items-center justify-center gap-1.5 rounded-2xl border border-line-strong text-sm font-semibold transition-[background-color,transform] hover:bg-line active:scale-96 disabled:pointer-events-none disabled:opacity-40 [&_svg]:text-xl';
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
@@ -63,6 +72,7 @@ export default function SettingsMenu({
   const { theme, locale, start, tuningNoise, touch, update } = useSettings();
   const info = useCatalogInfo().data;
   const newer = useUpdate((s) => s.apply);
+  const playing = usePlayer((s) => s.station !== null);
   const hasKeyboard = useMedia('(pointer: fine)');
 
   return (
@@ -152,6 +162,30 @@ export default function SettingsMenu({
               />
             </Row>
           )}
+          <Row label={t('settings.screens')}>
+            <div className="grid grid-cols-3 gap-2">
+              <Popover.Close asChild>
+                <button
+                  type="button"
+                  disabled={!playing}
+                  className={screenButton}
+                  onClick={enterRoom}
+                >
+                  <CornersOut /> {t('settings.room')}
+                </button>
+              </Popover.Close>
+              <Popover.Close asChild>
+                <Link to="/car" onClick={goFull} className={screenButton}>
+                  <Car /> {t('settings.car')}
+                </Link>
+              </Popover.Close>
+              <Popover.Close asChild>
+                <Link to="/tv" onClick={goFull} className={screenButton}>
+                  <Television /> {t('settings.tv')}
+                </Link>
+              </Popover.Close>
+            </div>
+          </Row>
           {hasKeyboard && (
             <Row label={t('settings.shortcuts')}>
               <dl className="space-y-1.5 text-sm">

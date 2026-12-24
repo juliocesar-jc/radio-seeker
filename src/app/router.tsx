@@ -60,6 +60,24 @@ const tape = createRoute({
   component: lazyRouteComponent(() => import('@/library/tape-page'), 'TapePage'),
 });
 
+const car = createRoute({
+  getParentRoute: () => root,
+  path: '/car',
+  component: lazyRouteComponent(() => import('@/modes/car-page'), 'CarPage'),
+});
+
+const tv = createRoute({
+  getParentRoute: () => root,
+  path: '/tv',
+  component: lazyRouteComponent(() => import('@/modes/tv-page'), 'TvPage'),
+});
+
+const passport = createRoute({
+  getParentRoute: () => root,
+  path: '/passport',
+  component: lazyRouteComponent(() => import('@/passport/passport-page'), 'PassportPage'),
+});
+
 const together = createRoute({
   getParentRoute: () => root,
   path: '/together',
@@ -110,6 +128,9 @@ export const router = createRouter({
     library,
     tape,
     together,
+    passport,
+    car,
+    tv,
     station,
     city,
     country,

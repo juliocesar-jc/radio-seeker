@@ -2,12 +2,12 @@ import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { usePage } from '@/app/use-page';
 import { catalog } from '@/catalog/client';
-import type { Filters } from '@/catalog/filters';
 import type { Place, Station } from '@/catalog/format';
 import { GENRE_IDS } from '@/catalog/genres';
 import { localHour } from '@/catalog/local-hour';
 import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { useHomeCountry } from '@/catalog/use-home';
+import { useMix } from '@/catalog/use-mix';
 import { useI18n } from '@/i18n';
 import { JourneysShelf } from '@/journeys/journeys-shelf';
 import { useNow } from '@/lib/use-now';
@@ -22,12 +22,6 @@ import { SunBand, stationsPerHour } from './sun-band';
 const SHELF = 18;
 /** Enough to fill a shelf after leaving out what is already above it. */
 const FETCHED = 60;
-
-function useMix(filters: Filters | null, perCountry: number, limit = SHELF) {
-  const key = filters && `mix:${JSON.stringify([filters, perCountry, limit])}`;
-  return useQuery(key, () => catalog.mix(filters ?? {}, limit, perCountry, null), { keep: true })
-    .data;
-}
 
 /** A station shows up once per page. Each shelf waits for the ones above it. */
 function withoutRepeats(

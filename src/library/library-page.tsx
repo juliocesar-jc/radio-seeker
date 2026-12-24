@@ -1,4 +1,5 @@
-import { Shuffle, Trash } from '@phosphor-icons/react';
+import { IdentificationCard, Shuffle, Trash } from '@phosphor-icons/react';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { usePage } from '@/app/use-page';
 import { useI18n } from '@/i18n';
@@ -7,6 +8,7 @@ import { StationCard } from '@/station/station-card';
 import { Button } from '@/ui/button';
 import { Segmented } from '@/ui/segmented';
 import { showToast } from '@/ui/toast';
+import { tip } from '@/ui/tooltip';
 import { BackupButtons } from './backup-buttons';
 import { CitiesNow } from './cities-now';
 import { useDiary } from './diary';
@@ -85,6 +87,14 @@ export function LibraryPage() {
             </Button>
           )}
         </div>
+        <Link
+          to="/passport"
+          aria-label={t('passport.title')}
+          {...tip(t('passport.title'))}
+          className="grid size-11 shrink-0 place-items-center rounded-full border border-line-strong text-xl transition-[background-color,transform] hover:bg-line active:scale-96"
+        >
+          <IdentificationCard />
+        </Link>
         <BackupButtons />
       </div>
       {/* Empty, it is still the front of a radio waiting for its stations. */}

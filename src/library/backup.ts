@@ -1,4 +1,5 @@
 import type { Station } from '@/catalog/format';
+import { mergedPassports, type Passport, savedPassport } from '@/passport/passport';
 import { type Song, savedSongs, trimmed } from './diary';
 import { assignPresets } from './presets';
 import { savedStations } from './saved';
@@ -9,12 +10,16 @@ export interface Backup {
   presets: (string | null)[];
   songs: Song[];
   tapes: Tape[];
+  passport: Passport;
 }
 
 const KIND = 'radio-seeker-backup';
 export const MAX_BACKUP_BYTES = 5_000_000;
 
-export const toBackup = ({ favorites, presets, songs, tapes }: Backup, now: Date): string =>
+export const toBackup = (
+  { favorites, presets, songs, tapes, passport }: Backup,
+  now: Date,
+): string =>
   JSON.stringify({
     kind: KIND,
     version: 1,
@@ -23,6 +28,7 @@ export const toBackup = ({ favorites, presets, songs, tapes }: Backup, now: Date
     presets,
     songs: songs.filter((s) => s.kept),
     tapes,
+    passport,
   });
 
 /** null when the file is not one of ours. What is inside is checked entry by entry. */
@@ -36,6 +42,7 @@ export function readBackup(text: string): Backup | null {
       presets: assignPresets(Array.isArray(data.presets) ? data.presets : [], favorites),
       songs: savedSongs(data.songs),
       tapes: savedTapes(data.tapes),
+      passport: savedPassport(data.passport),
     };
   } catch {
     return null;
@@ -56,6 +63,7 @@ export function merged(current: Backup, backup: Backup): Backup {
   return {
     favorites,
     tapes,
+    passport: mergedPassports(current.passport, backup.passport),
     presets: assignPresets(
       current.presets.map((id, i) => id ?? backup.presets[i] ?? null),
       favorites,
