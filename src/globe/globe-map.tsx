@@ -109,6 +109,7 @@ const REST_MS = 20_000;
 const DRIFT_DEGREES_PER_SECOND = 0.6;
 const DRIFT_EASE_MS = 3000;
 const PING_MS = 1700;
+const RAISE_MS = 1300;
 /** Shown by then even if something is still missing. */
 const DRAWN_MS = 1500;
 /** As long as the fade in the markup below. */
@@ -677,6 +678,9 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
     return sendSignal(map.current, from, playing, PALETTES[styled.current.theme].signal);
   }, [playing]);
 
+  /** When the tower started to be put up, and where. */
+  const raised = useRef<{ index: number; at: number } | null>(null);
+
   // Where it is playing beats with the actual sound.
   useEffect(() => {
     const instance = map.current;
@@ -687,6 +691,25 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
     const look = PALETTES[theme].beacon;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const data = new Uint8Array(1024);
+    if (raised.current?.index !== playing.index) raised.current = null;
+    /** It waits for the camera, or nobody would see it go up. */
+    const built = () => {
+      if (calm) return 1;
+      const at = instance.project([playing.lon, playing.lat]);
+      const { clientWidth, clientHeight } = instance.getContainer();
+      const inSight =
+        !whirling.current &&
+        at.x > 0 &&
+        at.y > 0 &&
+        at.x < clientWidth &&
+        at.y < clientHeight &&
+        canvas.style.opacity !== '0';
+      if (!raised.current) {
+        if (!inSight) return 0;
+        raised.current = { index: playing.index, at: performance.now() };
+      }
+      return Math.min(1, (performance.now() - raised.current.at) / RAISE_MS);
+    };
     let frame = 0;
     let level = 0;
     const draw = () => {
@@ -695,12 +718,13 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
         signal,
         level,
         time: calm ? 0.2 : performance.now() / 1000,
-        scale: Math.min(1.25, Math.max(0.72, 0.5 + zoom * 0.14)),
+        scale: Math.min(1.45, Math.max(0.74, 0.42 + zoom * 0.2)),
+        built: built(),
       });
     };
     draw();
     // Standing still, it is only drawn again when the camera moves.
-    if (calm || signal === 'off') {
+    if (calm || (signal === 'off' && built() === 1)) {
       instance.on('move', draw);
       return () => void instance.off('move', draw);
     }

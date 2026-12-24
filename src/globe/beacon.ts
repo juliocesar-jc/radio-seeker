@@ -1,4 +1,5 @@
 import type { Map as MapLibre } from 'maplibre-gl';
+import { drawTower, standing, TOWER_TOP } from './tower';
 
 export type Signal = 'on' | 'seeking' | 'off';
 
@@ -14,7 +15,7 @@ export interface Pose {
   up: [x: number, y: number];
 }
 
-export const BEACON_PX = 200;
+export const BEACON_PX = 260;
 const RAD = Math.PI / 180;
 const STEP = 0.2;
 const TURN = Math.PI * 2;
@@ -52,39 +53,48 @@ export interface BeaconLook {
   bright: string;
   /** `r g b` of its dark side. */
   deep: string;
+  /** `r g b` of the bands of the tower that are not painted. */
+  pale: string;
 }
 
 const rgba = (color: string, alpha: number) => `rgb(${color} / ${Math.max(0, alpha).toFixed(3)})`;
 
 /**
- * The station on air: a light on a mast standing on the planet, sending its waves over the ground.
+ * The station on air: a radio tower standing on the planet, sending its waves over the ground.
  * Drawn on a small canvas of its own, so its movement never makes the map draw again.
  */
 export function drawBeacon(
   ctx: CanvasRenderingContext2D,
   pose: Pose,
   look: BeaconLook,
-  { signal, level, time, scale }: { signal: Signal; level: number; time: number; scale: number },
+  {
+    signal,
+    level,
+    time,
+    scale,
+    built = 1,
+  }: {
+    signal: Signal;
+    level: number;
+    time: number;
+    scale: number;
+    /** From 0, only the ground, to 1. */
+    built?: number;
+  },
 ) {
-  const { east, north, up } = pose;
+  const { east, north } = pose;
   const ratio = ctx.canvas.width / BEACON_PX;
   const middle = BEACON_PX / 2;
   const on = signal === 'on';
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, BEACON_PX, BEACON_PX);
 
-  /** Draws in the plane of the ground, `height` above it. */
-  const flat = (height: number, draw: () => void) => {
-    ctx.save();
-    ctx.translate(middle + up[0] * height, middle + up[1] * height);
-    ctx.transform(east[0], east[1], north[0], north[1], 0, 0);
-    draw();
-    ctx.restore();
-  };
-
   // The waves on the ground: one soft surface, with crests that travel outwards.
   const reach = 66 * scale;
-  flat(0, () => {
+  {
+    ctx.save();
+    ctx.translate(middle, middle);
+    ctx.transform(east[0], east[1], north[0], north[1], 0, 0);
     const ground = ctx.createRadialGradient(0, 0, 0, 0, 0, reach);
     for (let i = 0; i <= 28; i++) {
       const r = i / 28;
@@ -97,76 +107,66 @@ export function drawBeacon(
     }
     ctx.fillStyle = ground;
     ctx.beginPath();
-    ctx.arc(0, 0, signal === 'off' ? reach * 0.34 : reach, 0, TURN);
+    ctx.arc(0, 0, signal === 'off' ? reach * 0.34 : reach * Math.min(1, built * 2.5), 0, TURN);
     ctx.fill();
-  });
-
-  const height = (38 + level * 9) * scale;
-  const [topX, topY] = [middle + up[0] * height, middle + up[1] * height];
-
-  // The mast, wider where it stands.
-  const length = Math.hypot(up[0], up[1]) * height;
-  if (length > 1) {
-    const [sideX, sideY] = [(-up[1] * height) / length, (up[0] * height) / length];
-    const mast = ctx.createLinearGradient(middle, middle, topX, topY);
-    mast.addColorStop(0, rgba(look.deep, 1));
-    mast.addColorStop(1, rgba(look.bright, 1));
-    ctx.fillStyle = mast;
-    ctx.beginPath();
-    ctx.moveTo(middle + sideX * 1.9 * scale, middle + sideY * 1.9 * scale);
-    ctx.lineTo(topX + sideX * 0.9 * scale, topY + sideY * 0.9 * scale);
-    ctx.lineTo(topX - sideX * 0.9 * scale, topY - sideY * 0.9 * scale);
-    ctx.lineTo(middle - sideX * 1.9 * scale, middle - sideY * 1.9 * scale);
-    ctx.fill();
+    ctx.restore();
   }
 
-  const orb = 9 * scale * (1 + level * 0.22);
-  // Which half of a level ring is on the far side: the one towards the top of the planet's tilt.
-  const far = Math.atan2(up[0] * east[1] - up[1] * east[0], up[1] * north[0] - up[0] * north[1]);
-  /** One half of the rings around the light. The far one goes behind it. */
-  const rings = (back: boolean) =>
-    flat(height, () => {
-      const from = far + (back ? 0 : Math.PI);
-      if (signal === 'seeking') {
-        const sweep = time * 5;
-        for (let i = 0; i < 14; i++) {
-          const angle = sweep - i * 0.16;
-          if (Math.sin(angle - far) > 0 !== back) continue;
-          ctx.strokeStyle = rgba(look.bright, 0.95 * (1 - i / 14));
-          ctx.lineWidth = 3 * scale;
-          ctx.beginPath();
-          ctx.arc(0, 0, orb * 1.9, angle - 0.17, angle);
-          ctx.stroke();
-        }
-      }
-      if (!on) return;
-      for (let i = 0; i < 2; i++) {
-        const t = (time * 0.55 + i / 2) % 1;
-        ctx.strokeStyle = rgba(look.color, (1 - t) ** 1.5 * Math.min(1, t * 6) * (0.6 + level));
-        ctx.lineWidth = (3.4 - t * 2.4) * scale;
+  ctx.save();
+  ctx.translate(middle, middle);
+  const { side, front, up } = standing(pose);
+  // The rings around the light are level with the tower, not with the screen.
+  const rings = (back: boolean, [x, y]: [number, number]) => {
+    const lit = Math.max(0, (built - 0.9) * 10);
+    if (!lit) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.transform(side[0], side[1], front[0], front[1], 0, 0);
+    // Where a level ring goes behind the tower: the half that is further from the viewer.
+    const far = Math.atan2(-front[2], -side[2]) - Math.PI / 2;
+    const from = far + (back ? 0 : Math.PI);
+    if (signal === 'seeking') {
+      const sweep = time * 5;
+      for (let i = 0; i < 14; i++) {
+        const angle = sweep - i * 0.16;
+        if (Math.sin(angle - far) > 0 !== back) continue;
+        ctx.strokeStyle = rgba(look.bright, lit * 0.95 * (1 - i / 14));
+        ctx.lineWidth = 2.6 * scale;
         ctx.beginPath();
-        ctx.arc(0, 0, orb * (1.25 + t * 2.1), from, from + Math.PI);
+        ctx.arc(0, 0, 15 * scale, angle - 0.17, angle);
         ctx.stroke();
       }
-    });
+    }
+    if (on)
+      for (let i = 0; i < 3; i++) {
+        const t = (time * 0.5 + i / 3) % 1;
+        ctx.strokeStyle = rgba(
+          look.color,
+          lit * (1 - t) ** 1.5 * Math.min(1, t * 6) * (0.7 + level),
+        );
+        ctx.lineWidth = (3 - t * 2) * scale;
+        ctx.beginPath();
+        ctx.arc(0, 0, (7 + t * (25 + level * 8)) * scale, from, from + Math.PI);
+        ctx.stroke();
+      }
+    ctx.restore();
+  };
 
-  rings(true);
+  const top: [number, number] = [up[0] * TOWER_TOP * scale, up[1] * TOWER_TOP * scale];
+  rings(true, top);
+  const [x, y] = drawTower(ctx, pose, look, { scale, built });
+  const orb = 4.4 * scale * (1 + level * 0.45) * Math.min(1, built * 1.6);
   const off = signal === 'off';
-  const ball = ctx.createRadialGradient(
-    topX - orb * 0.36,
-    topY - orb * 0.42,
-    orb * 0.05,
-    topX,
-    topY,
-    orb,
-  );
-  ball.addColorStop(0, off ? rgba(look.bright, 1) : 'rgb(255 255 255)');
-  ball.addColorStop(0.28, rgba(look.bright, 1));
-  ball.addColorStop(0.68, rgba(off ? look.deep : look.color, 1));
-  ball.addColorStop(1, rgba(look.deep, 1));
+  // Without a signal its light sleeps; looking for one, it blinks like the ones for aeroplanes.
+  const awake = off ? 0 : on ? 1 : 0.5 + 0.5 * Math.sin(time * 9);
+  const ball = ctx.createRadialGradient(x - orb * 0.36, y - orb * 0.42, orb * 0.05, x, y, orb);
+  ball.addColorStop(0, rgba(awake > 0.5 ? '255 255 255' : look.bright, 1));
+  ball.addColorStop(0.35, rgba(awake > 0.3 ? look.bright : look.color, 1));
+  ball.addColorStop(1, rgba(awake > 0.3 ? look.color : look.deep, 1));
   ctx.fillStyle = ball;
   ctx.beginPath();
-  ctx.arc(topX, topY, orb, 0, TURN);
+  ctx.arc(x, y, orb, 0, TURN);
   ctx.fill();
-  rings(false);
+  rings(false, top);
+  ctx.restore();
 }
