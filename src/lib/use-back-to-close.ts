@@ -3,9 +3,12 @@ import { useEffect, useRef } from 'react';
 const MARK = 'seekerOverlay';
 let covering = 0;
 
+const marked = () => Number(history.state?.[MARK] ?? 0);
+
 /**
  * While something covers the page, the Back button closes it instead of leaving. Opening adds a
- * history entry; closing by any other means takes it away again.
+ * history entry; closing by any other means takes it away again. Covers can be stacked: each entry
+ * says how many there are, so Back closes only the one on top.
  */
 export function useBackToClose(open: boolean, close: () => void) {
   const latest = useRef(close);
@@ -13,13 +16,13 @@ export function useBackToClose(open: boolean, close: () => void) {
 
   useEffect(() => {
     if (!open) return;
-    covering++;
+    const depth = ++covering;
     // Strict mode runs this twice: the entry from the first run is still there.
-    if (!history.state?.[MARK]) {
-      History.prototype.pushState.call(history, { ...history.state, [MARK]: true }, '');
+    if (marked() < depth) {
+      History.prototype.pushState.call(history, { ...history.state, [MARK]: depth }, '');
     }
     const onBack = () => {
-      if (!history.state?.[MARK]) latest.current();
+      if (marked() < depth) latest.current();
     };
     window.addEventListener('popstate', onBack);
     return () => {
@@ -27,7 +30,7 @@ export function useBackToClose(open: boolean, close: () => void) {
       covering--;
       // Deferred, so a navigation started by the overlay itself replaces the entry first.
       setTimeout(() => {
-        if (history.state?.[MARK] && covering === 0) history.back();
+        if (marked() > covering) history.back();
       });
     };
   }, [open]);
