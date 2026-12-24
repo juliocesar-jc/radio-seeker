@@ -48,6 +48,7 @@ export function Tooltips() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let left = Number.NEGATIVE_INFINITY;
     let visible = false;
+    let byKeyboard = false;
 
     const hide = () => {
       clearTimeout(timer);
@@ -59,6 +60,7 @@ export function Tooltips() {
     const show = (element: HTMLElement, wait: number) => {
       clearTimeout(timer);
       current = element;
+      byKeyboard = wait === 0;
       const fresh = performance.now() - left > WARM_MS;
       timer = setTimeout(
         () => {
@@ -78,6 +80,8 @@ export function Tooltips() {
       if (event.pointerType === 'touch') return;
       const element = find(event.target);
       if (element === current) return;
+      // The page moved under a pointer that is resting. Whoever uses the keyboard is still there.
+      if (!element && byKeyboard && current) return;
       if (current) hide();
       // With its menu open, a button has nothing left to explain.
       if (element && element.dataset.state !== 'open') show(element, DELAY_MS);
@@ -85,6 +89,9 @@ export function Tooltips() {
     const onFocus = (event: FocusEvent) => {
       const element = find(event.target);
       if (element?.matches(':focus-visible') && element.dataset.state !== 'open') show(element, 0);
+    };
+    const onScroll = ({ target }: Event) => {
+      if (current && target instanceof Node && target.contains(current)) hide();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') hide();
@@ -96,7 +103,7 @@ export function Tooltips() {
     document.addEventListener('focusin', onFocus);
     document.addEventListener('focusout', hide);
     document.addEventListener('keydown', onKey, true);
-    document.addEventListener('scroll', hide, { capture: true, passive: true });
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => {
       clearTimeout(timer);
       document.removeEventListener('pointerover', onOver);
@@ -105,7 +112,7 @@ export function Tooltips() {
       document.removeEventListener('focusin', onFocus);
       document.removeEventListener('focusout', hide);
       document.removeEventListener('keydown', onKey, true);
-      document.removeEventListener('scroll', hide, { capture: true });
+      document.removeEventListener('scroll', onScroll, { capture: true });
     };
   }, []);
 
