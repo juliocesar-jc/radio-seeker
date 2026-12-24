@@ -188,7 +188,9 @@ function Screen({
             <motion.div
               layoutId="now-art"
               className="relative size-full overflow-hidden"
-              style={{ borderRadius: 36 }}
+              // Different from the dock's, or it would not fly between the two.
+              layoutDependency="player"
+              style={{ borderRadius: ART_CORNER }}
             >
               <ArtSwitch station={station} className="size-full" large />
             </motion.div>

@@ -252,6 +252,7 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
   const setExpanded = usePlayer((s) => s.setExpanded);
   const status = usePlayer((s) => s.status);
   const text = useStatusText(track);
+  const expanded = usePlayer((s) => s.expanded);
   const skip = usePlayer((s) => s.skip);
   const single = usePlayer((s) => s.queue.length < 2);
   const swiped = useRef(false);
@@ -286,6 +287,9 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
         style={{ borderRadius: 12 }}
       >
         <ArtSwitch station={station} className="size-full" />
+        // Only flies when the player opens or closes. Measured at any other time, it would leave the
+        // open player and jump back to the dock.
+        layoutDependency={expanded}
         {(status === 'connecting' || status === 'reconnecting') && (
           <span className="absolute inset-0 overflow-hidden bg-black/30">
             <span className="absolute inset-0 animate-[sweep_1.1s_infinite] bg-linear-to-r from-transparent via-white/60 to-transparent" />
