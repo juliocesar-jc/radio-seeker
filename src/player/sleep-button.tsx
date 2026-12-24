@@ -66,7 +66,12 @@ export function SleepButton() {
           )}
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content side="top" sideOffset={12} className={menuPanel}>
+          <DropdownMenu.Content
+            side="top"
+            sideOffset={12}
+            collisionPadding={12}
+            className={menuPanel}
+          >
             <DropdownMenu.Label className="px-3 pt-2 pb-1 text-[13px] font-semibold text-muted">
               {left ? t('player.sleepLeft', { n: left }) : t('player.sleep')}
             </DropdownMenu.Label>
