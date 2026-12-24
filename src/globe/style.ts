@@ -1,11 +1,18 @@
 import type { FeatureCollection } from 'geojson';
-import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
+import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { Locale } from '@/i18n';
 import { NIGHT_MAX_ZOOM, nightShape, nightTiles } from './night';
 import type { GlobePalette } from './palette';
-import { SIGNAL } from './signal';
+import { GROUND } from './world';
 
 export const STATIONS = 'stations';
+/**
+ * The same places in a single piece for the whole planet. Cut in tiles, some of them were always
+ * late when the globe was spun fast, and their lights went out for a moment.
+ */
+export const STATIONS_FAR = 'stations-far';
+/** Closer than this the single piece is not precise enough, and the tiles take over. */
+const NEAR = 5;
 export const OUTLINE = 'outline';
 /** From the look of a place under the sun to the look of the same place at night. */
 const byNight = (day: string | number, night: string | number): ExpressionSpecification => [
@@ -25,8 +32,29 @@ export const glowOpacity = (glow: number): ExpressionSpecification => [
   ['zoom'],
   0,
   byNight(glow * 0.12, glow),
-  6,
+  NEAR + 0.5,
   byNight(glow * 0.08, glow * 0.7),
+  NEAR + 1,
+  0,
+];
+export const CORE_OPACITY: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  NEAR + 0.5,
+  0.95,
+  NEAR + 1,
+  0,
+];
+/** The tiles come in while the single piece is still there. */
+const comingIn = (opacity: number | ExpressionSpecification): ExpressionSpecification => [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  NEAR,
+  0,
+  NEAR + 0.5,
+  opacity,
 ];
 
 /** How far the first wave of light has travelled: 1 lights every place up. */
@@ -36,7 +64,7 @@ export function lit(reach: number, opacity: number | ExpressionSpecification) {
   return ['*', 0.9, ['max', 0, ['min', 1, arrived]]] as unknown as ExpressionSpecification;
 }
 
-export const HIT_LAYERS = ['station-core', 'station-hub'];
+export const HIT_LAYERS = ['station-core', 'station-core-near', 'station-hub'];
 
 const FONT = ['Noto Sans Regular'];
 
@@ -50,12 +78,14 @@ export function nameColors(palette: GlobePalette, now: Date) {
 }
 
 export const NAME_LAYERS = ['country-names', 'city-names'];
+const NAMES_FADE = { duration: 120, delay: 0 };
 
 /** A quiet map: land, water, borders and names. The stations are what shines. */
 export function buildStyle(
   palette: GlobePalette,
   locale: Locale,
   stations: FeatureCollection,
+  coasts: FeatureCollection,
   now: Date,
 ): StyleSpecification {
   const name: ExpressionSpecification = [
@@ -80,6 +110,43 @@ export function buildStyle(
     ['*', scale, ['+', 5, ['*', 1.5, ['^', ['get', 'n'], 0.42]]]],
   ];
 
+  const lights = (
+    source: string,
+    suffix: string,
+    glow: ExpressionSpecification,
+    core: ExpressionSpecification,
+    zooms: { minzoom?: number; maxzoom?: number },
+  ): LayerSpecification[] => [
+    {
+      id: `station-glow${suffix}`,
+      type: 'circle',
+      source,
+      ...zooms,
+      filter: isPlace,
+      paint: {
+        'circle-radius': radius(4),
+        'circle-color': byNight(palette.dayStation, palette.station),
+        'circle-blur': 1,
+        'circle-opacity': glow,
+      },
+    },
+    {
+      id: `station-core${suffix}`,
+      type: 'circle',
+      source,
+      ...zooms,
+      filter: isPlace,
+      paint: {
+        'circle-radius': radius(1),
+        'circle-color': byNight(palette.dayStationCore, palette.stationCore),
+        'circle-opacity': core,
+        'circle-stroke-color': byNight(palette.dayStation, palette.station),
+        'circle-stroke-opacity': core,
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 2, 0, 6, 2],
+      },
+    },
+  ];
+
   return {
     version: 8,
     projection: { type: 'globe' },
@@ -98,29 +165,34 @@ export function buildStyle(
       ],
     },
     sources: {
-      world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+      world: { type: 'vector', url: 'world://tiles.openfreemap.org/planet' },
       night: {
         type: 'raster',
         tiles: [nightTiles(palette.night, now)],
         tileSize: 256,
         maxzoom: NIGHT_MAX_ZOOM,
       },
-      [STATIONS]: { type: 'geojson', data: stations, promoteId: 'i' },
-      [OUTLINE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-      [SIGNAL]: {
-        type: 'geojson',
-        lineMetrics: true,
-        data: { type: 'FeatureCollection', features: [] },
-      },
+      [STATIONS]: { type: 'geojson', data: stations },
+      [STATIONS_FAR]: { type: 'geojson', data: stations, maxzoom: 0 },
+      // In one piece too, for the same reason.
+      [OUTLINE]: { type: 'geojson', data: coasts, maxzoom: 0, tolerance: 0 },
     },
     layers: [
       // Until the detailed map arrives, or without a connection: sea, and a rough drawing of the land.
-      { id: 'land', type: 'background', paint: { 'background-color': palette.water } },
+      { id: 'sea', type: 'background', paint: { 'background-color': palette.water } },
       {
         id: OUTLINE,
         type: 'fill',
         source: OUTLINE,
         paint: { 'fill-color': palette.land, 'fill-antialias': true },
+      },
+      // Each tile brings its own land and covers the rough drawing with it.
+      {
+        id: GROUND,
+        type: 'fill',
+        source: 'world',
+        'source-layer': GROUND,
+        paint: { 'fill-color': palette.land, 'fill-antialias': false },
       },
       {
         id: 'green',
@@ -182,7 +254,7 @@ export function buildStyle(
       {
         id: 'station-hub',
         type: 'circle',
-        source: STATIONS,
+        source: STATIONS_FAR,
         // From far away these rings would only clutter the planet.
         minzoom: 2.4,
         maxzoom: 7,
@@ -195,49 +267,14 @@ export function buildStyle(
           'circle-stroke-opacity': 0.75,
         },
       },
-      {
-        id: SIGNAL,
-        type: 'line',
-        source: SIGNAL,
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-width': ['interpolate', ['linear'], ['zoom'], 0, 3.5, 6, 5],
-          'line-gradient': [
-            'interpolate',
-            ['linear'],
-            ['line-progress'],
-            0,
-            'rgba(0,0,0,0)',
-            1,
-            'rgba(0,0,0,0)',
-          ],
-        },
-      },
-      {
-        id: 'station-glow',
-        type: 'circle',
-        source: STATIONS,
-        filter: isPlace,
-        paint: {
-          'circle-radius': radius(4),
-          'circle-color': byNight(palette.dayStation, palette.station),
-          'circle-blur': 1,
-          'circle-opacity': glowOpacity(palette.glow),
-        },
-      },
-      {
-        id: 'station-core',
-        type: 'circle',
-        source: STATIONS,
-        filter: isPlace,
-        paint: {
-          'circle-radius': radius(1),
-          'circle-color': byNight(palette.dayStationCore, palette.stationCore),
-          'circle-opacity': 0.95,
-          'circle-stroke-color': byNight(palette.dayStation, palette.station),
-          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 2, 0, 6, 2],
-        },
-      },
+      ...lights(STATIONS_FAR, '', glowOpacity(palette.glow), CORE_OPACITY, { maxzoom: NEAR + 1 }),
+      ...lights(
+        STATIONS,
+        '-near',
+        comingIn(byNight(palette.glow * 0.08, palette.glow * 0.7)),
+        comingIn(0.95),
+        { minzoom: NEAR - 0.5 },
+      ),
       {
         id: 'country-names',
         type: 'symbol',
@@ -258,6 +295,7 @@ export function buildStyle(
           'text-color': names.text,
           'text-halo-color': names.halo,
           'text-halo-width': 1.2,
+          'text-opacity-transition': NAMES_FADE,
         },
       },
       {
@@ -279,6 +317,7 @@ export function buildStyle(
           'text-color': names.text,
           'text-halo-color': names.halo,
           'text-halo-width': 1.4,
+          'text-opacity-transition': NAMES_FADE,
         },
       },
     ],

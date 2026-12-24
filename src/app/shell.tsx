@@ -22,10 +22,12 @@ import { isActive, usePlayer } from '@/player/store';
 import { useFailureToast } from '@/player/use-failure-toast';
 import { useKeptAlarm } from '@/player/use-kept-alarm';
 import { useMediaSession } from '@/player/use-media-session';
+import { useTouch } from '@/player/use-touch';
 import { SettingsMenu } from '@/settings/settings-menu';
 import { useDocumentPreferences } from '@/settings/theme';
 import { closeShare, useSharing } from '@/share/store';
 import { showToast, Toaster } from '@/ui/toast';
+import { Tooltips } from '@/ui/tooltip';
 import { Logo } from './logo';
 import { useShortcuts } from './use-shortcuts';
 
@@ -83,6 +85,7 @@ export function Shell() {
   useDocumentPreferences();
   useShortcuts();
   useFailureToast();
+  useTouch();
   useKeptAlarm();
   const { t } = useI18n();
   const { pathname } = useLocation();
@@ -145,6 +148,7 @@ export function Shell() {
         {inRoom && <Room track={track} />}
       </Suspense>
       <Toaster />
+      <Tooltips />
     </MotionConfig>
   );
 }

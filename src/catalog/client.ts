@@ -2,6 +2,8 @@ import type { CatalogApi, CatalogInfo, Method, Request, Response } from './proto
 
 let worker: Worker | null = null;
 let nextId = 0;
+let opening: Promise<CatalogInfo> | null = null;
+let opened = false;
 const pending = new Map<number, { resolve: (value: never) => void; reject: (e: Error) => void }>();
 
 function getWorker(): Worker {
@@ -12,6 +14,16 @@ function getWorker(): Worker {
     pending.delete(data.id);
     if (data.ok) call?.resolve(data.value as never);
     else call?.reject(new Error(data.error));
+  };
+  // A worker that could not even start answers nothing: without this, everyone would wait forever.
+  worker.onerror = () => {
+    worker?.terminate();
+    worker = null;
+    if (opened) opening = null;
+    opened = false;
+    const calls = [...pending.values()];
+    pending.clear();
+    for (const { reject } of calls) reject(new Error('The catalog worker stopped'));
   };
   return worker;
 }
@@ -27,16 +39,21 @@ function call<M extends Method>(
   });
 }
 
-let opening: Promise<CatalogInfo> | null = null;
-
 /** Safe to call from anywhere, any number of times: the catalog is downloaded once. */
 export function openCatalog(): Promise<CatalogInfo> {
-  opening ??= call('open', new URL(`${import.meta.env.BASE_URL}catalog`, location.href).href).catch(
-    (error) => {
+  const open = () =>
+    call('open', new URL(`${import.meta.env.BASE_URL}catalog`, location.href).href);
+  // One stumble of the network is not worth an error on the screen.
+  opening ??= open()
+    .catch(open)
+    .then((info) => {
+      opened = true;
+      return info;
+    })
+    .catch((error) => {
       opening = null;
       throw error;
-    },
-  );
+    });
   return opening;
 }
 

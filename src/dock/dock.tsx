@@ -5,6 +5,7 @@ import {
   GlobeHemisphereWest,
   type Icon,
   MagnifyingGlass,
+  MoonStars,
   SquaresFour,
 } from '@phosphor-icons/react';
 import { Link, useLocation } from '@tanstack/react-router';
@@ -14,8 +15,10 @@ import { type RefObject, useLayoutEffect, useRef } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import type { MessageKey } from '@/i18n/pt';
+import { feel } from '@/lib/haptics';
 import { EASE_OUT_CSS, isCalm, SPRINGS } from '@/lib/motion';
 import { useIsDesktop, useIsFlat } from '@/lib/use-media';
+import { Countdown } from '@/player/countdown';
 import { MiniWindowButton } from '@/player/mini-window';
 import type { Track } from '@/player/now-playing';
 import { SleepButton } from '@/player/sleep-button';
@@ -26,6 +29,7 @@ import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
 import { useSurprise } from '@/station/use-surprise';
 import { IconButton } from '@/ui/button';
+import { tip } from '@/ui/tooltip';
 
 const TABS: { to: '/' | '/discover' | '/search' | '/library'; label: MessageKey; icon: Icon }[] = [
   { to: '/', label: 'nav.globe', icon: GlobeHemisphereWest },
@@ -58,6 +62,7 @@ function Rail({ ref }: { ref: RefObject<HTMLElement | null> }) {
       ref={ref}
       aria-label={t('player.region')}
       data-console
+      data-tip-side="right"
       className="glass fixed inset-y-2 left-[calc(env(safe-area-inset-left)+0.5rem)] z-40 flex w-15 flex-col items-center justify-between rounded-3xl p-1.5"
     >
       <Tabs />
@@ -91,7 +96,12 @@ export function Dock({ track }: { track: Track | null }) {
   if (isFlat) return <Rail ref={ref} />;
 
   return (
-    <div className="dock-shell pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] sm:px-4 sm:pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+    // The page behind may be scrolled, and going to another one is not a move of the dock.
+    <motion.div
+      layoutRoot
+      layoutScroll
+      className="dock-shell pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] sm:px-4 sm:pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+    >
       <section
         ref={ref}
         aria-label={t('player.region')}
@@ -162,7 +172,7 @@ export function Dock({ track }: { track: Track | null }) {
           </>
         )}
       </section>
-    </div>
+    </motion.div>
   );
 }
 
@@ -182,7 +192,7 @@ function Tabs() {
         to={to}
         aria-label={t(label)}
         aria-current={active ? 'page' : undefined}
-        title={bare ? t(label) : undefined}
+        {...tip(bare ? t(label) : undefined, { shortcut: to === '/search' ? '/' : undefined })}
         className={clsx(
           'relative flex flex-col items-center justify-center rounded-2xl transition-colors',
           isFlat ? 'size-11' : isDesktop ? 'size-13' : 'h-14 flex-1 gap-0.5',
@@ -224,7 +234,7 @@ function Tabs() {
           void surprise();
         }}
         aria-label={t('nav.surpriseHint')}
-        title={t('nav.surpriseHint')}
+        {...tip(t('nav.surpriseHint'), { shortcut: 'S' })}
         className="group mx-1 grid size-13 shrink-0 flat:mx-0 flat:my-0.5 flat:size-11 place-items-center rounded-full bg-glow text-2xl text-on-glow transition-transform hover:scale-105 active:scale-96"
       >
         <DiceFive
@@ -246,14 +256,21 @@ function useStatusText(track: Track | null): string | null {
   return null;
 }
 
+/** Pulled this far, letting go changes the station. */
+const SWIPE_PX = 70;
+
 function NowBar({ station, track }: { station: Station; track: Track | null }) {
   const { t } = useI18n();
   const setExpanded = usePlayer((s) => s.setExpanded);
+  const expanded = usePlayer((s) => s.expanded);
   const status = usePlayer((s) => s.status);
+  const sleepAt = usePlayer((s) => s.sleepAt);
+  const isDesktop = useIsDesktop();
   const text = useStatusText(track);
   const skip = usePlayer((s) => s.skip);
   const single = usePlayer((s) => s.queue.length < 2);
   const swiped = useRef(false);
+  const ready = useRef(false);
   return (
     <motion.button
       type="button"
@@ -268,18 +285,27 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
       onDragStart={() => {
         swiped.current = true;
       }}
+      onDrag={(_, { offset }) => {
+        const past = Math.abs(offset.x) > SWIPE_PX;
+        if (past && !ready.current) feel('edge');
+        ready.current = past;
+      }}
       onDragEnd={(_, { offset, velocity }) => {
         const pull = offset.x + velocity.x * 0.15;
-        if (Math.abs(pull) > 70) skip(pull < 0 ? 1 : -1);
+        if (Math.abs(pull) > SWIPE_PX) skip(pull < 0 ? 1 : -1);
       }}
       onClick={() => {
         if (!swiped.current) setExpanded(true);
       }}
       aria-label={`${t('player.expand')}: ${station.name}`}
+      {...tip([station.name, text].filter(Boolean).join(' · '), { onlyIfCut: true })}
       className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl px-1 text-left transition-colors hover:bg-line"
     >
       <motion.span
         layoutId="now-art"
+        // Only flies when the player opens or closes. Measured at any other time, it would leave the
+        // open player and jump back to the dock.
+        layoutDependency={expanded}
         data-now-art
         className="relative size-12 shrink-0 overflow-hidden"
         style={{ borderRadius: 12 }}
@@ -298,11 +324,20 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
         >
           {station.name}
         </TuningText>
-        {text ? (
-          <span className="block truncate text-[13px] text-muted">{text}</span>
-        ) : (
-          <StationOrigin station={station} className="text-[13px] text-muted" />
-        )}
+        <span className="flex items-center gap-2 text-[13px] text-muted">
+          {/* On phones the timer lives in the player: this is what tells it is running. */}
+          {sleepAt && !isDesktop && (
+            <span className="flex shrink-0 items-center gap-1 font-semibold text-tuned">
+              <MoonStars weight="fill" />
+              <Countdown until={sleepAt} />
+            </span>
+          )}
+          {text ? (
+            <span className="block truncate">{text}</span>
+          ) : (
+            <StationOrigin station={station} className="min-w-0" />
+          )}
+        </span>
       </span>
     </motion.button>
   );

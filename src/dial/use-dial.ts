@@ -1,5 +1,6 @@
 import { animate, type MotionValue, useMotionValue, useMotionValueEvent } from 'motion/react';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { feel } from '@/lib/haptics';
 import { SPRINGS } from '@/lib/motion';
 import { audio } from '@/player/store';
 import { useSettings } from '@/settings/store';
@@ -40,7 +41,7 @@ export function useDial({ count, index, step, onTune, onPass }: DialOptions): {
     if (now !== passing) {
       setPassing(now);
       if (handling.current) {
-        navigator.vibrate?.(4);
+        feel(now === 0 || now === latest.current.count - 1 ? 'notch' : 'tick');
         latest.current.onPass?.(now);
       }
     }

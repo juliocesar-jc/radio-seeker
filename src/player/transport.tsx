@@ -4,6 +4,7 @@ import { Slider } from 'radix-ui';
 import { useI18n } from '@/i18n';
 import { PlayGlyph } from '@/station/station-bits';
 import { IconButton } from '@/ui/button';
+import { tip } from '@/ui/tooltip';
 import { isActive, usePlayer } from './store';
 
 export function PlayButton({ large = false }: { large?: boolean }) {
@@ -15,6 +16,7 @@ export function PlayButton({ large = false }: { large?: boolean }) {
       type="button"
       onClick={() => toggle()}
       aria-label={t(active ? 'player.pause' : 'player.play')}
+      {...tip(t(active ? 'player.pause' : 'player.play'), { shortcut: t('key.space') })}
       className={clsx(
         'grid shrink-0 place-items-center rounded-full bg-text text-bg transition-transform hover:scale-105 active:scale-96',
         large ? 'size-19 text-3xl' : 'size-12 text-xl flat:size-11',
@@ -34,6 +36,7 @@ export function Transport({ large = false }: { large?: boolean }) {
       <IconButton
         size={large ? 'lg' : 'md'}
         label={t('player.previous')}
+        shortcut="←"
         disabled={single}
         onClick={() => skip(-1)}
       >
@@ -43,6 +46,7 @@ export function Transport({ large = false }: { large?: boolean }) {
       <IconButton
         size={large ? 'lg' : 'md'}
         label={t('player.next')}
+        shortcut="→"
         disabled={single}
         onClick={() => skip(1)}
       >
@@ -59,7 +63,11 @@ export function Volume({ className }: { className?: string }) {
   const VolumeIcon = silent ? SpeakerX : volume < 0.5 ? SpeakerLow : SpeakerHigh;
   return (
     <div className={clsx('flex items-center', className)}>
-      <IconButton label={t(silent ? 'player.unmute' : 'player.mute')} onClick={toggleMute}>
+      <IconButton
+        label={t(silent ? 'player.unmute' : 'player.mute')}
+        shortcut="M"
+        onClick={toggleMute}
+      >
         <VolumeIcon />
       </IconButton>
       <Slider.Root

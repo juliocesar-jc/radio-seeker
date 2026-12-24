@@ -12,6 +12,7 @@ import { Popover, Switch } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { useCatalogInfo } from '@/catalog/use-catalog';
 import { LOCALES, useI18n } from '@/i18n';
+import { canVibrate, feel } from '@/lib/haptics';
 import { useMedia } from '@/lib/use-media';
 import { IconButton } from '@/ui/button';
 import { Segmented } from '@/ui/segmented';
@@ -49,7 +50,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 export function SettingsMenu({ className }: { className?: string }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const { theme, locale, start, tuningNoise, update } = useSettings();
+  const { theme, locale, start, tuningNoise, touch, update } = useSettings();
   const info = useCatalogInfo().data;
   const hasKeyboard = useMedia('(pointer: fine)');
 
@@ -118,6 +119,23 @@ export function SettingsMenu({ className }: { className?: string }) {
             checked={tuningNoise}
             onChange={(value) => update({ tuningNoise: value })}
           />
+          {canVibrate() && (
+            <Row label={t('settings.touch')}>
+              <Segmented
+                label={t('settings.touch')}
+                value={touch}
+                onChange={(value) => {
+                  update({ touch: value });
+                  feel('lock');
+                }}
+                options={[
+                  { value: 'off', label: t('settings.touch.off') },
+                  { value: 'touch', label: t('settings.touch.touch') },
+                  { value: 'beat', label: t('settings.touch.beat') },
+                ]}
+              />
+            </Row>
+          )}
           {hasKeyboard && (
             <Row label={t('settings.shortcuts')}>
               <dl className="space-y-1.5 text-sm">

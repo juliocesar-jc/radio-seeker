@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n';
 import { isActive, usePlayer } from '@/player/store';
 import { Button } from '@/ui/button';
 import { StationArt } from '@/ui/station-art';
+import { tip } from '@/ui/tooltip';
 import { presetStations } from './presets';
 import { useLibrary } from './store';
 
@@ -73,7 +74,7 @@ export function PresetRow() {
                 key={i}
                 to="/search"
                 aria-label={`${i + 1}: ${t('library.presetAdd')}`}
-                title={t('library.presetAdd')}
+                {...tip(t('library.presetAdd'))}
                 className={clsx(SLOT, 'text-faint hover:bg-line hover:text-text', hidden)}
               >
                 {number}
@@ -89,7 +90,7 @@ export function PresetRow() {
               type="button"
               aria-pressed={arranging ? picked === i : on}
               aria-label={`${i + 1}: ${preset?.name ?? t('library.presetAdd')}`}
-              title={preset?.name}
+              {...tip(preset?.name, { shortcut: String(i + 1) })}
               onClick={() => {
                 if (arranging) arrange(i);
                 else if (preset) toggle(preset, presetStations(presets, favorites));

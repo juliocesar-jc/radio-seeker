@@ -13,6 +13,7 @@ import { audio, usePlayer } from '@/player/store';
 import { Button, IconButton } from '@/ui/button';
 import { Segmented } from '@/ui/segmented';
 import { GeneratedArt } from '@/ui/station-art';
+import { Tilt } from '@/ui/tilt';
 import { showToast } from '@/ui/toast';
 import {
   drawPoster,
@@ -178,17 +179,25 @@ function Sheet({ station }: { station: Station }) {
             </IconButton>
           </Dialog.Close>
           <div className="flex h-[clamp(11rem,min(44dvh,100dvh-24rem),30rem)] items-center justify-center sm:h-[min(70dvh,34rem)]">
-            <canvas
-              ref={canvas}
-              role="img"
-              aria-label={sentence}
-              style={{ aspectRatio: `${width} / ${height}` }}
-              className={clsx(
-                'max-h-full max-w-full rounded-2xl bg-raised transition-opacity duration-300',
-                format === 'story' ? 'h-full min-h-0' : 'w-full',
-                data ? 'opacity-100' : 'opacity-0',
-              )}
-            />
+            {data && (
+              <Tilt
+                key={format}
+                corner={16}
+                degrees={7}
+                className={clsx(
+                  'poster-in max-h-full max-w-full',
+                  format === 'story' ? 'h-full' : 'w-full',
+                )}
+                style={{ aspectRatio: `${width} / ${height}` }}
+              >
+                <canvas
+                  ref={canvas}
+                  role="img"
+                  aria-label={sentence}
+                  className="size-full rounded-2xl"
+                />
+              </Tilt>
+            )}
           </div>
           <div className="space-y-5">
             <div>

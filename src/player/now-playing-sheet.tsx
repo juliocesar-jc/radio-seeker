@@ -10,30 +10,38 @@ import { useNavigate } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { AnimatePresence, motion, useDragControls } from 'motion/react';
 import { Dialog } from 'radix-ui';
-import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { Station } from '@/catalog/format';
 import { Dial } from '@/dial/dial';
 import { enterRoom } from '@/focus/store';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
+import { feel } from '@/lib/haptics';
 import { SPRINGS } from '@/lib/motion';
 import { titleSize } from '@/lib/title-size';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useEasedHeight } from '@/lib/use-eased-height';
-import { useIsDesktop } from '@/lib/use-media';
 import { openShare } from '@/share/store';
 import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
 import { IconButton } from '@/ui/button';
 import { stationHue } from '@/ui/station-art';
+import { Tilt } from '@/ui/tilt';
+import { tip } from '@/ui/tooltip';
 import { Horizon } from './horizon';
 import type { Track } from './now-playing';
+import { PulseWave, type SoundListener } from './pulse-wave';
 import { SleepButton } from './sleep-button';
 import { usePlayer } from './store';
 import { Transport, Volume } from './transport';
 import { TuningText } from './tuning-text';
 
 const EXIT_MS = 750;
+const ART_CORNER = 36;
+/** Pulled this far down, letting go puts the player away. */
+const PULL_PX = 120;
+/** These have uses of their own for a drag. */
+const CONTROLS = 'button,a,input,[role=slider],[role=menu]';
 
 export function NowPlayingSheet({ track }: { track: Track | null }) {
   const { t } = useI18n();
@@ -42,7 +50,8 @@ export function NowPlayingSheet({ track }: { track: Track | null }) {
   const setExpanded = usePlayer((s) => s.setExpanded);
   const open = expanded && station !== null;
   useBackToClose(open, () => setExpanded(false));
-  const isDesktop = useIsDesktop();
+  const sheet = useRef<HTMLDivElement>(null);
+  const past = useRef(false);
   const drag = useDragControls();
   const opener = useRef<HTMLElement | null>(null);
   // The artwork flies back to the dock on close, and that flight can end without telling the
@@ -79,15 +88,35 @@ export function NowPlayingSheet({ track }: { track: Track | null }) {
             >
               <motion.div
                 data-player
+                // Measured on the screen, like the dock: the page behind may be scrolled.
+                layoutRoot
+                layoutScroll
                 tabIndex={-1}
-                className="fixed inset-0 z-50 overflow-hidden bg-bg outline-none"
-                drag={isDesktop ? false : 'y'}
+                ref={sheet}
+                // Pulling it must not leave half of the texts selected.
+                className="player-sheet fixed inset-0 z-50 touch-none overflow-hidden bg-bg outline-none select-none"
+                drag="y"
+                onPointerDown={(event) => {
+                  const pressed = event.target as Element;
+                  // Menus and dialogs opened from here are its children for React only.
+                  if (event.button || !sheet.current?.contains(pressed)) return;
+                  if (!pressed.closest(CONTROLS)) drag.start(event);
+                }}
+                onDrag={(_, { offset }) => {
+                  const pull = Math.min(1, Math.max(0, offset.y / PULL_PX));
+                  sheet.current?.style.setProperty('--pull', pull.toFixed(2));
+                  // From here on, letting go closes it. Going back is felt too.
+                  if ((pull === 1) !== past.current) feel(past.current ? 'tick' : 'edge');
+                  past.current = pull === 1;
+                }}
                 dragListener={false}
                 dragControls={drag}
                 dragConstraints={{ top: 0, bottom: 0 }}
                 dragElastic={{ top: 0, bottom: 0.9 }}
                 onDragEnd={(_, info) => {
-                  if (info.offset.y > 120 || info.velocity.y > 600) setExpanded(false);
+                  sheet.current?.style.setProperty('--pull', '0');
+                  past.current = false;
+                  if (info.offset.y > PULL_PX || info.velocity.y > 600) setExpanded(false);
                 }}
                 initial={{ y: '100%' }}
                 animate={{ y: 0 }}
@@ -95,7 +124,7 @@ export function NowPlayingSheet({ track }: { track: Track | null }) {
                 transition={SPRINGS.sheet}
               >
                 <Dialog.Title className="sr-only">{t('player.nowPlaying')}</Dialog.Title>
-                <Screen station={station} track={track} onGrab={(event) => drag.start(event)} />
+                <Screen station={station} track={track} />
               </motion.div>
             </Dialog.Content>
           </Dialog.Portal>
@@ -105,21 +134,12 @@ export function NowPlayingSheet({ track }: { track: Track | null }) {
   );
 }
 
-function Screen({
-  station,
-  track,
-  onGrab,
-}: {
-  station: Station;
-  track: Track | null;
-  /** Pulling the top or the artwork down puts the player away. */
-  onGrab: (event: PointerEvent) => void;
-}) {
+function Screen({ station, track }: { station: Station; track: Track | null }) {
   const { t } = useI18n();
   const { status, queue, play, setExpanded } = usePlayer();
   const navigate = useNavigate();
   const hue = stationHue(station);
-  const pulse = useRef<HTMLDivElement>(null);
+  const pulse = useRef<SoundListener | null>(null);
   const index = Math.max(
     0,
     queue.findIndex((s) => s.id === station.id),
@@ -145,16 +165,17 @@ function Screen({
       className="player-room relative flex h-dvh flex-col"
       style={{ '--hue': hue } as CSSProperties}
     >
-      <header
-        onPointerDown={onGrab}
-        className="relative flex touch-none items-center gap-1 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-6 sm:pt-5"
-      >
+      {/* Bends into an arrow while the player is pulled down. */}
+      <div className="grip" {...tip(t('player.pull'))}>
+        <i className="grip-bar" />
+        <i className="grip-bar" />
+      </div>
+      {/* Both sides take the same room, so the status stays in the middle. */}
+      <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-1 px-3 pt-[calc(env(safe-area-inset-top)+1.5rem)] sm:px-6 flat:pt-4">
         <IconButton label={t('player.collapse')} onClick={() => setExpanded(false)}>
           <CaretDown weight="bold" />
         </IconButton>
-        {/* As wide as the two on the other side, so the status stays in the middle. */}
-        <span className="size-11" />
-        <p className="flex flex-1 items-center justify-center gap-2 text-sm font-semibold">
+        <p className="flex items-center justify-center gap-2 text-sm font-semibold">
           <span
             className={
               status === 'playing' ? 'size-2 rounded-full bg-live' : 'size-2 rounded-full bg-faint'
@@ -162,35 +183,30 @@ function Screen({
           />
           {statusText}
         </p>
-        <IconButton label={t('room.enter')} onClick={enterRoom}>
-          <CornersOut />
-        </IconButton>
-        <SleepButton />
+        <div className="flex items-center justify-end gap-1">
+          <IconButton label={t('room.enter')} shortcut="Z" onClick={enterRoom}>
+            <CornersOut />
+          </IconButton>
+          <SleepButton />
+        </div>
       </header>
 
       <div className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center justify-center gap-[clamp(1rem,3.5dvh,2.5rem)] px-6 pt-3 lg:flex-row lg:pt-0 lg:gap-16 lg:px-12 flat:flex-row flat:gap-12 flat:pt-0">
         {/* On phones the artwork takes whatever height the text and controls leave. */}
         <div className="grid min-h-0 w-full flex-1 place-items-center max-lg:[container-type:size] lg:w-auto lg:flex-none flat:w-auto flat:flex-none flat:pl-6 flat:[container-type:normal]">
-          <div
-            ref={pulse}
-            onPointerDown={onGrab}
-            className="relative aspect-square touch-none w-[min(72vw,100cqh)] lg:w-[min(34vw,50dvh)] flat:w-[52dvh]"
-          >
-            {[1, 2, 3].map((ring) => (
-              <span
-                key={ring}
-                aria-hidden="true"
-                className="player-ring absolute inset-0 rounded-4xl border-2"
-                style={{ '--ring': ring } as CSSProperties}
-              />
-            ))}
-            <motion.div
-              layoutId="now-art"
-              className="relative size-full overflow-hidden"
-              style={{ borderRadius: 36 }}
-            >
-              <ArtSwitch station={station} className="size-full" large />
-            </motion.div>
+          <div className="relative aspect-square w-[min(72vw,100cqh)] lg:w-[min(34vw,50dvh)] flat:w-[52dvh]">
+            <PulseWave listener={pulse} hue={hue} corner={ART_CORNER} />
+            <Tilt corner={ART_CORNER} className="size-full">
+              <motion.div
+                layoutId="now-art"
+                className="relative size-full overflow-hidden"
+                // Different from the dock's, or it would not fly between the two.
+                layoutDependency="player"
+                style={{ borderRadius: ART_CORNER }}
+              >
+                <ArtSwitch station={station} className="size-full" large />
+              </motion.div>
+            </Tilt>
           </div>
         </div>
 
@@ -255,7 +271,7 @@ function Screen({
                   target="_blank"
                   rel="noreferrer noopener"
                   aria-label={t('player.website')}
-                  title={t('player.website')}
+                  {...tip(t('player.website'))}
                   className="hidden size-11 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-line hover:text-text sm:grid"
                 >
                   <ArrowSquareOut />

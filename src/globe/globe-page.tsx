@@ -8,7 +8,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { catalog } from '@/catalog/client';
 import { countFilters, type Filters } from '@/catalog/filters';
@@ -18,7 +18,6 @@ import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { Dial } from '@/dial/dial';
 import { useRoom } from '@/focus/store';
 import { useI18n } from '@/i18n';
-import { EASE_OUT } from '@/lib/motion';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop, useIsFlat, useMedia } from '@/lib/use-media';
 import { useNow } from '@/lib/use-now';
@@ -29,8 +28,9 @@ import { CatalogError } from '@/ui/catalog-error';
 import { CountUp } from '@/ui/count-up';
 import { Empty } from '@/ui/empty';
 import { showToast } from '@/ui/toast';
-import { useFocus } from './focus';
-import { type GlobeHandle, GlobeMap } from './globe-map';
+import { Contemplation } from './contemplation';
+import { flyTo, useFocus } from './focus';
+import { type GlobeHandle, GlobeMap, UntunedPlanet } from './globe-map';
 import { HoverLabel, setHover } from './hover';
 import { MapCredits } from './map-credits';
 import { PANEL_WIDTH, PlacePanel } from './place-panel';
@@ -102,8 +102,13 @@ export function GlobePage() {
     () => (info.data ? homeOf(info.data.places, info.data.placeTotals) : null),
     [info.data],
   );
+  // Coming back from another page, the planet opens where the station on air is.
+  const [arrival] = useState(() =>
+    status !== 'idle' && station?.place && !Object.keys(filters).length ? station : null,
+  );
+  const start = arrival?.place ?? home;
   const [settled, setSettled] = useState<{ lat: number; lon: number } | null>(null);
-  const centre = useDeferredValue(settled ?? home);
+  const centre = useDeferredValue(settled ?? start);
 
   const band = useQuery(
     centre && `${centre.lat.toFixed(2)},${centre.lon.toFixed(2)},${filterKey}`,
@@ -115,20 +120,20 @@ export function GlobePage() {
   );
   const tuned = stations.findIndex((s) => s.id === station?.id);
 
-  const target = useFocus((s) => s.target);
-  useEffect(() => {
-    if (!target?.station.place || !places) return;
-    setOpen(null);
-    // Wait for the map to exist when arriving from another page.
-    const timer = setTimeout(() => {
-      if (target.station.place)
-        globe.current?.flyTo(target.station.place, target.zoom, target.whirl);
-      useFocus.setState({ target: null });
-    }, 60);
-    return () => clearTimeout(timer);
-  }, [target, places]);
-
   const counts = view.data?.counts;
+  const target = useFocus((s) => s.target);
+  // Arriving from another page, nobody would see a trip that started before the planet was drawn.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!target?.station.place || !ready) return;
+    setOpen(null);
+    globe.current?.flyTo(target.station.place, target.zoom, target.whirl);
+    useFocus.setState({ target: null });
+  }, [target, ready]);
+  useEffect(() => {
+    if (ready && arrival && !useFocus.getState().target) flyTo(arrival);
+  }, [ready, arrival]);
+
   // All the results in one city: a single light would be easy to miss.
   const only = useMemo(() => {
     if (!places || !counts) return null;
@@ -140,14 +145,14 @@ export function GlobePage() {
   // changes leave the camera alone: by then the listener is looking at some place.
   const arrived = useRef(false);
   useEffect(() => {
-    if (arrived.current || !places || !counts) return;
+    if (arrived.current || !ready || !places || !counts) return;
     arrived.current = true;
     if (!Object.keys(filters).length || useFocus.getState().target) return;
     const at = resultsView(places, counts);
     if (!at) return;
     if (at.zoom) globe.current?.flyTo(at, at.zoom);
     else globe.current?.turnTo(at);
-  }, [places, counts, filters]);
+  }, [ready, places, counts, filters]);
 
   const setFilters = (next: Filters) => void navigate({ to: '/', search: next, replace: true });
 
@@ -160,10 +165,18 @@ export function GlobePage() {
     if (open) globe.current?.flyTo(open);
   }, [open]);
 
+  const [locating, setLocating] = useState(false);
   const locate = async () => {
+    setLocating(true);
     const found = position ?? (await request());
-    if (found) globe.current?.flyTo(found, 6);
-    else showToast(t('filter.nearDenied'));
+    setLocating(false);
+    if (typeof found === 'object') globe.current?.flyTo(found, 6);
+    else if (found === 'denied') showToast(t('filter.nearDenied'));
+    else if (home) {
+      // The time zone knows less, but it is better than staying put.
+      globe.current?.flyTo(home, 5);
+      showToast(t('globe.locateGuess'));
+    }
   };
 
   if (info.error) return <CatalogError />;
@@ -192,18 +205,14 @@ export function GlobePage() {
     <div className="fixed inset-0 overflow-hidden">
       <h1 className="sr-only">{t('app.tagline')}</h1>
       <Backdrop />
-      {places && home && view.data && (
-        <motion.div
-          className="absolute inset-0"
-          initial={{ opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.1, ease: EASE_OUT }}
-        >
+      {places && start && view.data ? (
+        <div className="absolute inset-0">
           <GlobeMap
             ref={globe}
             places={places}
             counts={view.data.counts}
-            start={home}
+            start={start}
+            settled={arrival !== null}
             playing={status === 'idle' ? null : (station?.place ?? null)}
             signal={status === 'playing' ? 'on' : isActive(status) ? 'seeking' : 'off'}
             still={open !== null}
@@ -219,15 +228,23 @@ export function GlobePage() {
             onHover={setHover}
             onSettle={setSettled}
             onError={() => setBroken(true)}
+            onDrawn={() => setReady(true)}
           />
-        </motion.div>
+        </div>
+      ) : (
+        <UntunedPlanet />
       )}
 
       <HoverLabel />
+      <Contemplation
+        globe={globe}
+        station={station}
+        ready={ready && status === 'playing' && !open && !expanded && !inRoom}
+      />
 
       <div
         style={isFlat ? { paddingLeft: covered + railed + 16 } : undefined}
-        className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 flex justify-center px-16 sm:top-5 flat:pr-20"
+        className="globe-tools pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 flex justify-center px-16 sm:top-5 flat:pr-20"
       >
         <Link
           to="/search"
@@ -239,7 +256,7 @@ export function GlobePage() {
         </Link>
       </div>
       <div
-        className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-20 transition-[padding] duration-500 ease-out-soft sm:top-18 flat:hidden"
+        className="globe-tools fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-20 duration-500 ease-out-soft sm:top-18 flat:hidden"
         style={{ paddingLeft: covered }}
       >
         <div className="no-scrollbar mx-auto max-w-3xl fade-x flex gap-2 overflow-x-auto px-6 py-1">
@@ -262,7 +279,10 @@ export function GlobePage() {
       </div>
 
       {(isDesktop || !open) && (
-        <div className="glass fixed top-[46%] right-3 z-20 flex -translate-y-1/2 flex-col rounded-full sm:right-6">
+        <div
+          data-tip-side="left"
+          className="globe-tools glass fixed top-[46%] right-3 z-20 flex -translate-y-1/2 flex-col rounded-full sm:right-6"
+        >
           <IconButton
             label={t('globe.zoomIn')}
             className="pointer-coarse:hidden"
@@ -280,8 +300,12 @@ export function GlobePage() {
           <IconButton label={t('globe.north')} onClick={() => globe.current?.reset()}>
             <GlobeHemisphereWest />
           </IconButton>
-          <IconButton label={t('globe.locate')} onClick={() => void locate()}>
-            <Crosshair />
+          <IconButton
+            label={t(locating ? 'globe.locating' : 'globe.locate')}
+            aria-busy={locating}
+            onClick={() => locating || void locate()}
+          >
+            <Crosshair className={locating ? 'animate-spin text-tuned' : undefined} />
           </IconButton>
           <IconButton
             label={t(tour ? 'tour.stop' : 'tour.start')}
@@ -318,7 +342,7 @@ export function GlobePage() {
 
       {(isDesktop || !open) && (
         <div
-          className="fixed inset-x-0 z-10"
+          className="globe-tools fixed inset-x-0 z-10"
           style={{
             bottom: `calc(var(--dock-height, 5rem) + env(safe-area-inset-bottom) + ${isFlat ? 0.5 : 1.25}rem)`,
             paddingLeft: covered + railed,
@@ -327,7 +351,8 @@ export function GlobePage() {
           {tour ? (
             <TourBar tour={tour} />
           ) : (
-            view.data && (
+            view.data &&
+            ready && (
               <p className="mb-2 text-center flat:hidden" aria-live="polite">
                 <span className="glass inline-block rounded-full px-3 py-1 text-[13px] font-medium text-muted">
                   <CountUp value={view.data.total} /> {t('globe.live')}
