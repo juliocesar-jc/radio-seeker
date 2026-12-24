@@ -170,3 +170,17 @@ test('nothing keeps moving for those who asked for less motion', async ({ page }
   );
   expect(endless).toBe(0);
 });
+
+test('the search engine gets a second chance when it cannot start', async ({ page }) => {
+  let failed = 0;
+  await page.route(/worker[^/]*\.js/, (route) => (failed++ ? route.fallback() : route.abort()));
+  await page.goto('/discover');
+  await expect(page.locator('article').first()).toBeVisible();
+  expect(failed).toBeGreaterThan(1);
+});
+
+test('and says so when it never starts, instead of loading forever', async ({ page }) => {
+  await page.route(/worker[^/]*\.js/, (route) => route.abort());
+  await page.goto('/discover');
+  await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+});
