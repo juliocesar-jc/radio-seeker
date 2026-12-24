@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
-import { showToast } from '@/ui/toast';
+import { hideToast, showToast } from '@/ui/toast';
 import { usePlayer } from './store';
 
 /** Says what went wrong with a station and offers the way out. */
@@ -33,6 +33,8 @@ export function useFailureToast() {
     const name =
       station.name.length > 42 ? `${station.name.slice(0, 40).trimEnd()}…` : station.name;
     const message = navigator.onLine ? t(`error.${failure}`, { name }) : t('error.disconnected');
-    showToast(message, actions);
+    const toast = showToast(message, actions);
+    // Old news as soon as something else is tuned.
+    return () => hideToast(toast);
   }, [status, failure, station, t]);
 }

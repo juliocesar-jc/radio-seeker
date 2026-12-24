@@ -222,3 +222,18 @@ test('space pauses and the arrows tune as soon as the player opens', async ({ pa
   await page.keyboard.press('ArrowLeft');
   await expect(name).toHaveText(first);
 });
+
+test('the notice about a silent station leaves with it', async ({ page }) => {
+  await playSong(page);
+  await openPlayer(page);
+  let silent = true;
+  await page.route('**/*', (route) =>
+    silent && route.request().resourceType() === 'media' ? route.abort() : route.fallback(),
+  );
+  const notice = page.getByRole('button', { name: 'Tentar de novo' });
+  await page.keyboard.press('ArrowRight');
+  await expect(notice).toBeVisible({ timeout: 20_000 });
+  silent = false;
+  await page.keyboard.press('ArrowRight');
+  await expect(notice).toHaveCount(0, { timeout: 2000 });
+});

@@ -13,17 +13,21 @@ const useToasts = create<{ toast: Toast | null }>(() => ({ toast: null }));
 let nextId = 0;
 
 /** One message at a time: the newest is the only one that matters here. */
-export const showToast = (message: string, actions: Toast['actions'] = []) =>
+export function showToast(message: string, actions: Toast['actions'] = []): number {
   useToasts.setState({ toast: { id: ++nextId, message, actions } });
+  return nextId;
+}
 
-export const hideToast = () => useToasts.setState({ toast: null });
+/** With an id, only if that one is still there. */
+export const hideToast = (id?: number) =>
+  useToasts.setState(({ toast }) => (id === undefined || toast?.id === id ? { toast: null } : {}));
 
 export function Toaster() {
   const toast = useToasts((s) => s.toast);
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(hideToast, toast.actions.length ? 9000 : 3500);
+    const timer = setTimeout(() => hideToast(toast.id), toast.actions.length ? 9000 : 3500);
     return () => clearTimeout(timer);
   }, [toast]);
 
