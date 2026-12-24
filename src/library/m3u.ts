@@ -11,11 +11,11 @@ export function toM3u(stations: Station[]): string {
   return ['#EXTM3U', ...entries, ''].join('\n');
 }
 
-export function downloadM3u(stations: Station[]) {
-  const url = URL.createObjectURL(new Blob([toM3u(stations)], { type: 'audio/x-mpegurl' }));
+export function downloadFile(content: string, name: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'radio-seeker.m3u';
+  link.download = name;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

@@ -1,10 +1,4 @@
-import {
-  ClockCounterClockwise,
-  DownloadSimple,
-  Heart,
-  Shuffle,
-  Trash,
-} from '@phosphor-icons/react';
+import { ClockCounterClockwise, Heart, Shuffle, Trash } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useI18n } from '@/i18n';
@@ -13,17 +7,21 @@ import { StationCard } from '@/station/station-card';
 import { Button, buttonStyles } from '@/ui/button';
 import { Empty } from '@/ui/empty';
 import { Segmented } from '@/ui/segmented';
-import { downloadM3u } from './m3u';
+import { BackupButtons } from './backup-buttons';
+import { useDiary } from './diary';
 import { PresetRow } from './preset-row';
+import { Songs } from './songs';
 import { useLibrary } from './store';
 
-type Tab = 'favorites' | 'recents';
+type Tab = 'favorites' | 'recents' | 'songs';
 
 export function LibraryPage() {
   const i18n = useI18n();
   const { t } = i18n;
   const { favorites, recents, clearRecents } = useLibrary();
   const { toggle, play } = usePlayer();
+  const songs = useDiary((s) => s.songs);
+  const clearSongs = useDiary((s) => s.clear);
   const [tab, setTab] = useState<Tab>('favorites');
   const stations = tab === 'favorites' ? favorites : recents;
 
@@ -36,7 +34,7 @@ export function LibraryPage() {
     <div className="mx-auto max-w-[1400px] px-5 pt-8 pb-dock sm:px-8">
       <h1 className="wide text-[clamp(2.2rem,7vw,4.2rem)] leading-none">{t('library.title')}</h1>
       <div className="mt-7 flex flex-wrap items-center gap-3">
-        <div className="w-full max-w-xs">
+        <div className="w-full max-w-sm">
           <Segmented
             label={t('library.title')}
             value={tab}
@@ -44,32 +42,34 @@ export function LibraryPage() {
             options={[
               { value: 'favorites', label: t('library.favorites') },
               { value: 'recents', label: t('library.recents') },
+              { value: 'songs', label: t('library.songs') },
             ]}
           />
         </div>
-        {stations.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            {stations.length > 1 && (
-              <Button kind="solid" onClick={shuffle}>
-                <Shuffle weight="bold" /> {t('library.shuffle')}
-              </Button>
-            )}
-            {tab === 'favorites' ? (
-              <Button aria-label={t('library.export')} onClick={() => downloadM3u(favorites)}>
-                <DownloadSimple weight="bold" />
-                <span className="max-sm:hidden">{t('library.export')}</span>
-              </Button>
-            ) : (
-              <Button onClick={clearRecents}>
-                <Trash weight="bold" /> {t('library.clearRecents')}
-              </Button>
-            )}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          {tab !== 'songs' && stations.length > 1 && (
+            <Button kind="solid" onClick={shuffle}>
+              <Shuffle weight="bold" /> {t('library.shuffle')}
+            </Button>
+          )}
+          {tab === 'recents' && recents.length > 0 && (
+            <Button onClick={clearRecents}>
+              <Trash weight="bold" /> {t('library.clearRecents')}
+            </Button>
+          )}
+          {tab === 'songs' && songs.some((s) => !s.kept) && (
+            <Button onClick={clearSongs}>
+              <Trash weight="bold" /> {t('songs.clear')}
+            </Button>
+          )}
+          <BackupButtons />
+        </div>
       </div>
       {/* Empty, it is still the front of a radio waiting for its stations. */}
       {tab === 'favorites' && <PresetRow />}
-      {stations.length > 0 ? (
+      {tab === 'songs' ? (
+        <Songs />
+      ) : stations.length > 0 ? (
         <>
           <p className="mt-7 text-sm text-muted">{i18n.count('stations', stations.length)}</p>
           <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(145px,1fr))] gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(175px,1fr))] sm:gap-x-6">
