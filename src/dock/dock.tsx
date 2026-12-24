@@ -15,6 +15,7 @@ import { type RefObject, useLayoutEffect, useRef } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import type { MessageKey } from '@/i18n/pt';
+import { feel } from '@/lib/haptics';
 import { EASE_OUT_CSS, isCalm, SPRINGS } from '@/lib/motion';
 import { useIsDesktop, useIsFlat } from '@/lib/use-media';
 import { Countdown } from '@/player/countdown';
@@ -255,6 +256,9 @@ function useStatusText(track: Track | null): string | null {
   return null;
 }
 
+/** Pulled this far, letting go changes the station. */
+const SWIPE_PX = 70;
+
 function NowBar({ station, track }: { station: Station; track: Track | null }) {
   const { t } = useI18n();
   const setExpanded = usePlayer((s) => s.setExpanded);
@@ -266,6 +270,7 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
   const skip = usePlayer((s) => s.skip);
   const single = usePlayer((s) => s.queue.length < 2);
   const swiped = useRef(false);
+  const ready = useRef(false);
   return (
     <motion.button
       type="button"
@@ -280,9 +285,14 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
       onDragStart={() => {
         swiped.current = true;
       }}
+      onDrag={(_, { offset }) => {
+        const past = Math.abs(offset.x) > SWIPE_PX;
+        if (past && !ready.current) feel('edge');
+        ready.current = past;
+      }}
       onDragEnd={(_, { offset, velocity }) => {
         const pull = offset.x + velocity.x * 0.15;
-        if (Math.abs(pull) > 70) skip(pull < 0 ? 1 : -1);
+        if (Math.abs(pull) > SWIPE_PX) skip(pull < 0 ? 1 : -1);
       }}
       onClick={() => {
         if (!swiped.current) setExpanded(true);

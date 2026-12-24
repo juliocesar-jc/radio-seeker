@@ -11,6 +11,7 @@ import {
 } from 'react';
 import type { Place } from '@/catalog/format';
 import { useI18n } from '@/i18n';
+import { feel } from '@/lib/haptics';
 import { seeded } from '@/lib/hash';
 import { isCalm, SPRINGS } from '@/lib/motion';
 import { Sky } from '@/ui/sky';
@@ -105,7 +106,7 @@ export function SunBand({
     if (held) position.set(at);
     const next = Math.floor(at);
     if (next !== hour) {
-      if (held) navigator.vibrate?.(4);
+      if (held) feel(next === 6 || next === 18 ? 'notch' : 'tick');
       onChange(next);
     }
   };

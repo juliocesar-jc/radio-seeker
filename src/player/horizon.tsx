@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef } from 'react';
+import { beatFinder, feelBeat } from '@/lib/haptics';
 import { useTheme } from '@/settings/theme';
 import type { SoundListener } from './pulse-wave';
 import { audio, usePlayer } from './store';
@@ -38,6 +39,7 @@ export function Horizon({
     const levels = new Float32Array(BANDS);
     const ratio = Math.min(devicePixelRatio, 1.5);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const findBeat = beatFinder();
     let frame = 0;
     let bass = 0;
     let silent = 0;
@@ -96,6 +98,8 @@ export function Horizon({
       }
       bass += ((levels[2] ?? 0) - bass) * 0.35;
       pulse?.current?.(levels, bass);
+      const beat = real && findBeat(bass, performance.now());
+      if (beat) feelBeat(beat);
       draw();
       // Silence needs no animation. A station that keeps its sound private is only asked now and then.
       if ((seeking && !calm) || moving > 0.05 || (playing && silent < PATIENCE)) {

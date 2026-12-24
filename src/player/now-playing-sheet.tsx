@@ -16,6 +16,7 @@ import { Dial } from '@/dial/dial';
 import { enterRoom } from '@/focus/store';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
+import { feel } from '@/lib/haptics';
 import { SPRINGS } from '@/lib/motion';
 import { titleSize } from '@/lib/title-size';
 import { useBackToClose } from '@/lib/use-back-to-close';
@@ -49,6 +50,7 @@ export function NowPlayingSheet({ track }: { track: Track | null }) {
   const open = expanded && station !== null;
   useBackToClose(open, () => setExpanded(false));
   const sheet = useRef<HTMLDivElement>(null);
+  const past = useRef(false);
   const drag = useDragControls();
   const opener = useRef<HTMLElement | null>(null);
   // The artwork flies back to the dock on close, and that flight can end without telling the
@@ -102,6 +104,9 @@ export function NowPlayingSheet({ track }: { track: Track | null }) {
                 onDrag={(_, { offset }) => {
                   const pull = Math.min(1, Math.max(0, offset.y / PULL_PX));
                   sheet.current?.style.setProperty('--pull', pull.toFixed(2));
+                  // From here on, letting go closes it. Going back is felt too.
+                  if ((pull === 1) !== past.current) feel(past.current ? 'tick' : 'edge');
+                  past.current = pull === 1;
                 }}
                 dragListener={false}
                 dragControls={drag}
@@ -109,6 +114,7 @@ export function NowPlayingSheet({ track }: { track: Track | null }) {
                 dragElastic={{ top: 0, bottom: 0.9 }}
                 onDragEnd={(_, info) => {
                   sheet.current?.style.setProperty('--pull', '0');
+                  past.current = false;
                   if (info.offset.y > PULL_PX || info.velocity.y > 600) setExpanded(false);
                 }}
                 initial={{ y: '100%' }}

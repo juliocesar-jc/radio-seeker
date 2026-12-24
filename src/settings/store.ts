@@ -5,6 +5,8 @@ import { safeStorage } from '@/lib/storage';
 
 export type Theme = 'system' | 'light' | 'dark';
 export type StartPage = 'globe' | 'discover';
+/** When the phone vibrates. */
+export type Touch = 'off' | 'touch' | 'beat';
 
 interface Settings {
   theme: Theme;
@@ -12,6 +14,7 @@ interface Settings {
   start: StartPage;
   /** Radio static between stations when turning the dial. */
   tuningNoise: boolean;
+  touch: Touch;
   update: (patch: Partial<Omit<Settings, 'update'>>) => void;
 }
 
@@ -22,6 +25,7 @@ export const useSettings = create<Settings>()(
       locale: detectLocale(globalThis.navigator?.languages ?? []),
       start: 'globe',
       tuningNoise: true,
+      touch: 'touch',
       update: (patch) => set(patch),
     }),
     {
@@ -42,6 +46,7 @@ export const useSettings = create<Settings>()(
           ),
           start: oneOf(s.start, ['globe', 'discover'], initial.start),
           tuningNoise: oneOf(s.tuningNoise, [true, false], initial.tuningNoise),
+          touch: oneOf(s.touch, ['off', 'touch', 'beat'], initial.touch),
         };
       },
     },

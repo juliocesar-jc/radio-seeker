@@ -18,6 +18,7 @@ import {
 } from 'react';
 import type { Place } from '@/catalog/format';
 import { useI18n } from '@/i18n';
+import { feel, feelWhirl } from '@/lib/haptics';
 import { sunAltitude, sunPosition } from '@/lib/sun';
 import { useNow } from '@/lib/use-now';
 import { useTheme } from '@/settings/theme';
@@ -573,6 +574,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       // Once around, plus whatever is missing, always turning the same way.
       const turn = 360 + ((((lon - from.lng) % 360) + 360) % 360);
       const start = performance.now();
+      feelWhirl(turn, WHIRL_MS);
       const spin = (now: number) => {
         const t = Math.min(1, (now - start) / WHIRL_MS);
         const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
@@ -707,6 +709,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       if (!raised.current) {
         if (!inSight) return 0;
         raised.current = { index: playing.index, at: performance.now() };
+        feel('land');
       }
       return Math.min(1, (performance.now() - raised.current.at) / RAISE_MS);
     };
