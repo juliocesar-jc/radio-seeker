@@ -428,6 +428,7 @@ export const pt = {
   'car.leave': 'Sair do modo carro',
   'car.start': 'Toque para ligar',
   'tv.title': 'Modo TV',
+  'tv.leave': 'Sair do modo TV',
   'tv.pick': 'Escolha uma rádio',
   'tv.favorites': 'Suas favoritas',
   'install.do': 'Instalar o app',

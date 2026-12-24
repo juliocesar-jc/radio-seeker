@@ -433,6 +433,7 @@ export const de: Messages = {
   'car.leave': 'Automodus verlassen',
   'car.start': 'Zum Starten tippen',
   'tv.title': 'TV-Modus',
+  'tv.leave': 'TV-Modus verlassen',
   'tv.pick': 'Wähle einen Sender',
   'tv.favorites': 'Deine Favoriten',
   'install.do': 'App installieren',

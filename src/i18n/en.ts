@@ -427,6 +427,7 @@ export const en: Messages = {
   'car.leave': 'Leave car mode',
   'car.start': 'Tap to start',
   'tv.title': 'TV mode',
+  'tv.leave': 'Leave TV mode',
   'tv.pick': 'Pick a station',
   'tv.favorites': 'Your favorites',
   'install.do': 'Install the app',
