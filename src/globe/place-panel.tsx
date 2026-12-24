@@ -1,14 +1,14 @@
 import { X } from '@phosphor-icons/react';
 import clsx from 'clsx';
-import { motion, useDragControls } from 'motion/react';
-import { useRef } from 'react';
+import { animate, motion, useDragControls, useMotionValue, useTransform } from 'motion/react';
+import { useEffect, useRef } from 'react';
 import { catalog } from '@/catalog/client';
 import type { Filters } from '@/catalog/filters';
 import type { Place } from '@/catalog/format';
 import { useQuery } from '@/catalog/use-catalog';
 import { useI18n } from '@/i18n';
-import { SPRINGS } from '@/lib/motion';
-import { sunAltitude, sunPosition } from '@/lib/sun';
+import { EASE_OUT, isCalm, SPRINGS } from '@/lib/motion';
+import { hourAt, isDaylight, wrapHour } from '@/lib/sky';
 import { useIsDesktop, useIsFlat } from '@/lib/use-media';
 import { useNow } from '@/lib/use-now';
 import { playFromRows } from '@/station/play';
@@ -16,17 +16,9 @@ import { PlayGlyph } from '@/station/station-bits';
 import { PanelStationList } from '@/station/station-list';
 import { IconButton } from '@/ui/button';
 import { Flag } from '@/ui/flag';
+import { Sky } from '@/ui/sky';
 
 export const PANEL_WIDTH = 380;
-
-/** The sky above a place right now, from its real solar altitude. */
-function skyOf(place: Place, now: Date): string {
-  const altitude = sunAltitude(sunPosition(now), place.lat, place.lon);
-  if (altitude > 0.25) return 'linear-gradient(170deg, #2f86cf, #86c5ea)';
-  if (altitude > 0.02) return 'linear-gradient(170deg, #35669e, #e3a872)';
-  if (altitude > -0.2) return 'linear-gradient(170deg, #20264f, #c0573f)';
-  return 'linear-gradient(170deg, #0a1026, #26376b)';
-}
 
 export function PlacePanel({
   place,
@@ -88,24 +80,24 @@ export function PlacePanel({
     >
       <header
         onPointerDown={(event) => !isDesktop && drag.start(event)}
-        className="relative shrink-0 touch-none p-5 pb-4 text-white transition-[background] duration-700"
-        style={{ background: skyOf(place, now) }}
+        className="relative shrink-0 touch-none overflow-hidden p-5 pb-4 text-white"
       >
-        <div className="mx-auto -mt-2 mb-2 h-1 w-10 rounded-full bg-white/50 min-[860px]:hidden flat:hidden" />
+        <PanelSky place={place} now={now} />
+        <div className="relative mx-auto -mt-2 mb-2 h-1 w-10 rounded-full bg-white/50 min-[860px]:hidden flat:hidden" />
         <IconButton
           label={t('common.close')}
           size="sm"
           onClick={onClose}
           onPointerDown={(event) => event.stopPropagation()}
-          className="absolute top-3 right-3 bg-black/20 text-white hover:bg-black/35 hover:text-white"
+          className="absolute top-3 right-3 z-1 bg-black/20 text-white hover:bg-black/35 hover:text-white"
         >
           <X weight="bold" />
         </IconButton>
-        <p className="narrow text-[34px] leading-none">{i18n.time(now, place.tz)}</p>
-        <h2 className="wide mt-2 pr-8 text-2xl leading-tight text-balance [overflow-wrap:anywhere]">
+        <p className="narrow relative text-[44px] leading-[0.9]">{i18n.time(now, place.tz)}</p>
+        <h2 className="wide relative mt-2 pr-8 text-2xl leading-tight text-balance [overflow-wrap:anywhere]">
           {title}
         </h2>
-        <div className="mt-2 flex items-center gap-3">
+        <div className="relative mt-2 flex items-center gap-3">
           <div className="min-w-0 flex-1 text-sm">
             <p className="flex min-w-0 items-center gap-1.5">
               <Flag code={place.country} className="ring-white/40" />
@@ -126,7 +118,7 @@ export function PlacePanel({
             title={t(place.isCountryHub ? 'player.play' : 'globe.playCity')}
             onClick={() => void playFirst()}
             onPointerDown={(event) => event.stopPropagation()}
-            className="grid size-13 shrink-0 place-items-center rounded-full bg-text text-xl text-bg transition-transform hover:scale-105 active:scale-96"
+            className="grid size-13 shrink-0 place-items-center rounded-full bg-white text-xl text-[#0a1024] transition-transform hover:scale-105 active:scale-96"
           >
             <PlayGlyph playing={false} />
           </button>
@@ -139,5 +131,30 @@ export function PlacePanel({
         {data && <PanelStationList rows={data.rows} scroller={scroller} />}
       </div>
     </motion.aside>
+  );
+}
+
+/** The sky the city has right now. Going to another city turns the hours in between. */
+function PanelSky({ place, now }: { place: Place; now: Date }) {
+  const hour = hourAt(now, place.tz);
+  const position = useMotionValue(hour);
+  const sunX = useTransform(position, (at) => {
+    const h = wrapHour(at);
+    return 0.5 + (isDaylight(h) ? (h - 6) / 12 : wrapHour(h - 18) / 12) * 0.32;
+  });
+  useEffect(() => {
+    if (isCalm()) return position.set(hour);
+    const animation = animate(position, hour, { duration: 1.1, ease: EASE_OUT });
+    return () => animation.stop();
+  }, [hour, position]);
+  return (
+    <Sky
+      position={position}
+      sunX={sunX}
+      arc={[0.22, 0.6]}
+      stars={50}
+      discClassName="size-8"
+      className="absolute inset-0"
+    />
   );
 }

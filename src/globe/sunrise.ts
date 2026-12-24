@@ -1,8 +1,8 @@
 import type { Place } from '@/catalog/format';
 import { sunAltitude, sunPosition } from '@/lib/sun';
 
-/** From just before the sun shows to an hour or so later, as the sine of its altitude. */
-const DAWN = [-0.03, 0.16] as const;
+/** From just before the sun shows to half an hour or so later, as the sine of its altitude. */
+const DAWN = [-0.03, 0.12] as const;
 
 /** Places where the sun is coming up at this moment, the ones with most stations first. */
 export function sunrisePlaces(
