@@ -38,7 +38,7 @@ São cerca de 80 mil rádios de 235 países, reunidas de seis diretórios aberto
 - **Player:** a tela toma a cor da rádio, e o som desenha o horizonte. Mostra a música no ar quando a rádio informa, com links para procurá-la no Spotify e no YouTube Music.
 - **Som:** graves, médios e agudos em botões giratórios, volume igual em todas as rádios e gravação de trechos de até 30 segundos.
 - **Ouvir junto:** abra uma sala e mande o link. Todos ouvem a mesma rádio e reagem ao vivo. Os navegadores se conectam direto uns aos outros, com mensagens cifradas.
-- **Telas:** foco, com o céu real da cidade; carro, com poucos botões, todos enormes; e TV, que funciona só com as setas do controle.
+- **Telas:** foco, com o céu real da cidade; carro, com botões enormes e uma escala que troca de rádio com o dedo; e TV, que funciona só com as setas do controle.
 - **Despertador e timer:** o despertador repete nos dias que você escolher e aumenta o volume aos poucos.
 - **Outros aparelhos:** Chromecast e AirPlay, nos navegadores que oferecem.
 

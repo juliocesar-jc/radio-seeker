@@ -32,10 +32,11 @@ import { useTogether } from '@/together/store';
 import { showToast, Toaster } from '@/ui/toast';
 import { Tooltips } from '@/ui/tooltip';
 import { Logo } from './logo';
+import { startOver } from './update';
+import { UpdateCard } from './update-card';
 import { useBootOver } from './use-boot';
 import { useTabTitle } from './use-page';
 import { useShortcuts } from './use-shortcuts';
-import { useUpdateNote } from './use-update-note';
 
 /** Without a network, or after a new version went live, the piece may be gone. The radio plays on. */
 const missing = () => {
@@ -55,7 +56,7 @@ function Missing() {
   const { t } = useI18n();
   useEffect(() => {
     showToast(t('catalog.errorHint'), [
-      { label: t('app.restart'), onClick: () => location.reload() },
+      { label: t('app.restart'), onClick: () => void startOver() },
     ]);
   }, [t]);
   return null;
@@ -97,7 +98,6 @@ export function Shell() {
   useTouch();
   useKeptAlarm();
   usePrivacyNote();
-  useUpdateNote();
   useStamping();
   const { t } = useI18n();
   const { pathname } = useLocation();
@@ -170,6 +170,7 @@ export function Shell() {
         {inRoom && <Room track={track} />}
         {together && <TogetherPanel />}
       </Suspense>
+      {!bare && <UpdateCard />}
       <Toaster />
       <Tooltips />
     </MotionConfig>

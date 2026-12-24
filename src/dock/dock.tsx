@@ -21,6 +21,7 @@ import { EASE_OUT_CSS, isCalm, SPRINGS } from '@/lib/motion';
 import { useIsDesktop, useIsFlat } from '@/lib/use-media';
 import { Countdown } from '@/player/countdown';
 import type { Track } from '@/player/now-playing';
+import { edgeAt, opens, RISE_PX, riseTop, useRise } from '@/player/rise';
 import { usePlayer } from '@/player/store';
 import { PlayButton, Transport } from '@/player/transport';
 import { TuningText } from '@/player/tuning-text';
@@ -272,8 +273,16 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
   const skip = usePlayer((s) => s.skip);
   const single = usePlayer((s) => s.queue.length < 2);
   const swiped = useRef(false);
-  const from = useRef(0);
+  const from = useRef({ x: 0, y: 0 });
   const ready = useRef(false);
+  const rising = useRise((s) => s.rising);
+  /** Where a pull up began. It is one or the other: sideways changes the station. */
+  const lifted = useRef<number | null>(null);
+  const settle = () => {
+    lifted.current = null;
+    ready.current = false;
+    useRise.setState({ rising: false });
+  };
   return (
     <motion.button
       type="button"
@@ -282,13 +291,33 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.35}
       dragDirectionLock
-      onPointerDown={({ clientX }) => {
+      onPanStart={(_, { offset }) => {
+        if (offset.y >= 0 || Math.abs(offset.y) < Math.abs(offset.x)) return;
+        swiped.current = true;
+        lifted.current = from.current.y;
+        riseTop.jump(edgeAt(-offset.y, lifted.current, innerHeight));
+        useRise.setState({ rising: true });
+      }}
+      onPan={(_, { offset }) => {
+        if (lifted.current === null) return;
+        riseTop.set(edgeAt(-offset.y, lifted.current, innerHeight));
+        const past = -offset.y > RISE_PX;
+        if (past !== ready.current) feel(past ? 'edge' : 'tick');
+        ready.current = past;
+      }}
+      onPanEnd={(_, { offset, velocity }) => {
+        if (lifted.current === null) return;
+        if (opens(-offset.y, velocity.y)) setExpanded(true);
+        settle();
+      }}
+      onPointerCancel={() => lifted.current !== null && settle()}
+      onPointerDown={({ clientX, clientY }) => {
         swiped.current = false;
-        from.current = clientX;
+        from.current = { x: clientX, y: clientY };
       }}
       // On a slow phone a quick flick may be over before a single frame saw it as a drag.
       onPointerUp={({ clientX, pointerType }) => {
-        const moved = clientX - from.current;
+        const moved = clientX - from.current.x;
         if (swiped.current || single || Math.abs(moved) <= SWIPE_PX) return;
         if (pointerType === 'mouse' && !matchMedia('(pointer: coarse)').matches) return;
         swiped.current = true;
@@ -311,13 +340,14 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
       }}
       aria-label={`${t('player.expand')}: ${station.name}`}
       {...tip([station.name, text].filter(Boolean).join(' · '), { onlyIfCut: true })}
-      className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl px-1 text-left transition-colors hover:bg-line"
+      // Motion would leave the vertical moves to the browser, and they open the player.
+      className="flex h-14 min-w-0 flex-1 touch-none! items-center gap-3 rounded-2xl px-1 text-left transition-colors hover:bg-line"
     >
       <motion.span
         layoutId="now-art"
         // Only flies when the player opens or closes. Measured at any other time, it would leave the
         // open player and jump back to the dock.
-        layoutDependency={expanded}
+        layoutDependency={expanded || rising}
         data-now-art
         className="relative size-12 shrink-0 overflow-hidden"
         style={{ borderRadius: 12 }}

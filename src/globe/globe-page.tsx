@@ -36,6 +36,7 @@ import { usePosition } from '@/lib/use-position';
 import { audio, isActive, usePlayer } from '@/player/store';
 import { buttonStyles, Chip, IconButton } from '@/ui/button';
 import { CatalogError } from '@/ui/catalog-error';
+import { ChipRow } from '@/ui/chip-row';
 import { CountUp } from '@/ui/count-up';
 import { Empty } from '@/ui/empty';
 import { showToast } from '@/ui/toast';
@@ -290,7 +291,7 @@ export function GlobePage() {
         className="globe-tools fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-20 duration-500 ease-out-soft sm:top-18 flat:hidden"
         style={{ paddingLeft: covered }}
       >
-        <div className="no-scrollbar mx-auto max-w-3xl fade-x flex gap-2 overflow-x-auto px-6 py-1">
+        <ChipRow className="mx-auto max-w-3xl">
           {refined && (
             <Chip active onClick={() => setFilters({})}>
               {t('globe.filtered')} <X weight="bold" />
@@ -306,7 +307,7 @@ export function GlobePage() {
               {t(`genre.${id}`)}
             </Chip>
           ))}
-        </div>
+        </ChipRow>
       </div>
 
       {(isDesktop || !open) && (

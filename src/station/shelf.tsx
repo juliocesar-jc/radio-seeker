@@ -1,13 +1,14 @@
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
-import { type ReactNode, useDeferredValue, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useDeferredValue, useRef, useState } from 'react';
 import type { Filters } from '@/catalog/filters';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { useBroken, withoutBroken } from '@/library/broken';
 import { usePlayer } from '@/player/store';
 import { IconButton } from '@/ui/button';
+import { useSideScroll } from '@/ui/use-side-scroll';
 import { StationCard, StationCardSkeleton } from './station-card';
 
 /** Fills the widest screen. The rest of the row comes in right after, without holding the page. */
@@ -46,6 +47,23 @@ export function ShelfHeader({
   );
 }
 
+/** For who has no finger on the screen. They fade at the end of the row. */
+export function ShelfArrows({ row }: { row: RefObject<HTMLElement | null> }) {
+  const { t } = useI18n();
+  const { back, forward, move } = useSideScroll(row);
+  if (!back && !forward) return null;
+  return (
+    <div className="hidden gap-1 pointer-fine:flex">
+      <IconButton size="sm" label={t('shelf.previous')} disabled={!back} onClick={() => move(-1)}>
+        <ArrowLeft />
+      </IconButton>
+      <IconButton size="sm" label={t('shelf.next')} disabled={!forward} onClick={() => move(1)}>
+        <ArrowRight />
+      </IconButton>
+    </div>
+  );
+}
+
 export function Shelf({
   title,
   hint,
@@ -66,7 +84,6 @@ export function Shelf({
   /** Another list is on its way: these cards step back, but stay. */
   stale?: boolean;
 }) {
-  const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const toggle = usePlayer((s) => s.toggle);
   const broken = useBroken((s) => s.ids);
@@ -77,21 +94,10 @@ export function Shelf({
   const whole = useDeferredValue(true, false);
   if (stations?.length === 0) return null;
 
-  const scroll = (direction: 1 | -1) => {
-    const element = scroller.current;
-    element?.scrollBy({ left: direction * element.clientWidth * 0.8, behavior: 'smooth' });
-  };
   return (
     <section>
       <ShelfHeader title={title} hint={hint} seeAll={seeAll}>
-        <div className="hidden gap-1 pointer-fine:flex">
-          <IconButton size="sm" label={t('shelf.previous')} onClick={() => scroll(-1)}>
-            <ArrowLeft />
-          </IconButton>
-          <IconButton size="sm" label={t('shelf.next')} onClick={() => scroll(1)}>
-            <ArrowRight />
-          </IconButton>
-        </div>
+        <ShelfArrows row={scroller} />
       </ShelfHeader>
       <div
         ref={scroller}

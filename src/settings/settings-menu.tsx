@@ -15,6 +15,7 @@ import {
   Television,
 } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
+import clsx from 'clsx';
 import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { problemUrl } from '@/app/errors';
@@ -86,8 +87,12 @@ export default function SettingsMenu({
   return (
     <Popover.Root defaultOpen={opened}>
       <Popover.Trigger asChild>
-        <IconButton label={t('settings.title')} className={className}>
+        <IconButton
+          label={newer ? `${t('settings.title')}: ${t('update.ready')}` : t('settings.title')}
+          className={clsx('relative', className)}
+        >
           <GearSix />
+          {newer && <span className="update-dot" />}
         </IconButton>
       </Popover.Trigger>
       <Popover.Portal>

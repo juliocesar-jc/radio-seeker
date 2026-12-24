@@ -1,6 +1,5 @@
-import { useNavigate } from '@tanstack/react-router';
+import { SignOut } from '@phosphor-icons/react';
 import clsx from 'clsx';
-import { animate, useMotionValue, useTransform } from 'motion/react';
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -14,8 +13,7 @@ import type { Station } from '@/catalog/format';
 import { useHomeCountry } from '@/catalog/use-home';
 import { useMix } from '@/catalog/use-mix';
 import { useI18n } from '@/i18n';
-import { EASE_OUT, isCalm } from '@/lib/motion';
-import { hourAt, isDaylight, wrapHour } from '@/lib/sky';
+import { isCalm } from '@/lib/motion';
 import { useAwake } from '@/lib/use-awake';
 import { useNow } from '@/lib/use-now';
 import { useWakeLock } from '@/lib/use-wake-lock';
@@ -27,11 +25,13 @@ import { StationOrigin } from '@/station/station-bits';
 import { Equalizer } from '@/ui/equalizer';
 import { Sky } from '@/ui/sky';
 import { StationArt, stationHue } from '@/ui/station-art';
-import { leaveFull } from './screens';
+import { useLeave } from './use-leave';
+import { useLocalSky } from './use-local-sky';
 
 const HIDE_AFTER = 12_000;
 /** Nobody walks through more than this with a remote. */
 const LONG = 20;
+const EXIT_ROW = -1;
 
 const STEPS: Record<string, readonly [row: number, column: number]> = {
   ArrowUp: [-1, 0],
@@ -55,7 +55,7 @@ export function TvPage() {
   useWakeLock();
   const awake = useAwake(HIDE_AFTER);
   const now = useNow();
-  const navigate = useNavigate();
+  const leave = useLeave();
   const station = usePlayer((s) => s.station);
   const status = usePlayer((s) => s.status);
   const active = isActive(status);
@@ -82,10 +82,10 @@ export function TvPage() {
 
   const [row, setRow] = useState(0);
   const columns = useRef<number[]>([]);
-  const rails = useRef<HTMLDivElement>(null);
+  const screen = useRef<HTMLDivElement>(null);
   const tile = useCallback(
     (r: number, c: number) =>
-      rails.current?.querySelector<HTMLElement>(`[data-at="${r}:${c}"]`) ?? null,
+      screen.current?.querySelector<HTMLElement>(`[data-at="${r}:${c}"]`) ?? null,
     [],
   );
   // Lists arrive one by one, and one may land above the one in focus.
@@ -93,44 +93,31 @@ export function TvPage() {
   const known = rows.map(({ name }) => name).join();
   useEffect(() => {
     if (known && !moved.current) tile(0, 0)?.focus({ preventScroll: true });
-    setRow(focused()[0]);
+    setRow(Math.max(0, focused()[0]));
   }, [known, tile]);
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' || event.key === 'Backspace') {
-      event.preventDefault();
-      leaveFull();
-      void navigate({ to: '/' });
-      return;
-    }
     const step = STEPS[event.key];
     if (!step) return;
     event.preventDefault();
     moved.current = true;
     const [r, c] = focused();
-    columns.current[r] = c;
-    const next = Math.min(rows.length - 1, Math.max(0, r + step[0]));
+    if (r >= 0) columns.current[r] = c;
+    // The way out is the row above the first.
+    const next = Math.min(rows.length - 1, Math.max(EXIT_ROW, r + step[0]));
+    if (next === EXIT_ROW) return tile(EXIT_ROW, 0)?.focus({ preventScroll: true });
     const last = (rows[next]?.stations.length ?? 1) - 1;
     const column = Math.min(last, Math.max(0, (columns.current[next] ?? 0) + step[1]));
     tile(next, column)?.focus({ preventScroll: true });
   };
 
   const place = station?.place;
-  const hour = place ? hourAt(now, place.tz) : now.getHours() + now.getMinutes() / 60;
-  const position = useMotionValue(hour);
-  const sunX = useTransform(position, (at) => {
-    const h = wrapHour(at);
-    return 0.1 + (isDaylight(h) ? (h - 6) / 12 : wrapHour(h - 18) / 12) * 0.8;
-  });
-  useEffect(() => {
-    if (isCalm()) return position.set(hour);
-    const animation = animate(position, hour, { duration: 1.8, ease: EASE_OUT });
-    return () => animation.stop();
-  }, [hour, position]);
+  const { position, sunX } = useLocalSky(station, now);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the arrows move the focus between buttons.
     <div
+      ref={screen}
       data-theme="dark"
       className={clsx('tv', !awake && active && 'is-away cursor-none')}
       style={{ '--hue': station ? stationHue(station) : 260 } as CSSProperties}
@@ -141,7 +128,7 @@ export function TvPage() {
         sunX={sunX}
         arc={[0.12, 0.6]}
         stars={260}
-        discClassName="size-[9vh]"
+        discClassName="tv-sun size-[9vh]"
         quiet={[0, 0, 60, 52]}
         className="absolute inset-0"
       />
@@ -166,7 +153,12 @@ export function TvPage() {
           <h1 className="wide tv-name">{t('tv.pick')}</h1>
         )}
       </header>
-      <div ref={rails} className="tv-rails">
+      <button type="button" data-at={`${EXIT_ROW}:0`} className="tv-leave" onClick={leave}>
+        <SignOut weight="bold" />
+        {t('tv.leave')}
+        <kbd>Esc</kbd>
+      </button>
+      <div className="tv-rails">
         <div
           className="tv-column"
           style={{ transform: `translateY(calc(${-row} * var(--tv-row)))` }}

@@ -5,8 +5,10 @@ import { usePage } from '@/app/use-page';
 import { useI18n } from '@/i18n';
 import { buttonStyles } from '@/ui/button';
 import { Segmented } from '@/ui/segmented';
+import { Grown } from './grown';
 import { COPY, type Copy, fill } from './messages';
 import { NeedleCompare } from './needle-compare';
+import { Newcomers } from './newcomers';
 import { SearchDuel } from './search-duel';
 
 type Screen = 'home' | 'search' | 'mobile';
@@ -23,6 +25,9 @@ const CHANGES: [label: keyof Copy, before: Cell, after: Cell][] = [
   ['track', false, 'trackNew'],
   ['sleep', false, true],
   ['install', false, true],
+  ['checked', 'checkedOld', 'checkedNew'],
+  ['stops', 'stopsOld', 'stopsNew'],
+  ['controls', 'controlsOld', 'controlsNew'],
   ['edit', true, false],
   ['weight', 'weightOld', 'weightNew'],
 ];
@@ -90,6 +95,8 @@ export function EvolutionPage() {
         </div>
       </section>
 
+      <Grown copy={copy} />
+      <Newcomers copy={copy} />
       <SearchDuel copy={copy} />
 
       <section>
