@@ -2,12 +2,9 @@ import type { MultiPolygon } from 'geojson';
 import { addProtocol } from 'maplibre-gl';
 import { sunAltitude, sunPosition } from '@/lib/sun';
 
-const SIZE = 256;
-/**
- * The whole planet in one picture: twilight is smooth enough to stretch, and a globe spun fast
- * never shows a square where the night has not arrived yet.
- */
-export const NIGHT_MAX_ZOOM = 0;
+const SIZE = 64;
+/** Beyond this zoom the twilight gradient is smooth enough to stretch. */
+export const NIGHT_MAX_ZOOM = 3;
 
 /** 0 in daylight, 1 once astronomical twilight ends, easing through dusk. */
 export function darkness(altitude: number): number {
