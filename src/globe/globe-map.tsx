@@ -82,22 +82,26 @@ function toFeatures(
   const sun = sunPosition(new Date());
   return {
     type: 'FeatureCollection',
-    features: places.flatMap((place) => {
-      const n = counts[place.index] ?? 0;
-      if (!n) return [];
-      return {
-        type: 'Feature' as const,
-        geometry: { type: 'Point' as const, coordinates: [place.lon, place.lat] },
-        properties: {
-          i: place.index,
-          n,
-          hub: place.isCountryHub ? 1 : 0,
-          // Share of the way to the other side of the planet: when the first light gets there.
-          night: darkness(sunAltitude(sun, place.lat, place.lon)),
-          d: Math.acos(Math.min(1, cosAngle(origin, place))) / Math.PI,
-        },
-      };
-    }),
+    // Big cities are drawn last, on top. Sorting here once is much cheaper than `circle-sort-key`,
+    // which costs a draw call per group of dots on every frame.
+    features: [...places]
+      .sort((a, b) => (counts[a.index] ?? 0) - (counts[b.index] ?? 0))
+      .flatMap((place) => {
+        const n = counts[place.index] ?? 0;
+        if (!n) return [];
+        return {
+          type: 'Feature' as const,
+          geometry: { type: 'Point' as const, coordinates: [place.lon, place.lat] },
+          properties: {
+            i: place.index,
+            n,
+            hub: place.isCountryHub ? 1 : 0,
+            // Share of the way to the other side of the planet: when the first light gets there.
+            night: darkness(sunAltitude(sun, place.lat, place.lon)),
+            d: Math.acos(Math.min(1, cosAngle(origin, place))) / Math.PI,
+          },
+        };
+      }),
   };
 }
 

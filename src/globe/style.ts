@@ -230,7 +230,6 @@ export function buildStyle(
         type: 'circle',
         source: STATIONS,
         filter: isPlace,
-        layout: { 'circle-sort-key': ['get', 'n'] },
         paint: {
           'circle-radius': radius(1),
           'circle-color': byNight(palette.dayStationCore, palette.stationCore),
