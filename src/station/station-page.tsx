@@ -18,8 +18,8 @@ import { titleSize } from '@/lib/title-size';
 import { useIsDesktop } from '@/lib/use-media';
 import { useLibrary } from '@/library/store';
 import { usePlayer } from '@/player/store';
-import { useShare } from '@/player/use-share';
 import { SOURCE_NAMES } from '@/search/filter-panel';
+import { openShare } from '@/share/store';
 import { Button, buttonStyles, IconButton } from '@/ui/button';
 import { Empty } from '@/ui/empty';
 import { StationArt, stationHue } from '@/ui/station-art';
@@ -70,7 +70,6 @@ function Details({ station }: { station: Station }) {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const navigate = useNavigate();
-  const share = useShare();
   const toggle = usePlayer((s) => s.toggle);
   const { active, label } = usePlayLabel(station);
   const similar = useQuery(station.id, () => catalog.similar(station)).data;
@@ -127,7 +126,7 @@ function Details({ station }: { station: Station }) {
                 <Button
                   className="h-13 max-sm:w-13 max-sm:px-0"
                   aria-label={t('player.share')}
-                  onClick={() => void share(station)}
+                  onClick={() => openShare(station)}
                 >
                   <ShareNetwork className="text-xl" />
                   <span className="max-sm:hidden">{t('player.share')}</span>

@@ -1,6 +1,7 @@
 import {
   ArrowSquareOut,
   CaretDown,
+  CornersOut,
   GlobeHemisphereWest,
   Info,
   ShareNetwork,
@@ -12,13 +13,14 @@ import { Dialog } from 'radix-ui';
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
 import type { Station } from '@/catalog/format';
 import { Dial } from '@/dial/dial';
-import { Transport, Volume } from '@/dock/dock';
+import { enterRoom } from '@/focus/store';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
 import { SPRINGS } from '@/lib/motion';
 import { titleSize } from '@/lib/title-size';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop } from '@/lib/use-media';
+import { openShare } from '@/share/store';
 import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
 import { IconButton } from '@/ui/button';
@@ -27,8 +29,8 @@ import { Horizon } from './horizon';
 import type { Track } from './now-playing';
 import { SleepButton } from './sleep-button';
 import { usePlayer } from './store';
+import { Transport, Volume } from './transport';
 import { TuningText } from './tuning-text';
-import { useShare } from './use-share';
 
 const EXIT_MS = 750;
 
@@ -110,7 +112,6 @@ function Screen({
   const { t } = useI18n();
   const { status, queue, play, setExpanded } = usePlayer();
   const navigate = useNavigate();
-  const share = useShare();
   const hue = stationHue(station);
   const pulse = useRef<HTMLDivElement>(null);
   const index = Math.max(
@@ -143,6 +144,8 @@ function Screen({
         <IconButton label={t('player.collapse')} onClick={() => setExpanded(false)}>
           <CaretDown weight="bold" />
         </IconButton>
+        {/* As wide as the two on the other side, so the status stays in the middle. */}
+        <span className="size-11" />
         <p className="flex flex-1 items-center justify-center gap-2 text-sm font-semibold">
           <span
             className={
@@ -151,6 +154,9 @@ function Screen({
           />
           {statusText}
         </p>
+        <IconButton label={t('room.enter')} onClick={enterRoom}>
+          <CornersOut />
+        </IconButton>
         <SleepButton />
       </header>
 
@@ -208,7 +214,7 @@ function Screen({
             <Transport large />
             <div className="flex items-center gap-1 max-lg:w-full max-lg:justify-center flat:w-auto!">
               <FavoriteButton station={station} />
-              <IconButton label={t('player.share')} onClick={() => void share(station)}>
+              <IconButton label={t('player.share')} onClick={() => openShare(station)}>
                 <ShareNetwork />
               </IconButton>
               {place && (

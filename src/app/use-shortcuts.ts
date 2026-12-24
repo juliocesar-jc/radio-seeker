@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
+import { enterRoom, leaveRoom, useRoom } from '@/focus/store';
 import { presetStations } from '@/library/presets';
 import { useLibrary } from '@/library/store';
 import { usePlayer } from '@/player/store';
@@ -45,6 +46,10 @@ export function useShortcuts() {
         case '/':
           void navigate({ to: '/search' });
           focusSearch();
+          break;
+        case 'z':
+          if (useRoom.getState().open) leaveRoom();
+          else enterRoom();
           break;
         case 'm':
           player.toggleMute();

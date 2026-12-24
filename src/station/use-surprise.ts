@@ -18,8 +18,8 @@ export function useSurprise() {
     usePlayer.getState().play(station, stations);
     // Nobody chose this station: if it is silent, the next one will do.
     usePlayer.setState({ detours: DETOURS });
-    if (pathname === '/') flyTo(station, true);
+    if (pathname === '/') flyTo(station, { whirl: true });
     else if (!usePlayer.getState().expanded)
-      void navigate({ to: '/', search: {} }).then(() => flyTo(station, true));
+      void navigate({ to: '/', search: {} }).then(() => flyTo(station, { whirl: true }));
   }, [navigate, pathname]);
 }

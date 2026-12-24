@@ -1,10 +1,13 @@
 import { Link, Outlet, useLocation, useRouterState } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { MotionConfig } from 'motion/react';
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { lazy, type RefObject, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { Dock } from '@/dock/dock';
+import { useRoom } from '@/focus/store';
 import { useI18n } from '@/i18n';
 import { EASE_OUT_CSS, isCalm } from '@/lib/motion';
+import { useDiary } from '@/library/diary';
+import { MiniWindow } from '@/player/mini-window';
 import { useNowPlaying } from '@/player/now-playing';
 import { NowPlayingSheet } from '@/player/now-playing-sheet';
 import { isActive, usePlayer } from '@/player/store';
@@ -12,9 +15,20 @@ import { useFailureToast } from '@/player/use-failure-toast';
 import { useMediaSession } from '@/player/use-media-session';
 import { SettingsMenu } from '@/settings/settings-menu';
 import { useDocumentPreferences } from '@/settings/theme';
+import { useSharing } from '@/share/store';
 import { Toaster } from '@/ui/toast';
 import { Logo } from './logo';
 import { useShortcuts } from './use-shortcuts';
+
+const ShareSheet = lazy(() => import('@/share/share-sheet'));
+const Room = lazy(() => import('@/focus/room'));
+
+/** Loaded the first time it is needed, and then kept so it can also leave gracefully. */
+function useOnce(needed: boolean) {
+  const was = useRef(needed);
+  was.current ||= needed;
+  return was.current;
+}
 
 /** In the order they stand in the dock. */
 const PAGES = ['/', '/discover', '/search', '/library'];
@@ -48,6 +62,11 @@ export function Shell() {
   const active = usePlayer((s) => isActive(s.status));
   const track = useNowPlaying(station, active);
   useMediaSession(track);
+  useEffect(() => {
+    if (station && track) useDiary.getState().hear(track, station);
+  }, [station, track]);
+  const sharing = useOnce(useSharing((s) => s.station !== null));
+  const inRoom = useOnce(useRoom((s) => s.open));
   const onGlobe = pathname === '/';
   const main = useRef<HTMLElement>(null);
   usePageArrival(main);
@@ -92,6 +111,11 @@ export function Shell() {
       {!onGlobe && <div aria-hidden="true" className="dock-fade" />}
       <Dock track={track} />
       <NowPlayingSheet track={track} />
+      <MiniWindow track={track} />
+      <Suspense>
+        {sharing && <ShareSheet />}
+        {inRoom && <Room track={track} />}
+      </Suspense>
       <Toaster />
     </MotionConfig>
   );

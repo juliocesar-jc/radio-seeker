@@ -25,6 +25,7 @@ const SHORTCUTS = [
   ['favorite', ['F']],
   ['preset', ['1–9']],
   ['mute', ['M']],
+  ['room', ['Z']],
   ['surprise', ['S']],
 ] as const;
 

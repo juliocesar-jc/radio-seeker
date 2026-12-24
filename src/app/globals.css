@@ -599,6 +599,19 @@ html:active-view-transition-type(station, station-back) {
   }
 }
 
+/* What a dialog leaves behind it. */
+.veil {
+  background: rgb(0 0 0 / 0.62);
+  animation: appear 0.25s;
+}
+
+/* Always night indoors, whatever the theme outside. */
+.room.room.room {
+  --land: oklch(0.22 0.06 var(--hue));
+  --ridge: oklch(0.74 0.13 var(--hue));
+  background: #050818;
+}
+
 /* Push-buttons of a car stereo. */
 .preset {
   transition:
