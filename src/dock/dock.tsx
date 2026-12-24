@@ -252,11 +252,11 @@ function useStatusText(track: Track | null): string | null {
 function NowBar({ station, track }: { station: Station; track: Track | null }) {
   const { t } = useI18n();
   const setExpanded = usePlayer((s) => s.setExpanded);
+  const expanded = usePlayer((s) => s.expanded);
   const status = usePlayer((s) => s.status);
-  const text = useStatusText(track);
   const sleepAt = usePlayer((s) => s.sleepAt);
   const isDesktop = useIsDesktop();
-  const expanded = usePlayer((s) => s.expanded);
+  const text = useStatusText(track);
   const skip = usePlayer((s) => s.skip);
   const single = usePlayer((s) => s.queue.length < 2);
   const swiped = useRef(false);
@@ -282,18 +282,19 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
         if (!swiped.current) setExpanded(true);
       }}
       aria-label={`${t('player.expand')}: ${station.name}`}
+      {...tip([station.name, text].filter(Boolean).join(' · '), { onlyIfCut: true })}
       className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl px-1 text-left transition-colors hover:bg-line"
     >
       <motion.span
         layoutId="now-art"
+        // Only flies when the player opens or closes. Measured at any other time, it would leave the
+        // open player and jump back to the dock.
+        layoutDependency={expanded}
         data-now-art
         className="relative size-12 shrink-0 overflow-hidden"
         style={{ borderRadius: 12 }}
       >
         <ArtSwitch station={station} className="size-full" />
-        // Only flies when the player opens or closes. Measured at any other time, it would leave the
-        // open player and jump back to the dock.
-        layoutDependency={expanded}
         {(status === 'connecting' || status === 'reconnecting') && (
           <span className="absolute inset-0 overflow-hidden bg-black/30">
             <span className="absolute inset-0 animate-[sweep_1.1s_infinite] bg-linear-to-r from-transparent via-white/60 to-transparent" />

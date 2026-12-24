@@ -151,6 +151,7 @@ export const pt = {
   'player.unmute': 'Ativar som',
   'key.space': 'Espaço',
   'player.expand': 'Abrir tela de reprodução',
+  'player.pull': 'Puxe para baixo para minimizar',
   'player.collapse': 'Fechar tela de reprodução',
   'player.favorite': 'Adicionar às favoritas',
   'player.unfavorite': 'Remover das favoritas',

@@ -153,6 +153,7 @@ export const es: Messages = {
   'player.unmute': 'Activar sonido',
   'key.space': 'Espacio',
   'player.expand': 'Abrir pantalla de reproducción',
+  'player.pull': 'Desliza hacia abajo para minimizar',
   'player.collapse': 'Cerrar pantalla de reproducción',
   'player.favorite': 'Agregar a favoritas',
   'player.unfavorite': 'Quitar de favoritas',

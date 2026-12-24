@@ -152,6 +152,7 @@ export const en: Messages = {
   'player.unmute': 'Unmute',
   'key.space': 'Space',
   'player.expand': 'Open now playing',
+  'player.pull': 'Pull down to minimize',
   'player.collapse': 'Close now playing',
   'player.favorite': 'Add to favorites',
   'player.unfavorite': 'Remove from favorites',
