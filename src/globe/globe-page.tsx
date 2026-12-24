@@ -10,6 +10,7 @@ import {
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { AnimatePresence } from 'motion/react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { usePage } from '@/app/use-page';
 import { catalog } from '@/catalog/client';
 import { countFilters, type Filters } from '@/catalog/filters';
 import type { Place, Station } from '@/catalog/format';
@@ -72,6 +73,7 @@ const RAIL_WIDTH = 76;
 export function GlobePage() {
   const i18n = useI18n();
   const { t } = i18n;
+  usePage({ title: t('app.tagline'), path: '/' });
   const now = useNow();
   const filters = useSearch({ from: '/' });
   const navigate = useNavigate();
@@ -125,9 +127,9 @@ export function GlobePage() {
   // Arriving from another page, nobody would see a trip that started before the planet was drawn.
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!target?.station.place || !ready) return;
+    if (!target || !ready) return;
     setOpen(null);
-    globe.current?.flyTo(target.station.place, target.zoom, target.whirl);
+    globe.current?.flyTo(target.place, target.zoom, target.whirl);
     useFocus.setState({ target: null });
   }, [target, ready]);
   useEffect(() => {

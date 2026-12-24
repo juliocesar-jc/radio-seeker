@@ -60,6 +60,24 @@ const station = createRoute({
   component: lazyRouteComponent(() => import('@/station/station-page'), 'StationPage'),
 });
 
+const city = createRoute({
+  getParentRoute: () => root,
+  path: '/city/$slug',
+  component: lazyRouteComponent(() => import('@/places/city-page'), 'CityPage'),
+});
+
+const country = createRoute({
+  getParentRoute: () => root,
+  path: '/country/$code',
+  component: lazyRouteComponent(() => import('@/places/country-page'), 'CountryPage'),
+});
+
+const genre = createRoute({
+  getParentRoute: () => root,
+  path: '/genre/$id',
+  component: lazyRouteComponent(() => import('@/places/genre-page'), 'GenrePage'),
+});
+
 const evolution = createRoute({
   getParentRoute: () => root,
   path: '/evolution',
@@ -73,7 +91,18 @@ const privacy = createRoute({
 });
 
 export const router = createRouter({
-  routeTree: root.addChildren([globe, discover, search, library, station, evolution, privacy]),
+  routeTree: root.addChildren([
+    globe,
+    discover,
+    search,
+    library,
+    station,
+    city,
+    country,
+    genre,
+    evolution,
+    privacy,
+  ]),
   defaultPreload: 'intent',
   defaultErrorComponent: Failure,
   scrollRestoration: true,

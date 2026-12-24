@@ -9,6 +9,9 @@ import { hourAt, isDaylight, wrapHour } from '@/lib/sky';
 import { useNow } from '@/lib/use-now';
 import { Clock } from '@/ui/clock';
 import { Sky } from '@/ui/sky';
+import { seasonOf, useWeather } from '@/weather/weather';
+import { WeatherLayer } from '@/weather/weather-layer';
+import { WeatherText } from '@/weather/weather-text';
 
 /** A window over the city of the station: its clock, and its sky at this very minute. */
 export function CityWindow({ place, className }: { place: Place; className?: string }) {
@@ -38,6 +41,7 @@ export function CityWindow({ place, className }: { place: Place; className?: str
     }));
   }, [place.name, place.country]);
   const dark = hour < 6.5 || hour > 17.5;
+  const weather = useWeather(place);
 
   return (
     <figure
@@ -52,6 +56,15 @@ export function CityWindow({ place, className }: { place: Place; className?: str
         discClassName="size-9"
         className="absolute inset-0"
       />
+      {weather && (
+        <WeatherLayer
+          sort={weather.sort}
+          wind={weather.wind}
+          season={seasonOf(place.lat, now.getMonth())}
+          dark={dark}
+          className="quiet-side absolute inset-0"
+        />
+      )}
       <svg
         viewBox="0 0 300 60"
         preserveAspectRatio="none"
@@ -78,6 +91,7 @@ export function CityWindow({ place, className }: { place: Place; className?: str
           <Clock>{i18n.time(now, place.tz)}</Clock>
         </span>
         <span className="mt-2 block text-[15px] font-semibold">{i18n.place(place)}</span>
+        {weather && <WeatherText weather={weather} night={dark} className="mt-0.5 text-sm" />}
       </figcaption>
     </figure>
   );

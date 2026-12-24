@@ -32,6 +32,7 @@
   --live: #58d6a4;
   --veil: #0d141f;
   --globe-ping: #ffd9a0;
+  --air: rgb(122 176 255 / 0.5);
 }
 
 [data-theme="light"] {
@@ -51,6 +52,7 @@
   --live: #0a7a4f;
   --veil: #ffffff;
   --globe-ping: #ffffff;
+  --air: rgb(66 128 255 / 0.62);
 }
 
 /* By day the dock is the black unit on the white table. */
@@ -357,6 +359,20 @@
 
 .globe-limb {
   animation: appear 1.2s 0.5s backwards;
+}
+
+/* The air around the planet: thick where the sun is, thin on the side where it is night. */
+.globe-air {
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    transparent 84%,
+    var(--air) 86.4%,
+    color-mix(in srgb, var(--air) 34%, transparent) 90%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to bottom, #000 12%, rgb(0 0 0 / 0.16) 78%);
+  animation: appear 1.4s 0.5s backwards;
 }
 
 .globe-target i:first-child {
@@ -760,15 +776,66 @@ html:active-view-transition-type(station, station-back) {
 }
 
 /* Push-buttons of a car stereo. */
+/*
+ * The keys of a car radio: a solid front edge gives them height, and the one that plays stays down.
+ * Nothing here is a shadow.
+ */
 .preset {
+  --key: 5.25rem;
+  --front: 5px;
+  height: var(--key);
+  background: color-mix(in oklab, var(--raised), var(--text) 5%);
+  border-bottom: var(--front) solid color-mix(in oklab, var(--raised), black 45%);
   transition:
-    transform 0.08s,
     background-color 0.2s,
     color 0.2s;
 }
 
-.preset:active {
-  transform: translateY(3px);
+.preset:hover {
+  background: color-mix(in oklab, var(--raised), var(--text) 11%);
+}
+
+.preset-free {
+  background: transparent;
+  border-color: color-mix(in oklab, var(--raised), transparent 35%);
+}
+
+.preset:active,
+.preset-in {
+  height: calc(var(--key) - 4px);
+  margin-top: 4px;
+  border-bottom-width: 1px;
+}
+
+.preset-in,
+.preset-in:hover {
+  color: var(--on-glow);
+  background: var(--glow);
+  border-color: var(--glow);
+}
+
+.preset-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.preset-led[data-on] {
+  background: var(--on-glow);
+  animation: led 1.6s ease-in-out infinite;
+}
+
+@keyframes led {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (min-width: 640px) {
+  .preset {
+    --key: 6.25rem;
+  }
 }
 
 /* Takes over from a card already dimmed, so the shelf is never empty. */
@@ -1033,4 +1100,25 @@ body:has([role="dialog"]) .toaster {
   background-position:
     0 0,
     60% 0;
+}
+
+.appear {
+  animation: appear 0.6s backwards;
+}
+
+.city-window {
+  animation: window-on 0.4s backwards;
+}
+
+.genre-wave path {
+  stroke-width: 5px;
+}
+
+/* The weather makes room for the words over it. */
+.quiet-side {
+  mask-image: linear-gradient(100deg, rgb(0 0 0 / 0.22) 35%, #000 72%);
+}
+
+.quiet-title {
+  mask-image: radial-gradient(ellipse 48% 42% at 50% 24%, rgb(0 0 0 / 0.2) 62%, #000);
 }

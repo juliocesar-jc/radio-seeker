@@ -1,6 +1,7 @@
 import { ArrowSquareOut, Check, GlobeHemisphereWest, Minus } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { usePage } from '@/app/use-page';
 import { useI18n } from '@/i18n';
 import { buttonStyles } from '@/ui/button';
 import { Segmented } from '@/ui/segmented';
@@ -40,6 +41,7 @@ function CellValue({ value, copy }: { value: Cell; copy: Copy }) {
 export function EvolutionPage() {
   const { locale } = useI18n();
   const copy = COPY[locale];
+  usePage({ title: COPY[locale].title, description: COPY[locale].intro, path: '/evolution' });
   const [screen, setScreen] = useState<Screen>(() =>
     matchMedia('(max-width: 639px)').matches ? 'mobile' : 'home',
   );

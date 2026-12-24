@@ -30,6 +30,7 @@ import { closeShare, useSharing } from '@/share/store';
 import { showToast, Toaster } from '@/ui/toast';
 import { Tooltips } from '@/ui/tooltip';
 import { Logo } from './logo';
+import { useTabTitle } from './use-page';
 import { useShortcuts } from './use-shortcuts';
 
 /** Without a network, or after a new version went live, the piece may be gone. The radio plays on. */
@@ -95,12 +96,15 @@ export function Shell() {
   const active = usePlayer((s) => isActive(s.status));
   const track = useNowPlaying(station, active);
   useMediaSession(track);
+  useTabTitle(track);
   useEffect(() => {
     if (station && track) useDiary.getState().hear(track, station);
   }, [station, track]);
   const sharing = useOnce(useSharing((s) => s.station !== null));
   const inRoom = useOnce(useRoom((s) => s.open));
   const onGlobe = pathname === '/';
+  // These pages open with a picture that goes up behind the header.
+  const overPicture = /^\/(city|country|genre)\//.test(pathname);
   const main = useRef<HTMLElement>(null);
   usePageArrival(main);
 
@@ -113,7 +117,9 @@ export function Shell() {
         {t('nav.skip')}
       </a>
       <header
+        data-theme={overPicture ? 'dark' : undefined}
         className={clsx(
+          'text-text',
           // Lined up with the content, past the dock when it stands on the left.
           'flat:pl-[calc(env(safe-area-inset-left)+6.75rem)]!',
           onGlobe

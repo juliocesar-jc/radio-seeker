@@ -54,35 +54,42 @@ export function UnstyledTile({ count }: { count: number }) {
   );
 }
 
-export function GenreTile({ id, count }: { id: GenreId; count: number }) {
-  const i18n = useI18n();
+export const genreColor = (id: GenreId) =>
+  `oklch(0.47 0.13 ${perceptualHue(GENRES.find((g) => g.id === id)?.hue ?? 0)})`;
+
+export function Waveforms({ id, className }: { id: GenreId; className: string }) {
   const hue = perceptualHue(GENRES.find((g) => g.id === id)?.hue ?? 0);
   return (
+    <svg viewBox="0 0 200 110" preserveAspectRatio="none" className={className} aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <path
+          key={i}
+          d={waveform(id, i)}
+          fill="none"
+          stroke={`oklch(0.86 0.11 ${hue})`}
+          strokeWidth={2.6 - i * 0.7}
+          strokeLinejoin="round"
+          opacity={0.55 - i * 0.16}
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
+    </svg>
+  );
+}
+
+export function GenreTile({ id, count }: { id: GenreId; count: number }) {
+  const i18n = useI18n();
+  return (
     <Link
-      to="/search"
-      search={{ genre: [id] }}
+      to="/genre/$id"
+      params={{ id }}
       className="group relative flex h-28 flex-col justify-between overflow-hidden rounded-2xl p-4 text-white transition-transform duration-300 ease-out-soft active:scale-[0.98] sm:h-32"
-      style={{ background: `oklch(0.47 0.13 ${hue})` }}
+      style={{ background: genreColor(id) }}
     >
-      <svg
-        viewBox="0 0 200 110"
-        preserveAspectRatio="none"
+      <Waveforms
+        id={id}
         className="absolute inset-0 size-full mask-l-from-30% mask-l-to-95% transition-transform duration-700 ease-out-soft group-hover:-translate-x-2 group-hover:scale-105"
-        aria-hidden="true"
-      >
-        {[0, 1, 2].map((i) => (
-          <path
-            key={i}
-            d={waveform(id, i)}
-            fill="none"
-            stroke={`oklch(0.86 0.11 ${hue})`}
-            strokeWidth={2.6 - i * 0.7}
-            strokeLinejoin="round"
-            opacity={0.55 - i * 0.16}
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-      </svg>
+      />
       <span className="wide relative text-lg leading-tight text-balance">
         {i18n.t(`genre.${id}`)}
       </span>

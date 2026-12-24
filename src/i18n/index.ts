@@ -60,6 +60,14 @@ function create(locale: Locale, messages: Messages) {
     return created;
   };
 
+  // Only one country with this many radios thinks in Fahrenheit.
+  const fahrenheit = /-US$/i.test(globalThis.navigator?.language ?? '');
+  const temperature = new Intl.NumberFormat(format, {
+    style: 'unit',
+    unit: fahrenheit ? 'fahrenheit' : 'celsius',
+    unitDisplay: 'narrow',
+    maximumFractionDigits: 0,
+  });
   const hourOnly = new Intl.DateTimeFormat(format, { hour: 'numeric', timeZone: 'UTC' });
 
   const named = (names: Intl.DisplayNames, code: string) => {
@@ -80,6 +88,8 @@ function create(locale: Locale, messages: Messages) {
       return fill(messages[`${base}_${form}`], { n: number.format(n) });
     },
     number: (n: number) => number.format(n),
+    /** From degrees Celsius. */
+    degrees: (c: number) => temperature.format(fahrenheit ? c * 1.8 + 32 : c),
     compact: (n: number) => compact.format(n),
     country: (code: string) => (code ? named(regions, code) : ''),
     /** City, or the country for stations that share no more than that. */

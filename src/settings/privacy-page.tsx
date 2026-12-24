@@ -1,5 +1,6 @@
 import { ShieldCheck, Trash } from '@phosphor-icons/react';
 import { useState } from 'react';
+import { usePage } from '@/app/use-page';
 import { useI18n } from '@/i18n';
 import { Button } from '@/ui/button';
 import { PRIVACY } from './privacy-messages';
@@ -21,6 +22,7 @@ function eraseAll() {
 export function PrivacyPage() {
   const { locale } = useI18n();
   const text = PRIVACY[locale];
+  usePage({ title: text.title, description: text.intro, path: '/privacy' });
   const { reports, update } = useSettings();
   const [asking, setAsking] = useState(false);
 

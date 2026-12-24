@@ -4,7 +4,7 @@ import type { Place, Station } from '@/catalog/format';
 const place = (index: number, country: string, lat: number, lon: number) =>
   ({ index, name: country, country, lat, lon, isCountryHub: false }) as Place;
 const places = [place(0, 'EC', -0.2, -78.5), place(1, 'PE', -5, -79), place(2, 'KE', -1.3, 36.8)];
-const station = (id: string) => ({ id, name: id }) as Station;
+const station = (id: string) => ({ id, name: id, place: places[0] }) as Station;
 const search = vi.fn(async ({ place }: { place: string }) => ({
   rows: place === 'empty' ? [] : [1, 2],
 }));

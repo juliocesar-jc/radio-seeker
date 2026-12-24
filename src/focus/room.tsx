@@ -17,6 +17,9 @@ import { PlayGlyph } from '@/station/station-bits';
 import { IconButton } from '@/ui/button';
 import { Sky } from '@/ui/sky';
 import { stationHue } from '@/ui/station-art';
+import { seasonOf, useWeather } from '@/weather/weather';
+import { WeatherLayer } from '@/weather/weather-layer';
+import { WeatherText } from '@/weather/weather-text';
 import { leaveRoom, useRoom } from './store';
 
 const HIDE_AFTER = 4000;
@@ -142,6 +145,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
   const dim = now.getTime() - entered > DIM_AFTER && !awake;
 
   const place = station.place;
+  const weather = useWeather(place);
   const clock = i18n.time(now, place?.tz);
   const hour = place ? hourAt(now, place.tz) : now.getHours() + now.getMinutes() / 60;
   const position = useMotionValue(isCalm() ? hour : hour - 4);
@@ -178,6 +182,15 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
         quiet={[8, 6, 92, 50]}
         className="absolute inset-0"
       />
+      {weather && place && (
+        <WeatherLayer
+          sort={weather.sort}
+          wind={weather.wind}
+          season={seasonOf(place.lat, now.getMonth())}
+          dark={hour < 6.5 || hour > 17.5}
+          className="absolute inset-0"
+        />
+      )}
       <div
         className="absolute inset-x-0 top-[13dvh] px-6 text-center transition-transform duration-[3s] flat:top-[7dvh]"
         style={{ transform: `translate(${dx}px, ${dy}px)` }}
@@ -194,6 +207,13 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
             {[i18n.place(place), place.name && i18n.country(place.country)]
               .filter(Boolean)
               .join(', ')}
+            {weather && (
+              <WeatherText
+                weather={weather}
+                night={hour < 6.5 || hour > 17.5}
+                className="ml-4 text-white/85"
+              />
+            )}
           </p>
         )}
       </div>

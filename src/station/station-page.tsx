@@ -10,10 +10,11 @@ import {
 import { Link, useCanGoBack, useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import clsx from 'clsx';
 import type { CSSProperties, ReactNode } from 'react';
+import { usePage } from '@/app/use-page';
 import { catalog } from '@/catalog/client';
-import type { Station } from '@/catalog/format';
+import type { Place, Station } from '@/catalog/format';
 import { genresOf } from '@/catalog/genres';
-import { useQuery } from '@/catalog/use-catalog';
+import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
 import { titleSize } from '@/lib/title-size';
@@ -56,6 +57,30 @@ export function StationPage() {
         {t('nav.search')}
       </Link>
     </Empty>
+  );
+}
+
+/** To the page of the city, when the city is known. */
+function PlaceLink({ place }: { place: Place }) {
+  const i18n = useI18n();
+  const info = useCatalogInfo().data;
+  const words = [i18n.place(place), place.region].filter(Boolean).join(', ');
+  // A saved station can carry the number of an older catalog: the names are what counts.
+  const { name, region, country } = place;
+  const at = info?.places.findIndex(
+    (p) => p.name === name && p.country === country && p.region === region,
+  );
+  const slug = info?.slugs[at ?? -1];
+  if (!slug || place.isCountryHub)
+    return (
+      <Link to="/country/$code" params={{ code: country }} className="hover:underline">
+        {words}
+      </Link>
+    );
+  return (
+    <Link to="/city/$slug" params={{ slug }} className="hover:underline">
+      {words}
+    </Link>
   );
 }
 
@@ -118,6 +143,14 @@ function Broken({ station }: { station: Station }) {
 function Details({ station }: { station: Station }) {
   const i18n = useI18n();
   const { t } = i18n;
+  usePage({
+    title: station.name,
+    description: t('station.description', {
+      name: station.name,
+      place: station.place ? i18n.place(station.place) : i18n.country(station.country) || '–',
+    }),
+    path: `/station/${station.id}`,
+  });
   const isDesktop = useIsDesktop();
   const router = useRouter();
   const canGoBack = useCanGoBack();
@@ -215,7 +248,7 @@ function Details({ station }: { station: Station }) {
           <dl className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
             {place && (
               <Fact label={t('station.location')}>
-                {[i18n.place(place), place.region].filter(Boolean).join(', ')}
+                <PlaceLink place={place} />
                 {station.approxPlace && (
                   <span className="block text-[13px] font-normal text-faint">
                     {t('player.approx')}
@@ -229,8 +262,8 @@ function Details({ station }: { station: Station }) {
                 <span key={g}>
                   {i > 0 && ', '}
                   <Link
-                    to="/search"
-                    search={{ genre: [g] }}
+                    to="/genre/$id"
+                    params={{ id: g }}
                     className="-my-1 inline-block py-1 hover:underline"
                   >
                     {t(`genre.${g}`)}

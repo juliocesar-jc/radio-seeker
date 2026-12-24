@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import {
@@ -15,6 +16,9 @@ import { feel } from '@/lib/haptics';
 import { seeded } from '@/lib/hash';
 import { isCalm, SPRINGS } from '@/lib/motion';
 import { Sky } from '@/ui/sky';
+import { seasonOf, useWeather } from '@/weather/weather';
+import { WeatherLayer } from '@/weather/weather-layer';
+import { WeatherText } from '@/weather/weather-text';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const W = 1200;
@@ -75,6 +79,7 @@ export function SunBand({
   onChange,
   title,
   hint,
+  scene,
 }: {
   hour: number;
   /** The listener's own hour. */
@@ -83,11 +88,15 @@ export function SunBand({
   onChange: (hour: number) => void;
   title: string;
   hint: string;
+  /** The biggest city living that hour: the weather over the band is the one there. */
+  scene: { place: Place; slug: string } | null;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
   const ref = useRef<HTMLDivElement>(null);
   const max = Math.max(1, ...counts);
+  const weather = useWeather(scene?.place);
+  const dark = hour < 6 || hour >= 18;
 
   const skyline = useMemo(() => {
     const random = seeded(7);
@@ -206,6 +215,16 @@ export function SunBand({
           </g>
         </svg>
 
+        {weather && scene && (
+          <WeatherLayer
+            sort={weather.sort}
+            wind={weather.wind}
+            season={seasonOf(scene.place.lat, new Date().getMonth())}
+            dark={dark}
+            className="appear quiet-title absolute inset-0"
+          />
+        )}
+
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-[#0a1024]">
           {HOURS.filter((h) => (h % 3 === 0 || h === here) && Math.abs(h - hour) > 1).map((h) => (
             <span
@@ -241,6 +260,17 @@ export function SunBand({
           {title}
         </h1>
         <p className="mx-auto mt-2 max-w-lg text-[15px] text-balance sm:text-base">{hint}</p>
+        {scene && (
+          <Link
+            to="/city/$slug"
+            params={{ slug: scene.slug }}
+            className="appear pointer-events-auto mt-2 inline-flex min-h-11 flex-wrap items-center justify-center gap-x-3 text-[15px] font-semibold hover:underline"
+            key={scene.slug}
+          >
+            {i18n.place(scene.place)}, {i18n.country(scene.place.country)}
+            {weather && <WeatherText weather={weather} night={dark} />}
+          </Link>
+        )}
       </div>
     </section>
   );
