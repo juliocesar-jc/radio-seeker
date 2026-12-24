@@ -1,17 +1,26 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { useSettings } from '@/settings/store';
 import { beatFinder, feel, feelBeat, whirlPattern } from './haptics';
 
 const vibrate = vi.fn((_: number[]) => true);
 
+/** Each test starts long after the one before: the module remembers when it last vibrated. */
+let clock = 0;
+
 beforeEach(() => {
   vi.useFakeTimers({ now: 0, toFake: ['performance'] });
-  vi.advanceTimersByTime(100_000 + Math.random() * 1e6);
+  clock += 100_000;
+  vi.advanceTimersByTime(clock);
   vibrate.mockClear();
   vi.stubGlobal('navigator', { vibrate });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   vi.stubGlobal('document', { hidden: false });
   useSettings.setState({ touch: 'touch' });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 test('a small touch does not cut a bigger one short', () => {
