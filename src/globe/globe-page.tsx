@@ -21,6 +21,7 @@ import { useI18n } from '@/i18n';
 import { EASE_OUT } from '@/lib/motion';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop, useIsFlat, useMedia } from '@/lib/use-media';
+import { useNow } from '@/lib/use-now';
 import { usePosition } from '@/lib/use-position';
 import { audio, isActive, usePlayer } from '@/player/store';
 import { buttonStyles, Chip, IconButton } from '@/ui/button';
@@ -71,6 +72,7 @@ const RAIL_WIDTH = 76;
 export function GlobePage() {
   const i18n = useI18n();
   const { t } = i18n;
+  const now = useNow();
   const filters = useSearch({ from: '/' });
   const navigate = useNavigate();
   const isFlat = useIsFlat();
@@ -207,6 +209,9 @@ export function GlobePage() {
             still={open !== null}
             covered={expanded || inRoom}
             highlighted={passing?.place ?? open ?? only}
+            highlightedName={
+              only && !passing && !open ? `${i18n.place(only)} · ${i18n.time(now, only.tz)}` : ''
+            }
             offsetX={covered}
             sheet={open !== null && !isDesktop}
             spectrum={(data) => audio().spectrum(data)}

@@ -27,6 +27,7 @@ vi.mock('@/player/audio', () => ({
     stop: () => {},
     setVolume: () => {},
     cancelFade: () => {},
+    ring: vi.fn(),
   }),
 }));
 

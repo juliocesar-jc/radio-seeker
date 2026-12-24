@@ -15,6 +15,7 @@ import { playFromRows } from '@/station/play';
 import { PlayGlyph } from '@/station/station-bits';
 import { PanelStationList } from '@/station/station-list';
 import { IconButton } from '@/ui/button';
+import { Clock } from '@/ui/clock';
 import { Flag } from '@/ui/flag';
 import { Sky } from '@/ui/sky';
 import { showToast } from '@/ui/toast';
@@ -95,7 +96,9 @@ export function PlacePanel({
         >
           <X weight="bold" />
         </IconButton>
-        <p className="narrow relative text-5xl leading-[0.9]">{i18n.time(now, place.tz)}</p>
+        <p className="narrow relative text-5xl leading-[0.9]">
+          <Clock>{i18n.time(now, place.tz)}</Clock>
+        </p>
         <h2 className="wide relative mt-2 pr-8 text-2xl leading-tight text-balance [overflow-wrap:anywhere]">
           {title}
         </h2>

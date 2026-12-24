@@ -55,6 +55,8 @@ interface GlobeMapProps {
   covered: boolean;
   /** Place under the dial's needle or open in the panel. */
   highlighted: Place | null;
+  /** Written under the highlighted place. */
+  highlightedName?: string;
   /** Pixels covered by panels, so targets land in the visible part. */
   offsetX: number;
   /** A city is open over the map. */
@@ -149,12 +151,12 @@ const visualOffset = (
 function rings(className: string): HTMLElement {
   const element = document.createElement('div');
   element.className = className;
-  element.innerHTML = '<i></i><i></i><i></i>';
+  element.innerHTML = '<i></i><i></i><i></i><b></b>';
   return element;
 }
 
 export function GlobeMap(props: GlobeMapProps) {
-  const { ref, places, counts, playing, signal, highlighted } = props;
+  const { ref, places, counts, playing, signal, highlighted, highlightedName = '' } = props;
   const container = useRef<HTMLDivElement>(null);
   const limb = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
@@ -482,6 +484,23 @@ export function GlobeMap(props: GlobeMapProps) {
     show(markers.current.playing, playing);
     show(markers.current.highlighted, highlighted?.index === playing?.index ? null : highlighted);
   }, [playing, highlighted]);
+
+  useEffect(() => {
+    const name = markers.current?.highlighted.getElement().querySelector('b');
+    if (name) name.textContent = highlightedName;
+  }, [highlightedName]);
+
+  // One ring leaves the place when the camera gets there.
+  const named = highlightedName !== '' ? highlighted : null;
+  useEffect(() => {
+    const instance = map.current;
+    const element = markers.current?.highlighted.getElement();
+    if (!instance || !element || !named) return;
+    const land = () => element.classList.add('is-landed');
+    element.classList.remove('is-landed');
+    instance.once('moveend', land);
+    return () => void instance.off('moveend', land);
+  }, [named]);
 
   // The signal travels from the last city to the new one.
   const last = useRef<Place | null>(null);
