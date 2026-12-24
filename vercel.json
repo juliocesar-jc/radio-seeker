@@ -61,7 +61,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' https: http: data: blob:; media-src 'self' https: http: blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' 'sha256-42LJK13MKyT8jbHLXk1CiNFS60yLHSXnzRwVGNhjVMA=' 'sha256-5fVUhkUxsQp5waBtC6+uVsRqTGSylovw8tX5HQOvOcE=' 'sha256-CqItheEJBqZLxcdiKv0Q1NeIhiC27QOhOVzlJEBv4pI=' 'sha256-Hjq81kV4wQ+6tsCIcyhvgGUdh6CNL3k+apfFQMzuH6U=' 'sha256-Q+8tPsjVtiDsjF/Cv8FMOpg2Yg91oKFKDAJat1PPb2g=' 'sha256-qQKheZpyMMlQ/y616JYLqZFSyqKBCbbH7F8yQCcp1a8=' 'sha256-wrbCB7W9qbmQgUTKPqfVpPuw5WNjKh8zaYU40KuyRAw='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' https: http: data: blob:; media-src 'self' https: http: blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
         }
       ]
     },
