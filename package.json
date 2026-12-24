@@ -13,7 +13,7 @@
     "catalog": "node scripts/catalog/build.ts",
     "predev": "node scripts/catalog/build.ts --if-missing",
     "dev": "vite",
-    "prebuild": "node scripts/catalog/build.ts",
+    "prebuild": "node scripts/catalog/build.ts --published",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",

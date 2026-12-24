@@ -9,7 +9,15 @@
       "destination": "/old/index.html"
     },
     {
-      "source": "/((?!catalog/|assets/|old/).*)",
+      "source": "/daily/manifest.json",
+      "destination": "https://raw.githubusercontent.com/juliocesar-jc/radio-seeker/catalog/manifest.json"
+    },
+    {
+      "source": "/daily/([0-9a-f]{12})/(.*)",
+      "destination": "https://raw.githubusercontent.com/juliocesar-jc/radio-seeker/catalog/$1/$2"
+    },
+    {
+      "source": "/((?!catalog/|daily/|assets/|old/|.well-known/).*)",
       "destination": "/index.html"
     }
   ],
@@ -72,6 +80,48 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=3600, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/daily/manifest.json",
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "1"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "max-age=600"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/daily/([0-9a-f]{12})/(.*)",
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "1"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "max-age=604800"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
         }
       ]
     }
