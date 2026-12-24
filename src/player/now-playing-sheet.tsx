@@ -21,6 +21,7 @@ import { SPRINGS } from '@/lib/motion';
 import { titleSize } from '@/lib/title-size';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useEasedHeight } from '@/lib/use-eased-height';
+import { Lookup } from '@/library/lookup';
 import { TapeButton } from '@/library/tape-button';
 import { openShare } from '@/share/store';
 import { ArtSwitch } from '@/station/art-switch';
@@ -238,6 +239,11 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
                 <p className="mt-4 text-lg leading-snug">
                   <span className="line-clamp-1 font-semibold">{track.title}</span>
                   <span className="line-clamp-1 text-muted">{track.artist}</span>
+                  {track.title && (
+                    <span className="flex justify-center gap-5 text-[13px] text-muted lg:justify-start flat:justify-start!">
+                      <Lookup song={track} />
+                    </span>
+                  )}
                 </p>
               )}
             </div>
