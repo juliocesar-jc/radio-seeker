@@ -262,7 +262,10 @@ export function GlobePage() {
             onClick={() => {
               if (tour) return stopTour();
               setOpen(null);
-              void nextStop().then((found) => found || showToast(t('tour.none')));
+              void nextStop().then(
+                (found) =>
+                  found || showToast(t(navigator.onLine ? 'tour.none' : 'error.disconnected')),
+              );
             }}
           >
             <SunHorizon weight={tour ? 'fill' : 'regular'} />

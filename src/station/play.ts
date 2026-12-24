@@ -12,7 +12,9 @@ export async function playFromRows(rows: Int32Array, at: number, station: Statio
   // Also when resuming: after a reload the last station is back, but not the list around it.
   toggle(station, [station]);
   const from = Math.max(0, at - BEHIND);
-  const queue = await catalog.hydrate([...rows.slice(from, at + AHEAD)]);
+  // Without a network there are no neighbours, and the player says why nothing plays.
+  const queue = await catalog.hydrate([...rows.slice(from, at + AHEAD)]).catch(() => null);
+  if (!queue) return;
   // The listener may have moved on in the meantime.
   if (usePlayer.getState().station?.id === station.id) usePlayer.setState({ queue });
 }

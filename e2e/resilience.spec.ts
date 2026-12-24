@@ -101,3 +101,12 @@ test('going back to Discover returns to the same place', async ({ page }) => {
   await page.waitForTimeout(900);
   expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(40);
 });
+
+test('focus mode that cannot be loaded leaves everything else working', async ({ page }) => {
+  await page.route(/\/assets\/room-/, (route) => route.abort());
+  await page.goto('/search?q=jazz');
+  await page.locator('article button').first().click();
+  await page.keyboard.press('z');
+  await expect(page.getByText('Verifique sua conexão e tente de novo.')).toBeVisible();
+  await expect(page.locator('article').first()).toBeVisible();
+});

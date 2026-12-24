@@ -1,27 +1,53 @@
 import { Link, Outlet, useLocation, useRouterState } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { MotionConfig } from 'motion/react';
-import { lazy, type RefObject, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  type ComponentType,
+  lazy,
+  type RefObject,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import { Dock } from '@/dock/dock';
-import { useRoom } from '@/focus/store';
+import { leaveRoom, useRoom } from '@/focus/store';
 import { useI18n } from '@/i18n';
 import { EASE_OUT_CSS, isCalm } from '@/lib/motion';
 import { useDiary } from '@/library/diary';
 import { MiniWindow } from '@/player/mini-window';
-import { useNowPlaying } from '@/player/now-playing';
+import { type Track, useNowPlaying } from '@/player/now-playing';
 import { NowPlayingSheet } from '@/player/now-playing-sheet';
 import { isActive, usePlayer } from '@/player/store';
 import { useFailureToast } from '@/player/use-failure-toast';
 import { useMediaSession } from '@/player/use-media-session';
 import { SettingsMenu } from '@/settings/settings-menu';
 import { useDocumentPreferences } from '@/settings/theme';
-import { useSharing } from '@/share/store';
-import { Toaster } from '@/ui/toast';
+import { closeShare, useSharing } from '@/share/store';
+import { showToast, Toaster } from '@/ui/toast';
 import { Logo } from './logo';
 import { useShortcuts } from './use-shortcuts';
 
-const ShareSheet = lazy(() => import('@/share/share-sheet'));
-const Room = lazy(() => import('@/focus/room'));
+/** Without a network, or after a new version went live, the piece may be gone. The radio plays on. */
+const missing = () => {
+  closeShare();
+  leaveRoom();
+  return { default: Missing };
+};
+const ShareSheet = lazy<ComponentType>(() => import('@/share/share-sheet').catch(missing));
+const Room = lazy<ComponentType<{ track: Track | null }>>(() =>
+  import('@/focus/room').catch(missing),
+);
+
+function Missing() {
+  const { t } = useI18n();
+  useEffect(() => {
+    showToast(t('catalog.errorHint'), [
+      { label: t('app.restart'), onClick: () => location.reload() },
+    ]);
+  }, [t]);
+  return null;
+}
 
 /** Loaded the first time it is needed, and then kept so it can also leave gracefully. */
 function useOnce(needed: boolean) {

@@ -17,6 +17,7 @@ import { PanelStationList } from '@/station/station-list';
 import { IconButton } from '@/ui/button';
 import { Flag } from '@/ui/flag';
 import { Sky } from '@/ui/sky';
+import { showToast } from '@/ui/toast';
 
 export const PANEL_WIDTH = 380;
 
@@ -45,8 +46,9 @@ export function PlacePanel({
   const playFirst = async () => {
     const [row] = data?.rows ?? [];
     if (!data || row === undefined) return;
-    const [station] = await catalog.hydrate([row]);
-    if (station) void playFromRows(data.rows, 0, station);
+    const [station] = await catalog.hydrate([row]).catch(() => []);
+    if (!station) showToast(t('catalog.errorHint'));
+    else void playFromRows(data.rows, 0, station);
   };
 
   return (

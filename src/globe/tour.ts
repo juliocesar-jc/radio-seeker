@@ -34,9 +34,20 @@ export function stopTour() {
   useTour.setState({ tour: null });
 }
 
-/** Follows the sunrise around the planet: a city where the day is starting, then another. */
+/**
+ * Follows the sunrise around the planet: a city where the day is starting, then another. False when
+ * there was nowhere to go, and then the journey is over.
+ */
 export async function nextStop(): Promise<boolean> {
   const current = ++run;
+  const found = await travel(current).catch(() => false);
+  // Another stop was asked for in the meantime: that one answers.
+  if (found || current !== run) return true;
+  stopTour();
+  return false;
+}
+
+async function travel(current: number): Promise<boolean> {
   clearTimeout(timer);
   useTour.setState(({ tour }) => ({
     tour: tour ?? { place: null, nextAt: Date.now() + STOP_MS, ids: new Set() },
@@ -48,10 +59,7 @@ export async function nextStop(): Promise<boolean> {
   const stations = rows ? await catalog.hydrate([...rows.slice(0, CHOICES)]) : [];
   if (current !== run) return true;
   const [station] = stations;
-  if (!place || !station) {
-    stopTour();
-    return false;
-  }
+  if (!place || !station) return false;
   visited.add(place.index);
   useTour.setState({
     tour: { place, nextAt: Date.now() + STOP_MS, ids: new Set(stations.map((s) => s.id)) },
