@@ -77,14 +77,14 @@ function OptionList({
   return (
     <div>
       {searchable && ranked.length > COLLAPSED && (
-        <label className="mb-2 flex h-10 items-center gap-2 rounded-full border border-line bg-bg/50 px-3.5 focus-within:border-line-strong">
+        <label className="mb-2 flex h-10 cursor-text items-center gap-2 rounded-full border border-line bg-bg/50 px-3.5 focus-within:border-line-strong">
           <MagnifyingGlass className="text-faint" />
           <input
             value={find}
             onChange={(event) => setFind(event.target.value)}
             placeholder={t('filter.find')}
             aria-label={t('filter.find')}
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
+            className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
           />
         </label>
       )}
