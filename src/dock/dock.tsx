@@ -95,7 +95,12 @@ export function Dock({ track }: { track: Track | null }) {
   if (isFlat) return <Rail ref={ref} />;
 
   return (
-    <div className="dock-shell pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] sm:px-4 sm:pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+    // The page behind may be scrolled, and going to another one is not a move of the dock.
+    <motion.div
+      layoutRoot
+      layoutScroll
+      className="dock-shell pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] sm:px-4 sm:pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+    >
       <section
         ref={ref}
         aria-label={t('player.region')}
@@ -166,7 +171,7 @@ export function Dock({ track }: { track: Track | null }) {
           </>
         )}
       </section>
-    </div>
+    </motion.div>
   );
 }
 

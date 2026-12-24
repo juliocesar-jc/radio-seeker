@@ -61,3 +61,27 @@ test('the alarm leaves the cover where it is', async ({ page }) => {
     expect(await dock.boundingBox()).toEqual(before);
   }
 });
+
+test('the dock stays put when leaving a page that was scrolled', async ({ page }) => {
+  await page.goto('/discover');
+  await expect(page.locator('article').first()).toBeVisible();
+  await page.mouse.move(600, 300);
+  await page.evaluate(() => scrollTo(0, 400));
+  const dock = page.locator('[data-console] > .glass').first();
+  const before = (await dock.boundingBox())?.y;
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      const bar = document.querySelector('[data-console] > .glass');
+      if (bar) seen.push(bar.getBoundingClientRect().y);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.getByRole('navigation').getByRole('link', { name: 'Biblioteca' }).click();
+  await expect(page).toHaveURL(/library/);
+  await page.waitForTimeout(500);
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(Math.max(...seen.map((y) => Math.abs(y - (before ?? 0))))).toBeLessThan(2);
+});
