@@ -149,6 +149,11 @@ function create(locale: Locale, messages: Messages) {
       new Intl.DateTimeFormat(format, { day: '2-digit', month: '2-digit', year: '2-digit' }).format(
         date,
       ),
+    /** "quinta-feira, 24 de dezembro" */
+    day: (date: Date) =>
+      new Intl.DateTimeFormat(format, { weekday: 'long', day: 'numeric', month: 'long' }).format(
+        date,
+      ),
     date: (date: Date) => new Intl.DateTimeFormat(format, { dateStyle: 'medium' }).format(date),
   };
 }

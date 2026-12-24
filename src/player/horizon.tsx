@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef } from 'react';
 import { beatFinder, feelBeat } from '@/lib/haptics';
-import { useTheme } from '@/settings/theme';
+import { useCalm, useTheme } from '@/settings/theme';
 import type { SoundListener } from './pulse-wave';
 import { audio, usePlayer } from './store';
 
@@ -28,6 +28,7 @@ export function Horizon({
   const playing = usePlayer((s) => s.status === 'playing');
   const seeking = usePlayer((s) => s.status === 'connecting' || s.status === 'reconnecting');
   const theme = useTheme();
+  const calm = useCalm();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: colours follow the station and theme.
   useEffect(() => {
@@ -40,8 +41,9 @@ export function Horizon({
     const data = new Uint8Array(1024);
     const levels = new Float32Array(BANDS);
     const ratio = Math.min(devicePixelRatio, 1.5);
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const findBeat = beatFinder();
+    // With less motion the land only breathes: the loud and the quiet parts, not each beat.
+    const [rise, fall] = calm ? [0.025, 0.015] : [0.4, 0.1];
     let frame = 0;
     let bass = 0;
     let silent = 0;
@@ -109,7 +111,7 @@ export function Horizon({
         const value = ((data[bin] ?? 0) * (1 - mix) + (data[bin + 1] ?? 0) * mix) / 255;
         const target = real ? Math.min(1, value ** 2.4 * (0.72 + (i / BANDS) * 0.9)) : 0;
         const level = levels[i] ?? 0;
-        levels[i] = level + (target - level) * (target > level ? 0.4 : 0.1);
+        levels[i] = level + (target - level) * (target > level ? rise : fall);
         moving += levels[i] ?? 0;
       }
       bass += ((levels[2] ?? 0) - bass) * 0.35;
@@ -143,7 +145,7 @@ export function Horizon({
       clearTimeout(idle);
       observer.disconnect();
     };
-  }, [playing, seeking, hue, theme, pulse]);
+  }, [playing, seeking, hue, theme, pulse, calm]);
 
   return <canvas ref={ref} className={className} />;
 }

@@ -218,6 +218,13 @@ export const en: Messages = {
   'room.enter': 'Focus mode',
   'room.leave': 'Leave focus mode',
   'settings.shortcut.room': 'Focus mode',
+  'settings.shortcut.standby': 'Standby',
+  'standby.title': 'Standby',
+  'standby.hint': 'Tap to go back',
+  'standby.auto': 'Automatic standby',
+  'settings.calm': 'Reduce motion',
+  'player.screens': 'Screens and motion',
+  'songs.hearOn': 'Listen on {name}',
 
   'library.songs': 'Songs',
   'songs.empty': 'No songs yet',

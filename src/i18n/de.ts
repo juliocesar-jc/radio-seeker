@@ -219,6 +219,13 @@ export const de: Messages = {
   'room.enter': 'Fokusmodus',
   'room.leave': 'Fokusmodus verlassen',
   'settings.shortcut.room': 'Fokusmodus',
+  'settings.shortcut.standby': 'Standby',
+  'standby.title': 'Standby',
+  'standby.hint': 'Zum Zurückkehren tippen',
+  'standby.auto': 'Automatischer Standby',
+  'settings.calm': 'Bewegung reduzieren',
+  'player.screens': 'Ansichten und Bewegung',
+  'songs.hearOn': 'Auf {name} hören',
 
   'library.songs': 'Titel',
   'songs.empty': 'Noch keine Titel',

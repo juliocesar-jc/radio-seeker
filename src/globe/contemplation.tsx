@@ -1,23 +1,10 @@
-import { type RefObject, useEffect, useState } from 'react';
+import { type RefObject, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { useNow } from '@/lib/use-now';
+import { useStill } from '@/lib/use-still';
 import type { GlobeHandle } from './globe-map';
-
-/** How long nobody touches anything before the controls step aside. */
-export const STILL_MS = 45_000;
-/** From a finger leaving to its click. */
-const CLICK_MS = 60;
-const SIGNS = [
-  'pointerdown',
-  'pointermove',
-  'pointerup',
-  'pointercancel',
-  'wheel',
-  'keydown',
-  'focusin',
-] as const;
 
 /**
  * Left playing alone, the app becomes a picture on the wall: the controls fade out, the camera goes
@@ -33,46 +20,7 @@ export function Contemplation({
   /** Playing, with nothing open over the planet. */
   ready: boolean;
 }) {
-  const [on, setOn] = useState(false);
-
-  useEffect(() => {
-    if (!ready) return;
-    let timer: ReturnType<typeof setTimeout>;
-    let still = false;
-    const wait = () => {
-      timer = setTimeout(() => {
-        if (document.hidden || document.querySelector('[role=dialog],[role=menu]')) return wait();
-        still = true;
-        setOn(true);
-      }, STILL_MS);
-    };
-    const wake = () => {
-      clearTimeout(timer);
-      still = false;
-      setOn(false);
-      wait();
-    };
-    const notice = (event: Event) => {
-      // The globe presses itself to take the camera.
-      if (!event.isTrusted) return;
-      if (still && event instanceof PointerEvent) {
-        // The picture stays until the finger is gone, so the click does not go through it.
-        if (event.type === 'pointerdown') return;
-        if (event.type === 'pointerup') return void setTimeout(wake, CLICK_MS);
-        // A mouse that trembles on the table is not a person.
-        const moved = Math.hypot(event.movementX, event.movementY) > 3;
-        if (event.type === 'pointermove' && (event.buttons || !moved)) return;
-      }
-      wake();
-    };
-    for (const sign of SIGNS) addEventListener(sign, notice, { capture: true, passive: true });
-    wait();
-    return () => {
-      for (const sign of SIGNS) removeEventListener(sign, notice, { capture: true });
-      clearTimeout(timer);
-      setOn(false);
-    };
-  }, [ready]);
+  const on = useStill(ready, () => document.querySelector('[role=dialog],[role=menu]') !== null);
 
   const place = station?.place;
   useEffect(() => {

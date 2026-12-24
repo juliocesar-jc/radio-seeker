@@ -45,7 +45,8 @@ test('focus mode hides the controls and brings them back', async ({ page, isMobi
   await playSong(page);
   if (isMobile) {
     await openPlayer(page);
-    await page.getByRole('button', { name: 'Modo foco' }).click();
+    await page.getByRole('button', { name: 'Telas e movimento' }).click();
+    await page.getByRole('menuitem', { name: 'Modo foco' }).click();
   } else await page.keyboard.press('z');
   const room = page.getByRole('dialog', { name: 'Modo foco' });
   await expect(room.getByText('Toquinho · Aquarela')).toBeVisible();
@@ -197,7 +198,8 @@ test('the alarm survives a reload and is heard with the player muted', async ({ 
   await page.getByRole('button', { name: 'Certo' }).click();
   await openPlayer(page);
   await expect(player.getByText('Pausada')).toBeVisible();
-  await page.clock.runFor(6 * 60_000);
+  // Not much more: left alone, the player goes to stand-by.
+  await page.clock.runFor(5 * 60_000 + 10_000);
   await expect(player.getByText('Ao vivo')).toBeVisible();
   await expect(timer).not.toContainText('06:45');
   const kept = await page.evaluate(() => [

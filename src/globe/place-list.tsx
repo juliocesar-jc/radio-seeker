@@ -60,7 +60,7 @@ export default function PlaceList({
               </IconButton>
             </Dialog.Close>
           </header>
-          <div className="mx-5 mt-3 flex h-12 shrink-0 items-center gap-3 rounded-full border border-line-strong px-4 focus-within:border-glow">
+          <label className="mx-5 mt-3 flex h-12 shrink-0 cursor-text items-center gap-3 rounded-full border border-line-strong px-4 focus-within:border-glow">
             <MagnifyingGlass weight="bold" className="shrink-0 text-muted" />
             <input
               type="text"
@@ -70,9 +70,9 @@ export default function PlaceList({
               aria-label={t('globe.listSearch')}
               placeholder={t('globe.listSearch')}
               onChange={(event) => setText(event.target.value)}
-              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-faint"
+              className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-faint"
             />
-          </div>
+          </label>
           <p className="px-6 pt-3 text-sm text-muted" aria-live="polite">
             {i18n.count('places', found.length)}
           </p>

@@ -1,13 +1,12 @@
 import { type RefObject, useEffect, useRef } from 'react';
-import { useTheme } from '@/settings/theme';
+import { useCalm, useTheme } from '@/settings/theme';
+import { outline } from './outline';
 
 /** Receives the bands of what is on air, from bass to treble, and how strong the bass is. */
 export type SoundListener = (levels: Float32Array, bass: number) => void;
 
 /** How much of the artwork's size the canvas goes past it on each side. */
 const MARGIN = 0.24;
-const SIDE_POINTS = 22;
-const CORNER_POINTS = 14;
 const TURN = Math.PI * 2;
 
 /** From the closest to the furthest. The further, the later it answers: the beat travels outwards. */
@@ -16,39 +15,6 @@ const LAYERS = [
   { reach: 0.66, alpha: 0.28, answer: 0.24, turn: -0.4 },
   { reach: 1, alpha: 0.15, answer: 0.13, turn: 0.28 },
 ];
-
-/** Points around a square with round corners, each with the direction that leaves it. */
-function outline(half: number, corner: number) {
-  const inner = half - corner;
-  // The top side, from left to right, and the corner after it. The other three are this one turned.
-  const side = [
-    ...Array.from({ length: SIDE_POINTS }, (_, i) => ({
-      x: inner * ((2 * i) / SIDE_POINTS - 1),
-      y: -half,
-      nx: 0,
-      ny: -1,
-    })),
-    ...Array.from({ length: CORNER_POINTS }, (_, i) => {
-      const angle = (i / CORNER_POINTS) * (Math.PI / 2);
-      const [nx, ny] = [Math.sin(angle), -Math.cos(angle)];
-      return { x: inner + nx * corner, y: -inner + ny * corner, nx, ny };
-    }),
-  ];
-  return [0, 1, 2, 3].flatMap((quarter) => {
-    const [cos, sin] = [Math.cos((quarter * Math.PI) / 2), Math.sin((quarter * Math.PI) / 2)];
-    return side.map((point) => {
-      const x = point.x * cos - point.y * sin;
-      const y = point.x * sin + point.y * cos;
-      return {
-        x,
-        y,
-        nx: point.nx * cos - point.ny * sin,
-        ny: point.nx * sin + point.ny * cos,
-        angle: Math.atan2(y, x),
-      };
-    });
-  });
-}
 
 /** The sound leaving the artwork: soft waves of the station's colour that swell with each beat. */
 export function PulseWave({
@@ -64,13 +30,14 @@ export function PulseWave({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
+  const calm = useCalm();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the colour follows the station and theme.
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (calm) return;
     const ratio = Math.min(devicePixelRatio, 2);
     ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--ridge');
     const color = ctx.fillStyle;
@@ -139,7 +106,7 @@ export function PulseWave({
       listener.current = null;
       observer.disconnect();
     };
-  }, [hue, theme, corner, listener]);
+  }, [hue, theme, corner, listener, calm]);
 
   return (
     <canvas

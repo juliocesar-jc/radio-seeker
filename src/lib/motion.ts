@@ -15,4 +15,5 @@ export const EASE_OUT_CSS = 'cubic-bezier(.22,1,.36,1)';
 /** For what crosses the whole screen: leaves gently and arrives gently. */
 export const EASE_IN_OUT_CSS = 'cubic-bezier(.5,0,.2,1)';
 
-export const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The listener asked for less motion, here or in the system: see `useDocumentPreferences`. */
+export const isCalm = () => 'calm' in document.documentElement.dataset;

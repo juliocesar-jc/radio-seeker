@@ -112,7 +112,15 @@ export function SearchBox({
 
   return (
     <search className="relative block">
-      <div className="flex h-16 items-center gap-3 rounded-full border border-line bg-surface pr-2.5 pl-6 transition-colors focus-within:border-glow focus-within:shadow-[0_0_0_4px_color-mix(in_oklab,var(--glow)_18%,transparent)]">
+      {/* All of it is the field: what is not a button puts the cursor in the text. */}
+      <div
+        onPointerDown={(event) => {
+          if ((event.target as Element).closest('button,input')) return;
+          event.preventDefault();
+          focusSearch();
+        }}
+        className="flex h-16 cursor-text items-center gap-3 rounded-full border border-line bg-surface pr-2.5 pl-6 transition-colors focus-within:border-glow focus-within:shadow-[0_0_0_4px_color-mix(in_oklab,var(--glow)_18%,transparent)]"
+      >
         <MagnifyingGlass weight="bold" className="shrink-0 text-xl text-muted" />
         <input
           id={SEARCH_INPUT_ID}
@@ -135,7 +143,7 @@ export function SearchBox({
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
-          className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-faint"
+          className="h-full min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-faint"
         />
         {text && (
           <IconButton

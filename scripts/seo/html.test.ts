@@ -8,7 +8,7 @@ const page = {
   lang: 'pt',
   title: 'Rádio </title><script>alert(1)</script> $& "A"',
   description: 'Uma & outra',
-  image: { url: 'https://a.b/c.png?x=1&y=2', wide: false },
+  image: { url: 'https://a.b/c.png?x=1&y=2' },
   body: '<h1>Rádio</h1>',
   data: { name: '</script><script>alert(2)</script>' },
 };
@@ -21,7 +21,7 @@ it('a page says what it is about in every place that is read', () => {
   expect(html).toContain('name="description" content="Uma &amp; outra"');
   expect(html).toContain(`property="og:title" content="${safe}"`);
   expect(html).toContain('property="og:image" content="https://a.b/c.png?x=1&amp;y=2"');
-  expect(html).toContain('name="twitter:card" content="summary"');
+  expect(html).toContain('name="twitter:card" content="summary_large_image"');
   expect(html).toMatch(/<link rel="canonical" href="https:[^"]+\/station\/x%22y"/);
   expect(html).toContain('<main class="boot-page"><h1>Rádio</h1></main>');
 });

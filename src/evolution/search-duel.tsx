@@ -96,14 +96,14 @@ export function SearchDuel({ copy }: { copy: Copy }) {
           search(text);
         }}
       >
-        <label className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-line-strong bg-surface px-4 focus-within:border-glow">
+        <label className="flex h-11 cursor-text min-w-0 flex-1 items-center gap-2.5 rounded-full border border-line-strong bg-surface px-4 focus-within:border-glow">
           <MagnifyingGlass className="shrink-0 text-lg text-muted" />
           <input
             value={text}
             onChange={(event) => setText(event.target.value)}
             aria-label={copy.query}
             enterKeyHint="search"
-            className="min-w-0 flex-1 bg-transparent text-base outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent text-base outline-none"
           />
         </label>
         <Button kind="solid" type="submit">

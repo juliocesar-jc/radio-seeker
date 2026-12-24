@@ -48,11 +48,8 @@ export function Songs() {
                       {song.station}
                     </Link>
                   </p>
-                  <p className="mt-1 flex gap-4 text-[13px] text-muted sm:hidden">
-                    <Lookup song={song} />
-                  </p>
                 </div>
-                <span className="flex gap-5 text-[13px] text-muted max-sm:hidden">
+                <span className="flex shrink-0 gap-1.5">
                   <Lookup song={song} />
                 </span>
                 <IconButton

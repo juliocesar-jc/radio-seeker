@@ -217,6 +217,13 @@ export const pt = {
   'room.enter': 'Modo foco',
   'room.leave': 'Sair do modo foco',
   'settings.shortcut.room': 'Modo foco',
+  'settings.shortcut.standby': 'Stand-by',
+  'standby.title': 'Stand-by',
+  'standby.hint': 'Toque para voltar',
+  'standby.auto': 'Stand-by automático',
+  'settings.calm': 'Reduzir movimento',
+  'player.screens': 'Telas e movimento',
+  'songs.hearOn': 'Ouvir no {name}',
 
   'library.songs': 'Músicas',
   'songs.empty': 'Nenhuma música ainda',

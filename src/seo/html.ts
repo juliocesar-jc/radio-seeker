@@ -31,11 +31,11 @@ export function render(template: string, page: Page): string {
   html = setMeta(html, 'property', 'og:title', page.title);
   html = setMeta(html, 'property', 'og:description', page.description);
   html = setMeta(html, 'property', 'og:image', page.image.url);
-  html = setMeta(html, 'name', 'twitter:card', page.image.wide ? 'summary_large_image' : 'summary');
   const head = [
     `<link rel="canonical" href="${escapeHtml(url)}" />`,
     `<meta property="og:url" content="${escapeHtml(url)}" />`,
     '<meta property="og:site_name" content="Radio Seeker" />',
+    `<meta property="og:image:alt" content="${escapeHtml(page.title)}" />`,
     ...(page.data ? [jsonLd(page.data)] : []),
   ].join('\n    ');
   return html

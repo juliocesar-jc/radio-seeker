@@ -19,6 +19,7 @@ import {
 import type { Place } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { feel, feelWhirl } from '@/lib/haptics';
+import { isCalm } from '@/lib/motion';
 import { sunAltitude, sunPosition } from '@/lib/sun';
 import { useNow } from '@/lib/use-now';
 import { useTheme } from '@/settings/theme';
@@ -373,7 +374,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
     registerWorld();
     element.style.opacity = '0';
     const { start, settled } = latest.current;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = isCalm();
     let instance: MapLibre;
     try {
       instance = new MapLibre({
@@ -664,7 +665,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
           speed: 0.9,
           curve: 1.5,
         });
-      if (!whirl || matchMedia('(prefers-reduced-motion: reduce)').matches) return land();
+      if (!whirl || isCalm()) return land();
 
       const from = instance.getCenter();
       const [zoomFrom, zoomTo] = [instance.getZoom(), planetZoom(element)];
@@ -699,7 +700,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       const element = container.current;
       if (!instance || !element) return () => {};
       element.dispatchEvent(new Event('pointerdown'));
-      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const calm = isCalm();
       orbiting.current = true;
       instance.easeTo({
         center: [lon, lat],
@@ -810,7 +811,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
     const from = last.current;
     if (!map.current || !playing) return;
     last.current = playing;
-    if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!from || isCalm()) return;
     const { lasts, stop } = sendSignal(
       map.current,
       from,
@@ -832,7 +833,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
     if (!playing || !instance || !canvas || !ctx) return;
     canvas.dataset.state = signal;
     const look = PALETTES[theme].beacon;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = isCalm();
     const data = new Uint8Array(1024);
     if (raised.current?.index !== playing.index) raised.current = null;
     /** It waits for the camera, or nobody would see it go up. */

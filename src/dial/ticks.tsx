@@ -1,11 +1,11 @@
 import { type MotionValue, useMotionValueEvent } from 'motion/react';
 import { useCallback, useEffect, useRef } from 'react';
+import { isCalm } from '@/lib/motion';
 import { useTheme } from '@/settings/theme';
 
 const HEIGHT = 34;
 const LENS = 120;
 const LOCK_MS = 520;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * The scale under the stations. Marks grow as they get close to the needle, and when a station
@@ -78,7 +78,7 @@ export function Ticks({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new station locks again.
   useEffect(() => {
-    if (!locked || calm()) return;
+    if (!locked || isCalm()) return;
     lockedAt.current = performance.now();
     let frame = 0;
     const step = () => {

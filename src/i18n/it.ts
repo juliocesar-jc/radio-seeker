@@ -219,6 +219,13 @@ export const it: Messages = {
   'room.enter': 'Modalità concentrazione',
   'room.leave': 'Esci dalla modalità concentrazione',
   'settings.shortcut.room': 'Modalità concentrazione',
+  'settings.shortcut.standby': 'In standby',
+  'standby.title': 'In standby',
+  'standby.hint': 'Tocca per tornare',
+  'standby.auto': 'Standby automatico',
+  'settings.calm': 'Riduci movimento',
+  'player.screens': 'Schermate e movimento',
+  'songs.hearOn': 'Ascolta su {name}',
 
   'library.songs': 'Brani',
   'songs.empty': 'Ancora nessun brano',

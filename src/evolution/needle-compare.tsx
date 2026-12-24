@@ -1,7 +1,8 @@
 import clsx from 'clsx';
-import { animate, useReducedMotion } from 'motion/react';
+import { animate } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { EASE_OUT } from '@/lib/motion';
+import { useCalm } from '@/settings/theme';
 
 /** Two pictures of the same screen, split by the needle of the tuning dial. */
 export function NeedleCompare({
@@ -19,7 +20,7 @@ export function NeedleCompare({
 }) {
   const [split, setSplit] = useState(50);
   const touched = useRef(false);
-  const calm = useReducedMotion();
+  const calm = useCalm();
 
   // One sweep on arrival shows that the needle moves. The first touch takes over.
   useEffect(() => {
