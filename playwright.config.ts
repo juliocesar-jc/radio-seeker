@@ -12,11 +12,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 3 : 8,
+  workers: process.env.CI ? 2 : 8,
   reporter: process.env.CI ? 'github' : 'list',
-  timeout: 30_000,
+  timeout: process.env.CI ? 60_000 : 30_000,
   // Several browsers loading the whole catalogue at once are slow on a small machine.
-  expect: { timeout: 10_000 },
+  expect: { timeout: process.env.CI ? 20_000 : 10_000 },
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     locale: 'pt-BR',
@@ -30,7 +30,11 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'mobile',
+      // Without a graphics card, a planet with seven times the pixels takes seconds per frame.
+      use: { ...devices['Pixel 7'], ...(process.env.CI ? { deviceScaleFactor: 1 } : {}) },
+    },
     // The other two engines. The planet needs a graphics card that their test builds do not have.
     ...(process.env.ALL_BROWSERS
       ? [

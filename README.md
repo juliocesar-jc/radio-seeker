@@ -94,7 +94,7 @@ flowchart LR
   W --> U[Interface]
 ```
 
-- **Catálogo:** a tarefa [`catalog.yml`](.github/workflows/catalog.yml) junta os diretórios, remove repetidas, encurta nomes poluídos, localiza cada rádio no mapa e testa um terço delas por dia. As que não respondem saem da lista. O site lê o resultado sem precisar de uma versão nova. Se um diretório falhar e o catálogo encolher demais, a tarefa para e o anterior continua valendo.
+- **Catálogo:** a tarefa [`catalog.yml`](.github/workflows/catalog.yml) junta os diretórios, remove repetidas, encurta nomes poluídos, localiza cada rádio no mapa e testa um terço delas por dia. As que falham em testes seguidos saem da lista. O site lê o resultado sem precisar de uma versão nova. Se um diretório falhar e o catálogo encolher demais, a tarefa para e o anterior continua valendo.
 - **Busca:** o navegador baixa um arquivo compacto, e toda a busca roda nele, em um Web Worker.
 - **Buscadores e prévias de link:** o build gera páginas prontas para rádios, cidades, países e estilos, com `sitemap.xml` e dados estruturados.
 
