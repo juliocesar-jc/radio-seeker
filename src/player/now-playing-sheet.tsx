@@ -85,6 +85,9 @@ export function NowPlayingSheet({ track }: { track: Track | null }) {
             >
               <motion.div
                 data-player
+                // Measured on the screen, like the dock: the page behind may be scrolled.
+                layoutRoot
+                layoutScroll
                 tabIndex={-1}
                 ref={sheet}
                 // Pulling it must not leave half of the texts selected.
