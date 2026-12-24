@@ -8,7 +8,7 @@ import { GENRE_IDS } from '@/catalog/genres';
 import { fold } from '@/catalog/text';
 import { useI18n } from '@/i18n';
 import { usePosition } from '@/lib/use-position';
-import { SwitchRow } from '@/settings/settings-menu';
+import { SwitchRow } from '@/settings/switch-row';
 import { Chip } from '@/ui/button';
 import { Flag } from '@/ui/flag';
 import { showToast } from '@/ui/toast';

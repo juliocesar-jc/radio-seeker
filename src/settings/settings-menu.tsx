@@ -9,7 +9,7 @@ import {
   Sun,
 } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
-import { Popover, Switch } from 'radix-ui';
+import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { useUpdate } from '@/app/update';
 import { useCatalogInfo } from '@/catalog/use-catalog';
@@ -19,6 +19,7 @@ import { useMedia } from '@/lib/use-media';
 import { Button, IconButton } from '@/ui/button';
 import { Segmented } from '@/ui/segmented';
 import { useSettings } from './store';
+import { SwitchRow } from './switch-row';
 import { changeTheme } from './theme';
 
 const SHORTCUTS = [
@@ -49,7 +50,14 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function SettingsMenu({ className }: { className?: string }) {
+export default function SettingsMenu({
+  className,
+  opened,
+}: {
+  className?: string;
+  /** It was asked for before it was here. */
+  opened: boolean;
+}) {
   const i18n = useI18n();
   const { t } = i18n;
   const { theme, locale, start, tuningNoise, touch, update } = useSettings();
@@ -58,7 +66,7 @@ export function SettingsMenu({ className }: { className?: string }) {
   const hasKeyboard = useMedia('(pointer: fine)');
 
   return (
-    <Popover.Root>
+    <Popover.Root defaultOpen={opened}>
       <Popover.Trigger asChild>
         <IconButton label={t('settings.title')} className={className}>
           <GearSix />
@@ -205,29 +213,5 @@ export function SettingsMenu({ className }: { className?: string }) {
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
-  );
-}
-
-export function SwitchRow({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the Radix switch renders a real button inside.
-    <label className="flex items-center justify-between gap-4 text-[15px]">
-      {label}
-      <Switch.Root
-        checked={checked}
-        onCheckedChange={onChange}
-        className="relative h-7 w-12 shrink-0 rounded-full bg-line-strong transition-colors data-[state=checked]:bg-glow"
-      >
-        <Switch.Thumb className="block size-5 translate-x-1 rounded-full bg-white transition-transform duration-200 ease-out-soft data-[state=checked]:translate-x-6" />
-      </Switch.Root>
-    </label>
   );
 }

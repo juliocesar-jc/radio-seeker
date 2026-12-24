@@ -13,17 +13,16 @@ import {
 import { Dock } from '@/dock/dock';
 import { leaveRoom, useRoom } from '@/focus/store';
 import { useI18n } from '@/i18n';
+import { lazyPiece } from '@/lib/lazy-piece';
 import { EASE_OUT_CSS, isCalm } from '@/lib/motion';
 import { useDiary } from '@/library/diary';
-import { MiniWindow } from '@/player/mini-window';
 import { type Track, useNowPlaying } from '@/player/now-playing';
-import { NowPlayingSheet } from '@/player/now-playing-sheet';
 import { isActive, usePlayer } from '@/player/store';
 import { useFailureToast } from '@/player/use-failure-toast';
 import { useKeptAlarm } from '@/player/use-kept-alarm';
 import { useMediaSession } from '@/player/use-media-session';
 import { useTouch } from '@/player/use-touch';
-import { SettingsMenu } from '@/settings/settings-menu';
+import { SettingsButton } from '@/settings/settings-button';
 import { useDocumentPreferences } from '@/settings/theme';
 import { usePrivacyNote } from '@/settings/use-privacy-note';
 import { closeShare, useSharing } from '@/share/store';
@@ -45,6 +44,8 @@ const ShareSheet = lazy<ComponentType>(() => import('@/share/share-sheet').catch
 const Room = lazy<ComponentType<{ track: Track | null }>>(() =>
   import('@/focus/room').catch(missing),
 );
+
+const NowPlayingSheet = lazyPiece(() => import('@/player/now-playing-sheet'));
 
 function Missing() {
   const { t } = useI18n();
@@ -105,6 +106,7 @@ export function Shell() {
   }, [station, track]);
   const sharing = useOnce(useSharing((s) => s.station !== null));
   const inRoom = useOnce(useRoom((s) => s.open));
+  const inPlayer = useOnce(station !== null);
   const onGlobe = pathname === '/';
   // These pages open with a picture that goes up behind the header.
   const overPicture = /^\/(city|country|genre)\//.test(pathname);
@@ -141,7 +143,7 @@ export function Shell() {
         >
           <Logo compact={onGlobe} />
         </Link>
-        <SettingsMenu className={onGlobe ? 'glass' : undefined} />
+        <SettingsButton className={onGlobe ? 'glass' : undefined} />
       </header>
       <main
         ref={main}
@@ -153,8 +155,7 @@ export function Shell() {
       </main>
       {!onGlobe && <div aria-hidden="true" className="dock-fade" />}
       <Dock track={track} />
-      <NowPlayingSheet track={track} />
-      <MiniWindow track={track} />
+      <Suspense>{inPlayer && <NowPlayingSheet track={track} />}</Suspense>
       <Suspense>
         {sharing && <ShareSheet />}
         {inRoom && <Room track={track} />}

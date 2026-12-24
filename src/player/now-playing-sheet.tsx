@@ -43,7 +43,7 @@ const PULL_PX = 120;
 /** These have uses of their own for a drag. */
 const CONTROLS = 'button,a,input,[role=slider],[role=menu]';
 
-export function NowPlayingSheet({ track }: { track: Track | null }) {
+export default function NowPlayingSheet({ track }: { track: Track | null }) {
   const { t } = useI18n();
   const station = usePlayer((s) => s.station);
   const expanded = usePlayer((s) => s.expanded);

@@ -733,6 +733,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
     },
   }));
 
+  const shownCounts = useRef(counts);
   useEffect(() => {
     if (styled.current.theme === theme && styled.current.locale === locale) return;
     styled.current = { theme, locale };
@@ -749,6 +750,10 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
   }, [theme, locale]);
 
   useEffect(() => {
+    // The rest of the catalogue often brings the same numbers, and drawing them again would be felt.
+    const known = shownCounts.current;
+    if (known?.length === counts.length && known.every((n, i) => n === counts[i])) return;
+    shownCounts.current = counts;
     if (map.current) setStations(map.current, toFeatures(places, counts, latest.current.start));
   }, [places, counts]);
 

@@ -4,8 +4,8 @@ import { usePage } from '@/app/use-page';
 import { useI18n } from '@/i18n';
 import { Button } from '@/ui/button';
 import { PRIVACY } from './privacy-messages';
-import { SwitchRow } from './settings-menu';
 import { useSettings } from './store';
+import { SwitchRow } from './switch-row';
 
 function eraseAll() {
   try {

@@ -11,19 +11,18 @@ import {
 import { Link, useLocation } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { type RefObject, Suspense, useLayoutEffect, useRef } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import type { MessageKey } from '@/i18n/pt';
 import { feel } from '@/lib/haptics';
+import { lazyPiece } from '@/lib/lazy-piece';
 import { EASE_OUT_CSS, isCalm, SPRINGS } from '@/lib/motion';
 import { useIsDesktop, useIsFlat } from '@/lib/use-media';
 import { Countdown } from '@/player/countdown';
-import { MiniWindowButton } from '@/player/mini-window';
 import type { Track } from '@/player/now-playing';
-import { SleepButton } from '@/player/sleep-button';
 import { usePlayer } from '@/player/store';
-import { PlayButton, Transport, Volume } from '@/player/transport';
+import { PlayButton, Transport } from '@/player/transport';
 import { TuningText } from '@/player/tuning-text';
 import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
@@ -37,6 +36,8 @@ const TABS: { to: '/' | '/discover' | '/search' | '/library'; label: MessageKey;
   { to: '/search', label: 'nav.search', icon: MagnifyingGlass },
   { to: '/library', label: 'nav.library', icon: Books },
 ];
+
+const PlayerTools = lazyPiece(() => import('@/player/player-tools'));
 
 /** Publishes the dock's height so pages and floating pieces can stay clear of it. */
 function useDockHeight(ref: RefObject<HTMLElement | null>, onSide: boolean) {
@@ -138,9 +139,10 @@ export function Dock({ track }: { track: Track | null }) {
                   <NowBar station={station} track={track} />
                   <Transport />
                   <FavoriteButton station={station} />
-                  <SleepButton />
-                  <Volume />
-                  <MiniWindowButton />
+                  {/* As wide as what is coming. */}
+                  <Suspense fallback={<span className="w-56 shrink-0" />}>
+                    <PlayerTools track={track} />
+                  </Suspense>
                   <ExpandButton />
                 </motion.div>
               )}
