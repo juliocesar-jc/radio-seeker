@@ -31,6 +31,8 @@ beforeEach(() => {
   usePlayer.setState({ station: null, status: 'idle', queue: [], volume: 0.8, muted: false });
   useLibrary.setState({ recents: [] });
   vi.clearAllMocks();
+  vi.stubGlobal('navigator', { onLine: true });
+  vi.stubGlobal('window', new EventTarget());
 });
 afterEach(() => {
   player().setAlarm(null);
@@ -48,6 +50,18 @@ describe('player', () => {
     events.onFailure('offline');
     expect(player()).toMatchObject({ status: 'failed', failure: 'offline' });
     expect(isActive(player().status)).toBe(false);
+  });
+
+  it('returns with the network, unless the listener gave up', () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    player().play(a);
+    events.onFailure('offline');
+    window.dispatchEvent(new Event('online'));
+    expect(player().status).toBe('connecting');
+    events.onFailure('offline');
+    player().pause();
+    window.dispatchEvent(new Event('online'));
+    expect(player().status).toBe('paused');
   });
 
   it('goes round the queue in both directions', () => {

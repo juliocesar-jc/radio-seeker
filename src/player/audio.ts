@@ -11,7 +11,7 @@ export interface AudioEvents {
 }
 
 const CONNECT_TIMEOUT = 14_000;
-const MAX_RECONNECTS = 3;
+const MAX_RECONNECTS = 4;
 const HEALTHY_AFTER = 60_000;
 
 /** iOS suspends Web Audio when the screen locks, which would stop the radio. */
@@ -192,33 +192,28 @@ export function createAudio(events: AudioEvents) {
 
     const reconnect = async () => {
       if (current !== session || signal.aborted) return;
-      controller.abort();
-      clearTimeout(stalled);
       // A drop after a long healthy stretch is a new problem, not the same one again.
-      if (performance.now() - healthySince > HEALTHY_AFTER) reconnects = 0;
-      if (reconnects >= MAX_RECONNECTS) {
-        release();
-        return events.onFailure('offline');
-      }
-      events.onBuffering();
-      stopHls?.();
-      teardown = null;
-      await new Promise((resolve) => setTimeout(resolve, 700 * 2 ** reconnects));
-      if (current !== session) return;
+      let tries = performance.now() - healthySince > HEALTHY_AFTER ? 0 : reconnects;
       const url =
         location.protocol === 'https:'
           ? station.stream.replace(/^http:/, 'https:')
           : station.stream;
-      try {
-        await connect(element, url, isHls(station));
+      while (tries < MAX_RECONNECTS) {
+        events.onBuffering();
+        release();
+        // A network that just went away needs a moment: each try waits twice as long.
+        await new Promise((resolve) => setTimeout(resolve, 700 * 2 ** tries));
         if (current !== session) return;
-        events.onPlaying();
-        watch(station, element, current, reconnects + 1);
-      } catch {
-        if (current === session) watchFailed();
+        tries++;
+        try {
+          await connect(element, url, isHls(station));
+          if (current !== session) return;
+          watch(station, element, current, tries);
+          return events.onPlaying();
+        } catch {
+          if (current !== session) return;
+        }
       }
-    };
-    const watchFailed = () => {
       release();
       events.onFailure('offline');
     };

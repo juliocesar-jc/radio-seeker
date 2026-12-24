@@ -70,3 +70,27 @@ test('skips by swiping the bar on a phone', async ({ page, isMobile }) => {
   await expect(bar).not.toHaveAttribute('aria-label', before);
   await expect(page.getByRole('dialog')).toBeHidden();
 });
+
+test('comes back by itself when the network returns', async ({ page, context }) => {
+  await page.goto('/search?q=jazz');
+  let up = false;
+  let asked = 0;
+  await page.route(
+    (url) => url.hostname !== '127.0.0.1',
+    (route) => {
+      if (route.request().resourceType() !== 'media' || up) return route.fallback();
+      asked++;
+      return route.abort();
+    },
+  );
+  await expect(page.locator('article button').first()).toBeVisible();
+  await context.setOffline(true);
+  await page.locator('article button').first().click();
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await expect(page.getByText(/sem internet|sem conexão/i).first()).toBeVisible();
+  up = true;
+  await context.setOffline(false);
+  await expect(
+    page.locator('[data-console]').getByRole('button', { name: 'Pausar' }),
+  ).toBeVisible();
+});

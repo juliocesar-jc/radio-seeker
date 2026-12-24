@@ -61,10 +61,19 @@ export function audio(): AudioEngine {
       if (status === 'connecting' && station) onListening(station);
     },
     onBuffering: () => usePlayer.setState({ status: 'reconnecting' }),
-    onFailure: (failure) => usePlayer.setState({ status: 'failed', failure }),
+    onFailure: (failure) => {
+      usePlayer.setState({ status: 'failed', failure });
+      // The station is fine, it was our network: it comes back together with it.
+      if (!navigator.onLine) window.addEventListener('online', resume, { once: true });
+    },
     onBlocked: () => usePlayer.setState({ status: 'paused' }),
   });
   return engine;
+}
+
+function resume() {
+  const { status, station, play } = usePlayer.getState();
+  if (status === 'failed' && station) play(station);
 }
 
 function onListening(station: Station) {
