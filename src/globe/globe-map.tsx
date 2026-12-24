@@ -28,6 +28,7 @@ import { darkness, nightTiles, registerNight } from './night';
 import { landOutline } from './outline';
 import { PALETTES } from './palette';
 import { sendSignal } from './signal';
+import { staticNoise } from './static';
 import {
   buildStyle,
   CORE_OPACITY,
@@ -56,6 +57,8 @@ export interface GlobeHandle {
   flyTo: (at: { lat: number; lon: number }, zoom?: number, whirl?: boolean) => void;
   /** Turns the whole planet towards a point. */
   turnTo: (at: { lat: number; lon: number }) => void;
+  /** Goes slowly around a point until the returned function is called. */
+  orbit: (around: { lat: number; lon: number }) => () => void;
   zoomBy: (delta: number) => void;
   reset: () => void;
 }
@@ -94,6 +97,9 @@ interface GlobeMapProps {
 }
 
 const SPIN_DEGREES_PER_SECOND = 2.2;
+const ORBIT_ZOOM = 5.1;
+const ORBIT_DEGREES_PER_SECOND = 2.4;
+const ORBIT_EASE_MS = 3200;
 /** The planet arrives spinning and settles, like a globe someone just flicked. */
 const FLICK_DEGREES = 70;
 const FLICK_SECONDS = 0.75;
@@ -259,20 +265,26 @@ export function GlobeMap(props: GlobeMapProps) {
       <div
         ref={sea}
         aria-hidden="true"
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full"
         style={{ background: PALETTES[theme].water }}
-      />
+      >
+        <div className="tuning-static" style={{ backgroundImage: staticNoise() }} />
+        <div className="tuning-band" />
+      </div>
       {painted && <Planet {...props} sea={sea} />}
     </div>
   );
 }
 
 function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }) {
-  const { ref, sea, places, counts, playing, signal, highlighted, highlightedName = '' } = props;
+  const { ref, sea, places, counts, start, settled, playing, signal, highlighted } = props;
+  const { highlightedName = '' } = props;
   const container = useRef<HTMLDivElement>(null);
   const limb = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
   const markers = useRef<{ playing: Marker; highlighted: Marker } | null>(null);
+  /** Somebody is only looking, and the camera goes around the tower. */
+  const orbiting = useRef(false);
   /** Frame of the surprise spin, 0 when the planet is not being whirled. */
   const whirling = useRef(0);
   const latest = useRef(props);
@@ -423,7 +435,8 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       resting = setTimeout(() => {
         const busy = latest.current.still || latest.current.covered || document.hidden;
         const near = instance.getZoom() > planetZoom(element) + 0.8;
-        if (busy || near || whirling.current || instance.isMoving()) return rest();
+        if (busy || near || orbiting.current || whirling.current || instance.isMoving())
+          return rest();
         spinning = true;
         drifting = true;
         begun = last = performance.now();
@@ -532,7 +545,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
     instance.on('mouseout', () => latest.current.onHover(null));
     instance.on('movestart', () => latest.current.onHover(null));
     instance.on('moveend', () => {
-      if (spinning || whirling.current) return;
+      if (spinning || whirling.current || orbiting.current) return;
       const [dx, dy] = visualOffset(element, latest.current.offsetX, latest.current.sheet);
       const { lat, lng } = instance
         .unproject([element.clientWidth / 2 + dx, element.clientHeight / 2 + dy])
@@ -596,6 +609,38 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       if (!element) return;
       element.dispatchEvent(new Event('pointerdown'));
       map.current?.flyTo({ center: [lon, lat * 0.8], zoom: planetZoom(element), speed: 0.9 });
+    },
+    orbit({ lat, lon }) {
+      const instance = map.current;
+      const element = container.current;
+      if (!instance || !element) return () => {};
+      element.dispatchEvent(new Event('pointerdown'));
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      orbiting.current = true;
+      instance.easeTo({
+        center: [lon, lat],
+        zoom: ORBIT_ZOOM,
+        // The words are below.
+        offset: [0, -element.clientHeight * 0.06],
+        duration: calm ? 0 : ORBIT_EASE_MS,
+      });
+      let frame = 0;
+      let last = performance.now();
+      const start = last + ORBIT_EASE_MS;
+      const turn = (now: number) => {
+        frame = requestAnimationFrame(turn);
+        const dt = Math.min(64, now - last) / 1000;
+        last = now;
+        if (now < start || document.hidden) return;
+        const speed = ORBIT_DEGREES_PER_SECOND * Math.min(1, (now - start) / ORBIT_EASE_MS);
+        instance.setBearing(instance.getBearing() + speed * dt);
+      };
+      if (!calm) frame = requestAnimationFrame(turn);
+      return () => {
+        cancelAnimationFrame(frame);
+        orbiting.current = false;
+        if (map.current) instance.easeTo({ bearing: 0, offset: [0, 0], duration: calm ? 0 : 900 });
+      };
     },
     zoomBy(delta) {
       container.current?.dispatchEvent(new Event('pointerdown'));
@@ -670,14 +715,23 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
     return () => void instance.off('moveend', land);
   }, [named]);
 
-  // The signal travels from the last city to the new one.
-  const last = useRef<Place | null>(null);
+  // The signal travels from the last city to the new one, and the first time from the listener's.
+  const last = useRef<{ lat: number; lon: number } | null>(settled ? playing : start);
+  /** When the wave gets there. The tower goes up with it. */
+  const arrives = useRef(0);
   useEffect(() => {
     const from = last.current;
+    if (!map.current || !playing) return;
     last.current = playing;
-    if (!map.current || !from || !playing || from.index === playing.index) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    return sendSignal(map.current, from, playing, PALETTES[styled.current.theme].signal);
+    if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const { lasts, stop } = sendSignal(
+      map.current,
+      from,
+      playing,
+      PALETTES[styled.current.theme].beacon,
+    );
+    arrives.current = performance.now() + lasts;
+    return stop;
   }, [playing]);
 
   /** When the tower started to be put up, and where. */
@@ -701,6 +755,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       const { clientWidth, clientHeight } = instance.getContainer();
       const inSight =
         !whirling.current &&
+        performance.now() > arrives.current &&
         at.x > 0 &&
         at.y > 0 &&
         at.x < clientWidth &&

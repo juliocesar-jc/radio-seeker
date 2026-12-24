@@ -3,7 +3,6 @@ import type { ExpressionSpecification, LayerSpecification, StyleSpecification } 
 import type { Locale } from '@/i18n';
 import { NIGHT_MAX_ZOOM, nightShape, nightTiles } from './night';
 import type { GlobePalette } from './palette';
-import { SIGNAL } from './signal';
 import { GROUND } from './world';
 
 export const STATIONS = 'stations';
@@ -177,11 +176,6 @@ export function buildStyle(
       [STATIONS_FAR]: { type: 'geojson', data: stations, maxzoom: 0 },
       // In one piece too, for the same reason.
       [OUTLINE]: { type: 'geojson', data: coasts, maxzoom: 0, tolerance: 0 },
-      [SIGNAL]: {
-        type: 'geojson',
-        lineMetrics: true,
-        data: { type: 'FeatureCollection', features: [] },
-      },
     },
     layers: [
       // Until the detailed map arrives, or without a connection: sea, and a rough drawing of the land.
@@ -271,24 +265,6 @@ export function buildStyle(
           'circle-stroke-color': palette.hub,
           'circle-stroke-width': 1.2,
           'circle-stroke-opacity': 0.75,
-        },
-      },
-      {
-        id: SIGNAL,
-        type: 'line',
-        source: SIGNAL,
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-width': ['interpolate', ['linear'], ['zoom'], 0, 3.5, 6, 5],
-          'line-gradient': [
-            'interpolate',
-            ['linear'],
-            ['line-progress'],
-            0,
-            'rgba(0,0,0,0)',
-            1,
-            'rgba(0,0,0,0)',
-          ],
         },
       },
       ...lights(STATIONS_FAR, '', glowOpacity(palette.glow), CORE_OPACITY, { maxzoom: NEAR + 1 }),

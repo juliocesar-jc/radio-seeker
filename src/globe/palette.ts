@@ -21,9 +21,7 @@ export interface GlobePalette {
   dayStationCore: string;
   /** Opacity of the halo of light around each place. */
   glow: number;
-  /** The wave between two cities. */
-  signal: string;
-  /** The station on air. */
+  /** The station on air, and the wave that travels to it. */
   beacon: BeaconLook;
   hub: string;
   atmosphere: number;
@@ -46,7 +44,6 @@ export const PALETTES: Record<ResolvedTheme, GlobePalette> = {
     dayStation: '#e8883a',
     dayStationCore: '#ffc98a',
     glow: 0.42,
-    signal: '#ff5c3f',
     beacon: { color: '255 92 63', bright: '255 176 146', deep: '150 34 18', pale: '255 240 228' },
     hub: '#8fa5c0',
     atmosphere: 0.55,
@@ -67,7 +64,6 @@ export const PALETTES: Record<ResolvedTheme, GlobePalette> = {
     dayStation: '#e63c00',
     dayStationCore: '#e63c00',
     glow: 0.4,
-    signal: '#ff4d12',
     beacon: { color: '255 77 18', bright: '255 164 118', deep: '168 38 0', pale: '255 240 228' },
     hub: '#8ea6f5',
     limb: 'rgb(16 38 128 / 0.55)',

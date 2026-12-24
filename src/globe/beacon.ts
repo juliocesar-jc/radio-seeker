@@ -59,6 +59,28 @@ export interface BeaconLook {
 
 const rgba = (color: string, alpha: number) => `rgb(${color} / ${Math.max(0, alpha).toFixed(3)})`;
 
+/** The tower lands, and the ground feels it: two rings that run away from its feet. */
+function shockwave(
+  ctx: CanvasRenderingContext2D,
+  { east, north }: Pose,
+  look: BeaconLook,
+  built: number,
+) {
+  ctx.save();
+  ctx.translate(BEACON_PX / 2, BEACON_PX / 2);
+  ctx.transform(east[0], east[1], north[0], north[1], 0, 0);
+  for (const late of [0, 0.16]) {
+    const t = Math.min(1, Math.max(0, (built - late) / 0.7));
+    if (!t || t === 1) continue;
+    ctx.strokeStyle = rgba(late ? look.pale : look.color, (1 - t) ** 1.4 * (late ? 0.6 : 1));
+    ctx.lineWidth = (late ? 2 : 5) * (1 - t) + 0.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 6 + (1 - (1 - t) ** 3) * (BEACON_PX / 2 - 12), 0, TURN);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /**
  * The station on air: a radio tower standing on the planet, sending its waves over the ground.
  * Drawn on a small canvas of its own, so its movement never makes the map draw again.
@@ -111,6 +133,10 @@ export function drawBeacon(
     ctx.fill();
     ctx.restore();
   }
+
+  // Not there yet: the wave that brings it is still on its way.
+  if (built <= 0) return;
+  if (built < 1) shockwave(ctx, pose, look, built);
 
   ctx.save();
   ctx.translate(middle, middle);
