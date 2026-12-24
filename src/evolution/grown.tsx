@@ -52,7 +52,7 @@ export function Grown({ copy }: { copy: Copy }) {
             className="flex flex-col-reverse justify-end border-t border-line-strong pt-4"
           >
             <dt className="mt-2 text-[15px] text-muted text-pretty">{label}</dt>
-            <dd className="narrow flex items-baseline gap-3 text-[clamp(3rem,9vw,5.5rem)] leading-none">
+            <dd className="narrow flex items-baseline gap-3 text-[clamp(2.75rem,6.6vw,4.75rem)] leading-none">
               <span className="flex items-center gap-1.5 text-[0.4em] text-muted">
                 {number(from)} <ArrowRight weight="bold" className="text-[0.6em]" />
               </span>
