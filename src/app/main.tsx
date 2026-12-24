@@ -17,3 +17,10 @@ createRoot(root).render(
     <RouterProvider router={router} />
   </StrictMode>,
 );
+
+// The globe is the heaviest page. Once the first one has settled, it gets ready in the background.
+addEventListener('load', () => {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (connection?.saveData) return;
+  setTimeout(() => void import('@/globe/globe-page').catch(() => {}), 2500);
+});
