@@ -1,4 +1,4 @@
-import { MoonStars } from '@phosphor-icons/react';
+import { Alarm, MoonStars } from '@phosphor-icons/react';
 import clsx from 'clsx';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
@@ -7,7 +7,9 @@ import { useNow } from '@/lib/use-now';
 import { usePlayer } from '@/player/store';
 import { IconButton } from '@/ui/button';
 import { menuItem, menuPanel } from '@/ui/menu';
+import { tip } from '@/ui/tooltip';
 import { AlarmDialog } from './alarm-dialog';
+import { Countdown } from './countdown';
 
 const MINUTES = [15, 30, 45, 60, 90];
 
@@ -19,54 +21,49 @@ export function SleepButton() {
   const sleepFor = usePlayer((s) => s.sleepFor);
   const alarm = usePlayer((s) => s.alarm);
   const [setting, setSetting] = useState(false);
-  const now = useNow();
+  // Draws it again every minute. That clock can be almost a minute late, so it is not the one read.
+  useNow();
   const wakes = alarm && i18n.time(new Date(alarm.at));
-  const left = sleepAt ? Math.max(1, Math.ceil((sleepAt - now.getTime()) / 60_000)) : null;
+  const left = sleepAt ? Math.max(1, Math.ceil((sleepAt - Date.now()) / 60_000)) : null;
+  const label = [
+    left ? t('player.sleepLeft', { n: left }) : t('player.sleep'),
+    wakes && t('alarm.on', { time: wakes }),
+  ]
+    .filter(Boolean)
+    .join('. ');
   return (
     <>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
-          <IconButton
-            label={[
-              left ? t('player.sleepLeft', { n: left }) : t('player.sleep'),
-              wakes && t('alarm.on', { time: wakes }),
-            ]
-              .filter(Boolean)
-              .join('. ')}
-            className={clsx('relative', (left || wakes) && 'text-tuned!')}
-          >
-            {left && (
-              // Empties as the time runs out.
-              <svg viewBox="0 0 44 44" aria-hidden="true" className="absolute inset-0 -rotate-90">
-                <circle
-                  cx="22"
-                  cy="22"
-                  r="20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  pathLength="1"
-                  strokeDasharray={`${Math.min(1, left / Math.max(1, sleepFor))} 1`}
-                  className="transition-[stroke-dasharray] duration-1000"
-                />
-              </svg>
-            )}
-            <MoonStars
-              weight={left ? 'fill' : 'regular'}
-              className={clsx(wakes && !left && '-translate-y-1.5')}
-            />
-            {wakes && !left && (
-              <span className="narrow absolute inset-x-0 bottom-1.5 text-center text-xs leading-none whitespace-nowrap">
-                {wakes}
-              </span>
-            )}
-            {left && (
-              <span className="narrow absolute right-0 bottom-0.5 text-xs leading-none">
-                {left}
-              </span>
-            )}
-          </IconButton>
+          {left || wakes ? (
+            <button
+              type="button"
+              aria-label={label}
+              {...tip(label)}
+              className="relative inline-flex h-9 shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-tuned/15 px-3 text-sm font-semibold text-tuned transition-transform active:scale-96 pointer-coarse:h-11"
+            >
+              {left && sleepAt && (
+                <>
+                  {/* Empties as the time runs out. */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 origin-left bg-tuned/20 transition-transform duration-1000 ease-linear"
+                    style={{ transform: `scaleX(${Math.min(1, left / Math.max(1, sleepFor))})` }}
+                  />
+                  <MoonStars weight="fill" className="relative text-lg" />
+                  <span className="relative">
+                    <Countdown until={sleepAt} />
+                  </span>
+                </>
+              )}
+              {wakes && <Alarm weight="fill" className="relative text-lg" />}
+              {wakes && !left && <span className="tabular-nums">{wakes}</span>}
+            </button>
+          ) : (
+            <IconButton label={label}>
+              <MoonStars />
+            </IconButton>
+          )}
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content side="top" sideOffset={12} className={menuPanel}>

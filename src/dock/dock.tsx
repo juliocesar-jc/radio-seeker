@@ -5,6 +5,7 @@ import {
   GlobeHemisphereWest,
   type Icon,
   MagnifyingGlass,
+  MoonStars,
   SquaresFour,
 } from '@phosphor-icons/react';
 import { Link, useLocation } from '@tanstack/react-router';
@@ -16,6 +17,7 @@ import { useI18n } from '@/i18n';
 import type { MessageKey } from '@/i18n/pt';
 import { EASE_OUT_CSS, isCalm, SPRINGS } from '@/lib/motion';
 import { useIsDesktop, useIsFlat } from '@/lib/use-media';
+import { Countdown } from '@/player/countdown';
 import { MiniWindowButton } from '@/player/mini-window';
 import type { Track } from '@/player/now-playing';
 import { SleepButton } from '@/player/sleep-button';
@@ -252,6 +254,8 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
   const setExpanded = usePlayer((s) => s.setExpanded);
   const status = usePlayer((s) => s.status);
   const text = useStatusText(track);
+  const sleepAt = usePlayer((s) => s.sleepAt);
+  const isDesktop = useIsDesktop();
   const expanded = usePlayer((s) => s.expanded);
   const skip = usePlayer((s) => s.skip);
   const single = usePlayer((s) => s.queue.length < 2);
@@ -303,11 +307,20 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
         >
           {station.name}
         </TuningText>
-        {text ? (
-          <span className="block truncate text-[13px] text-muted">{text}</span>
-        ) : (
-          <StationOrigin station={station} className="text-[13px] text-muted" />
-        )}
+        <span className="flex items-center gap-2 text-[13px] text-muted">
+          {/* On phones the timer lives in the player: this is what tells it is running. */}
+          {sleepAt && !isDesktop && (
+            <span className="flex shrink-0 items-center gap-1 font-semibold text-tuned">
+              <MoonStars weight="fill" />
+              <Countdown until={sleepAt} />
+            </span>
+          )}
+          {text ? (
+            <span className="block truncate">{text}</span>
+          ) : (
+            <StationOrigin station={station} className="min-w-0" />
+          )}
+        </span>
       </span>
     </motion.button>
   );
