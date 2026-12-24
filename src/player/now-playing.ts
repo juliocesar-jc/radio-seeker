@@ -1,10 +1,30 @@
 import { useEffect, useState } from 'react';
 import type { Station } from '@/catalog/format';
+import { httpUrl } from '@/catalog/urls';
 
 export interface Track {
   title: string;
   artist: string;
   cover?: string;
+}
+
+const MAX_TEXT = 200;
+
+const text = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'number'
+    ? String(value).trim().slice(0, MAX_TEXT)
+    : '';
+
+/** Anyone can run a station, and this comes straight from their server: only plain text gets in. */
+export function safeTrack(value: unknown): Track | null {
+  const { title, artist, cover } = (value ?? {}) as Record<string, unknown>;
+  if (!text(title)) return null;
+  const image = typeof cover === 'string' ? httpUrl(cover) : '';
+  return {
+    title: text(title),
+    artist: text(artist),
+    cover: image.startsWith('https:') ? image : undefined,
+  };
 }
 
 type Reader = (signal: AbortSignal) => Promise<Track | null>;
@@ -75,10 +95,12 @@ const icecast =
       }
     });
     if (!mount?.title) return null;
-    return mount.artist ? { title: mount.title, artist: mount.artist } : splitTitle(mount.title);
+    return mount.artist
+      ? { title: mount.title, artist: mount.artist }
+      : splitTitle(String(mount.title));
   };
 
-function readerFor(station: Station): Reader | null {
+export function readerFor(station: Station): Reader | null {
   if (station.source === 'lautfm') return lautfm(station.id.replace(/^laut-/, ''));
   if (station.source === 'somafm') return somafm(station.id.replace(/^soma-/, ''));
   const slug = /radioking\.com\/radio\/([\w-]+)/.exec(station.homepage)?.[1];
@@ -101,7 +123,7 @@ export function useNowPlaying(station: Station | null, active: boolean): Track |
     let failures = 0;
     const poll = async () => {
       try {
-        const track = await read(controller.signal);
+        const track = safeTrack(await read(controller.signal));
         failures = 0;
         setState({ id: station.id, track });
       } catch {

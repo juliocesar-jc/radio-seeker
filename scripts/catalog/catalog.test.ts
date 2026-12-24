@@ -118,6 +118,11 @@ describe('addresses', () => {
       '172.20.0.1',
       '[::1]',
       'nas.local',
+      'router',
+      'printer.home.arpa',
+      'app.localhost',
+      '100.64.0.1',
+      '2130706433',
     ])
       expect(httpUrl(`http://${host}/live`)).toBe('');
     expect(httpUrl('https://10.stmip.net:8794/')).toBe('https://10.stmip.net:8794/');

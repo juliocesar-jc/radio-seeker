@@ -6,9 +6,9 @@ const legacy = JSON.stringify([
   {
     stationuuid: 'u1',
     name: ' Mix FM\n',
-    url: 'http://a/1',
-    url_resolved: 'https://a/1',
-    favicon: 'http://a/l.png',
+    url: 'http://a.example/1',
+    url_resolved: 'https://a.example/1',
+    favicon: 'http://a.example/l.png',
     tags: 'pop,rock',
     countrycode: 'BR',
     codec: 'AAC+',
@@ -24,8 +24,8 @@ describe('favorites from the first version', () => {
     expect(station).toMatchObject({
       id: 'u1',
       name: 'Mix FM',
-      stream: 'https://a/1',
-      logo: 'https://a/l.png',
+      stream: 'https://a.example/1',
+      logo: 'https://a.example/l.png',
       codec: 'AAC',
       secure: true,
       tags: ['pop', 'rock'],
@@ -38,6 +38,6 @@ describe('favorites from the first version', () => {
 
 it('exports a playlist other players understand', () => {
   expect(toM3u(convertLegacyFavorites(legacy))).toBe(
-    '#EXTM3U\n#EXTINF:-1 tvg-logo="https://a/l.png",Mix FM\nhttps://a/1\n',
+    '#EXTM3U\n#EXTINF:-1 tvg-logo="https://a.example/l.png",Mix FM\nhttps://a.example/1\n',
   );
 });
