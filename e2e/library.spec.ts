@@ -47,7 +47,11 @@ test('opens a window over the city of a favorite and plays it', async ({ page })
   await expect(cities.getByRole('button', { name: 'Pausar' })).toBeVisible();
 });
 
-test('keeps favourites in a collection and sends it in a link', async ({ page, isMobile }) => {
+test('keeps favourites in a collection and sends it in a link', async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
   await page.goto('/search?q=jazz');
   const hearts = page.locator('article').getByRole('button', { name: 'Adicionar às favoritas' });
   await hearts.first().click();
@@ -70,7 +74,8 @@ test('keeps favourites in a collection and sends it in a link', async ({ page, i
   if (isMobile) expect(await page.evaluate(() => innerWidth)).toBe(page.viewportSize()?.width);
 
   if (!isMobile) {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    if (browserName === 'chromium')
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await shelf.getByRole('button', { name: 'Compartilhar coleção' }).click();
     await expect(page.getByText('Link copiado')).toBeVisible();
     const link = await page.evaluate(() => navigator.clipboard.readText());

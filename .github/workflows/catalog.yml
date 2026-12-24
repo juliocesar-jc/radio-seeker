@@ -6,6 +6,10 @@ on:
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
+  # A change in how the catalog is made shows the same day.
+  push:
+    branches: [main, feat/tudo-da-lista]
+    paths: ["scripts/catalog/**", ".github/workflows/catalog.yml"]
 
 permissions:
   contents: read

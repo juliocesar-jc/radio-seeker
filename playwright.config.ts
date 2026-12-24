@@ -2,6 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4319;
 
+/** What every engine has to do: find, play, keep and speak. */
+const ENGINES = /(app|library|modes|places|search|choices|security|app-install)\.spec\.ts/;
+const own = { launchOptions: {} };
+
 /** Runs against the production build: `npm run build` first. */
 export default defineConfig({
   testDir: 'e2e',
@@ -27,6 +31,13 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // The other two engines. The planet needs a graphics card that their test builds do not have.
+    ...(process.env.ALL_BROWSERS
+      ? [
+          { name: 'firefox', use: { ...devices['Desktop Firefox'], ...own }, testMatch: ENGINES },
+          { name: 'webkit', use: { ...devices['iPhone 15'], ...own }, testMatch: ENGINES },
+        ]
+      : []),
   ],
   webServer: {
     command: `npx vite preview --port ${PORT} --strictPort --host 127.0.0.1`,
