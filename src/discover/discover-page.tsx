@@ -9,6 +9,7 @@ import { localHour } from '@/catalog/local-hour';
 import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { useHomeCountry } from '@/catalog/use-home';
 import { useI18n } from '@/i18n';
+import { JourneysShelf } from '@/journeys/journeys-shelf';
 import { useNow } from '@/lib/use-now';
 import { useSettled } from '@/lib/use-settled';
 import { useLibrary } from '@/library/store';
@@ -143,6 +144,7 @@ export function DiscoverPage() {
         stations={shelves[1] ?? null}
         seeAll={{ sort: 'trending' }}
       />
+      <JourneysShelf />
       <section>
         <ShelfHeader title={t('discover.genres')} />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">

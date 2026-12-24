@@ -51,7 +51,10 @@ export default function SoundPanel({ onClose }: { onClose: () => void }) {
               />
             ))}
           </div>
-          <fieldset className="mt-5 flex flex-wrap justify-center gap-2 max-sm:gap-1.5" disabled={!readable}>
+          <fieldset
+            className="mt-5 flex flex-wrap justify-center gap-2 max-sm:gap-1.5"
+            disabled={!readable}
+          >
             <legend className="sr-only">{t('sound.presets')}</legend>
             {(Object.keys(PRESETS) as Preset[]).map((preset) => (
               <Chip

@@ -930,6 +930,60 @@ html:active-view-transition-type(station, station-back) {
   }
 }
 
+.route-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 1rem;
+  text-align: left;
+  transition: scale 0.3s var(--ease-out-soft);
+}
+
+.route-poster:active {
+  scale: 0.98;
+}
+
+.route-art {
+  transition: scale 0.8s var(--ease-out-soft);
+}
+
+.route-poster:hover .route-art {
+  scale: 1.06;
+}
+
+.route-name {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.75rem 0.875rem 0.875rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-stretch: 115%;
+  line-height: 1.12;
+  color: #fff;
+  text-wrap: balance;
+  background: rgb(8 10 22 / 0.9);
+}
+
+.route-sun,
+.route-boat,
+.route-aurora {
+  transition: translate 0.9s var(--ease-out-soft);
+}
+
+.route-poster:hover .route-sun {
+  translate: 0 -10px;
+}
+
+.route-poster:hover .route-boat {
+  translate: 14px 1px;
+}
+
+.route-poster:hover .route-aurora {
+  translate: 6px -6px;
+}
+
 /* A knob of an amplifier, with its marks around. */
 .knob {
   position: relative;
@@ -949,7 +1003,7 @@ html:active-view-transition-type(station, station-back) {
   cursor: default;
 }
 
-.knob svg {
+.knob-marks {
   position: absolute;
   inset: 0;
 }

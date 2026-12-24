@@ -66,7 +66,7 @@ export function Knob({
           change(end ?? value + (step ?? 0));
         }}
       >
-        <svg viewBox="0 0 100 100" aria-hidden="true">
+        <svg viewBox="0 0 100 100" aria-hidden="true" className="knob-marks">
           {Array.from({ length: 11 }, (_, i) => {
             const at = i * 2 - MAX_TONE;
             const lit = value !== 0 && at !== 0 && Math.sign(at) === Math.sign(value);

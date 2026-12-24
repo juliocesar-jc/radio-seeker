@@ -5,7 +5,6 @@ import {
   MagnifyingGlass,
   Minus,
   Plus,
-  SunHorizon,
   X,
 } from '@phosphor-icons/react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
@@ -29,6 +28,7 @@ import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { Dial } from '@/dial/dial';
 import { useRoom } from '@/focus/store';
 import { useI18n } from '@/i18n';
+import { JourneysMenu } from '@/journeys/journeys-menu';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop, useIsFlat, useMedia } from '@/lib/use-media';
 import { useNow } from '@/lib/use-now';
@@ -48,7 +48,7 @@ import { MapCredits } from './map-credits';
 import { PANEL_WIDTH, PlacePanel } from './place-panel';
 import { resultsView } from './results-view';
 import { Backdrop } from './starfield';
-import { nextStop, stopTour, useTour } from './tour';
+import { useTour } from './tour';
 import { TourBar } from './tour-bar';
 
 const PlaceList = lazy(() => import('./place-list'));
@@ -341,21 +341,7 @@ export function GlobePage() {
           >
             <Crosshair className={locating ? 'animate-spin text-tuned' : undefined} />
           </IconButton>
-          <IconButton
-            label={t(tour ? 'tour.stop' : 'tour.start')}
-            aria-pressed={tour !== null}
-            className="aria-pressed:text-tuned!"
-            onClick={() => {
-              if (tour) return stopTour();
-              setOpen(null);
-              void nextStop().then(
-                (found) =>
-                  found || showToast(t(navigator.onLine ? 'tour.none' : 'error.disconnected')),
-              );
-            }}
-          >
-            <SunHorizon weight={tour ? 'fill' : 'regular'} />
-          </IconButton>
+          <JourneysMenu onStart={() => setOpen(null)} />
           {!roomy && <MapCredits />}
         </div>
       )}
