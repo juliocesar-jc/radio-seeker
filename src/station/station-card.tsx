@@ -46,11 +46,14 @@ export function StationCard({
   badge,
   className,
   enterDelay,
+  heart = false,
 }: {
   station: Station;
   onPlay: () => void;
   badge?: string;
   className?: string;
+  /** Keeps the heart in sight: saving is what the card is there for. */
+  heart?: boolean;
   /** Milliseconds before sliding in. Without it the card is simply there. */
   enterDelay?: number;
 }) {
@@ -107,7 +110,10 @@ export function StationCard({
         tabIndex={-1}
         station={station}
         size="sm"
-        className="absolute top-1.5 right-1.5 bg-black/45 text-white opacity-0 pointer-coarse:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-black/60 aria-pressed:opacity-100"
+        className={clsx(
+          'absolute top-1.5 right-1.5 bg-black/45 text-white pointer-coarse:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-black/60 aria-pressed:opacity-100',
+          !heart && 'opacity-0',
+        )}
       />
       <StationLink
         tabIndex={-1}

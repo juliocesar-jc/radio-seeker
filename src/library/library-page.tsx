@@ -1,11 +1,10 @@
-import { ClockCounterClockwise, Heart, Shuffle, Trash } from '@phosphor-icons/react';
-import { Link } from '@tanstack/react-router';
+import { Shuffle, Trash } from '@phosphor-icons/react';
 import { useState } from 'react';
+import { usePage } from '@/app/use-page';
 import { useI18n } from '@/i18n';
 import { usePlayer } from '@/player/store';
 import { StationCard } from '@/station/station-card';
-import { Button, buttonStyles } from '@/ui/button';
-import { Empty } from '@/ui/empty';
+import { Button } from '@/ui/button';
 import { Segmented } from '@/ui/segmented';
 import { showToast } from '@/ui/toast';
 import { BackupButtons } from './backup-buttons';
@@ -13,6 +12,7 @@ import { CitiesNow } from './cities-now';
 import { useDiary } from './diary';
 import { PresetRow } from './preset-row';
 import { Songs } from './songs';
+import { Starters } from './starters';
 import { useLibrary } from './store';
 
 type Tab = 'favorites' | 'recents' | 'songs';
@@ -20,6 +20,7 @@ type Tab = 'favorites' | 'recents' | 'songs';
 export function LibraryPage() {
   const i18n = useI18n();
   const { t } = i18n;
+  usePage({ title: t('library.title'), path: '/library' });
   const { favorites, recents, clearRecents } = useLibrary();
   const { toggle, play } = usePlayer();
   const songs = useDiary((s) => s.songs);
@@ -105,15 +106,10 @@ export function LibraryPage() {
           </div>
         </>
       ) : (
-        <Empty
-          icon={tab === 'favorites' ? <Heart weight="fill" /> : <ClockCounterClockwise />}
+        <Starters
           title={t(tab === 'favorites' ? 'library.empty' : 'library.recentsEmpty')}
           hint={t(tab === 'favorites' ? 'library.emptyHint' : 'library.recentsEmptyHint')}
-        >
-          <Link to="/discover" className={buttonStyles('solid')}>
-            {t('library.explore')}
-          </Link>
-        </Empty>
+        />
       )}
     </div>
   );
