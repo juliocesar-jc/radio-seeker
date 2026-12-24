@@ -1,29 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Station } from '@/catalog/format';
-import { readerFor, safeTrack, splitTitle } from './now-playing';
+import { followSongs, napFor, safeTrack } from './now-playing';
+import { type Reader, splitTitle } from './song-sources';
 
-const station = (changes: Partial<Station>) =>
-  ({
-    id: 'x',
-    source: 'radio-browser',
-    homepage: '',
-    stream: 'https://radio.example/live',
-    secure: true,
-    hls: false,
-    ...changes,
-  }) as Station;
-
-const answer = (body: unknown, ok = true) => {
-  const fetcher = vi.fn(
-    async (_url: string) => new Response(JSON.stringify(body), { status: ok ? 200 : 500 }),
-  );
-  vi.stubGlobal('fetch', fetcher);
-  return fetcher;
-};
-const read = (changes: Partial<Station>) =>
-  readerFor(station(changes))?.(new AbortController().signal);
-
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('what stations say is on air', () => {
   it('only lets plain, short text in', () => {
@@ -66,60 +48,53 @@ describe('what stations say is on air', () => {
   });
 });
 
-describe('where each station is asked', () => {
-  it('laut.fm, and stays silent between songs', async () => {
-    const fetcher = answer({ type: 'song', title: 'T', artist: { name: 'A' } });
-    expect(await read({ source: 'lautfm', id: 'laut-eins' })).toEqual({ title: 'T', artist: 'A' });
-    expect(fetcher.mock.calls[0]?.[0]).toBe('https://api.laut.fm/station/eins/current_song');
-    answer({ type: 'ad', title: 'Buy' });
-    expect(await read({ source: 'lautfm', id: 'laut-eins' })).toBeNull();
+describe('when to ask again', () => {
+  it('right after the song ends, but never too late', () => {
+    expect(napFor({}, 0)).toBe(10_000);
+    expect(napFor({ rest: 20_000 }, 0)).toBe(20_000);
+    expect(napFor({ until: 8000 }, 1000)).toBe(8500);
+    expect(napFor({ until: 600_000 }, 0)).toBe(30_000);
+    expect(napFor({ until: 1000 }, 5000)).toBe(5000);
   });
 
-  it('SomaFM and RadioKing', async () => {
-    const soma = answer({ songs: [{ title: 'T', artist: 'A', albumArt: '' }] });
-    expect(await read({ source: 'somafm', id: 'soma-groove' })).toEqual({
-      title: 'T',
-      artist: 'A',
+  const follow = (read: Reader) => {
+    vi.useFakeTimers();
+    const page = Object.assign(new EventTarget(), { hidden: false });
+    vi.stubGlobal('document', page);
+    vi.stubGlobal('window', new EventTarget());
+    const controller = new AbortController();
+    const songs: (string | undefined)[] = [];
+    followSongs({ listen: null, read }, controller.signal, (track) => songs.push(track?.title));
+    return { songs, page, stop: () => controller.abort() };
+  };
+
+  it('a server that failed for a while is asked again', async () => {
+    let asked = 0;
+    const { songs, stop } = follow(async () => {
+      asked++;
+      if (asked > 1 && asked < 6) throw new Error('down');
+      return { title: `song ${asked}`, artist: '' };
     });
-    expect(soma.mock.calls[0]?.[0]).toContain('/songs/groove.json');
-    answer({ songs: [] });
-    expect(await read({ source: 'somafm', id: 'soma-groove' })).toBeNull();
-    const king = answer({ title: 'T', artist: 'A', cover: 'https://c.example/1', extra: 1 });
-    await read({ homepage: 'https://www.radioking.com/radio/my-radio' });
-    expect(king.mock.calls[0]?.[0]).toContain('/radio/my-radio/track/current');
+    await vi.advanceTimersByTimeAsync(400_000);
+    expect(songs[0]).toBe('song 1');
+    expect(songs[1]).toBe('song 6');
+    const before = asked;
+    stop();
+    await vi.advanceTimersByTimeAsync(400_000);
+    expect(asked).toBe(before);
   });
 
-  it('the mount of an Icecast server, never its neighbour', async () => {
-    const mounts = [
-      { listenurl: 'http://radio.example:8000/other', title: 'Wrong' },
-      { listenurl: 'nonsense', title: 'Broken' },
-      { listenurl: 'http://radio.example:8000/live', title: 'A - T' },
-    ];
-    answer({ icestats: { source: mounts } });
-    expect(await read({})).toEqual({ artist: 'A', title: 'T' });
-    answer({ icestats: { source: mounts[0] } });
-    expect(await read({})).toBeNull();
-    answer({ icestats: {} });
-    expect(await read({})).toBeNull();
-  });
-
-  it('gives up on a server that never stops talking', async () => {
-    let sent = 0;
-    const endless = new ReadableStream({
-      pull(controller) {
-        sent++;
-        controller.enqueue(new Uint8Array(64 * 1024).fill(32));
-      },
+  it('a server that never answered is left alone, until someone comes back', async () => {
+    let asked = 0;
+    const { page, stop } = follow(async () => {
+      asked++;
+      throw new Error('no');
     });
-    vi.stubGlobal('fetch', async () => new Response(endless));
-    await expect(read({})).rejects.toThrow('Too much');
-    expect(sent).toBeLessThan(20);
-  });
-
-  it('nobody, for HLS and insecure streams; errors are errors', async () => {
-    expect(readerFor(station({ hls: true }))).toBeNull();
-    expect(readerFor(station({ secure: false }))).toBeNull();
-    answer({}, false);
-    await expect(read({})).rejects.toThrow('HTTP 500');
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(asked).toBe(2);
+    page.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked).toBe(3);
+    stop();
   });
 });

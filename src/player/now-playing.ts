@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Station } from '@/catalog/format';
 import { httpUrl } from '@/catalog/urls';
+import { type Answer, type Listener, listenerFor, type Reader, readerFor } from './song-sources';
 
 export interface Track {
   title: string;
@@ -33,137 +34,90 @@ export function safeTrack(value: unknown): Track | null {
   };
 }
 
-type Reader = (signal: AbortSignal) => Promise<Track | null>;
+/** For the stations that do not say when the song ends. */
+const POLL = 10_000;
+/** A song can be cut short, so nobody waits for its end longer than this. */
+const MAX_NAP = 30_000;
+/** What the server takes to know about the next song. */
+const TURN = 1500;
+/** The song should have ended and is still there. */
+const OVERTIME = 5000;
+const SLOWEST = 120_000;
+/** Refusals in a row, without a single answer, before taking it as a no. */
+const PATIENCE = 2;
 
-const MAX_WAIT = 8000;
-const MAX_BYTES = 512 * 1024;
+/** How long until asking again. */
+export function napFor({ until, rest = POLL }: Pick<Answer, 'until' | 'rest'>, now: number) {
+  if (!until) return rest;
+  const left = until - now;
+  return left > 0 ? Math.min(MAX_NAP, left + TURN) : OVERTIME;
+}
 
-/** The server on the other side is a stranger: it gets little time and little room. */
-export async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(url, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(MAX_WAIT)]),
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-  });
-  if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let body = '';
-  for (let size = 0; ; ) {
-    const { done, value } = await reader.read();
-    if (done) return JSON.parse(body + decoder.decode()) as T;
-    size += value.length;
-    if (size > MAX_BYTES) {
-      void reader.cancel();
-      throw new Error('Too much to be a song');
+/**
+ * Keeps asking what is on air: right after each song ends, when that is known, and as soon as
+ * someone comes back to the page. A server that already answered once is never given up on.
+ */
+export function followSongs(
+  { listen, read }: { listen: Listener | null; read: Reader | null },
+  signal: AbortSignal,
+  onSong: (track: Track | null) => void,
+) {
+  if (listen) return listen(signal, (song) => onSong(safeTrack(song)));
+  if (!read) return;
+  let timer: ReturnType<typeof setTimeout>;
+  let failures = 0;
+  let known = false;
+  let asking = false;
+  const poll = async () => {
+    if (asking || signal.aborted) return;
+    clearTimeout(timer);
+    asking = true;
+    let nap = POLL;
+    try {
+      const song = await read(signal);
+      if (signal.aborted) return;
+      known = true;
+      failures = 0;
+      nap = napFor(song ?? {}, Date.now());
+      onSong(safeTrack(song));
+    } catch {
+      failures++;
+      nap = Math.min(SLOWEST, POLL * 2 ** (failures - 1));
+    } finally {
+      asking = false;
     }
-    body += decoder.decode(value, { stream: true });
-  }
-}
-
-const lautfm =
-  (name: string): Reader =>
-  async (signal) => {
-    const song = await getJson<{ title: string; artist?: { name: string }; type: string }>(
-      `https://api.laut.fm/station/${encodeURIComponent(name)}/current_song`,
-      signal,
-    );
-    return song.type === 'song' ? { title: song.title, artist: song.artist?.name ?? '' } : null;
+    if (signal.aborted || (!known && failures >= PATIENCE)) return;
+    timer = setTimeout(poll, nap);
   };
-
-const somafm =
-  (channel: string): Reader =>
-  async (signal) => {
-    const { songs } = await getJson<{
-      songs: { title: string; artist: string; albumArt?: string }[];
-    }>(`https://api.somafm.com/songs/${encodeURIComponent(channel)}.json`, signal);
-    const song = songs[0];
-    return song
-      ? { title: song.title, artist: song.artist, cover: song.albumArt || undefined }
-      : null;
+  // Timers sleep with the tab, and so does the network.
+  const wake = () => {
+    if (!document.hidden) void poll();
   };
-
-const radioking =
-  (slug: string): Reader =>
-  (signal) =>
-    getJson<Track>(
-      `https://api.radioking.io/widget/radio/${encodeURIComponent(slug)}/track/current`,
-      signal,
-    ).then(({ title, artist, cover }) => ({ title, artist, cover }));
-
-interface IcecastSource {
-  listenurl?: string;
-  title?: string;
-  artist?: string;
+  document.addEventListener('visibilitychange', wake, { signal });
+  window.addEventListener('online', wake, { signal });
+  signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+  void poll();
 }
 
-/** "Artist - Title" is a convention, not a rule. */
-export function splitTitle(raw: string): Track | null {
-  const text = raw.trim();
-  if (!text || /^(unknown|-|no title)$/i.test(text)) return null;
-  const [artist = '', ...rest] = text.split(' - ');
-  return rest.length ? { artist, title: rest.join(' - ') } : { artist: '', title: text };
-}
-
-/** Icecast servers publish what each mount is playing; many allow browsers to read it. */
-const icecast =
-  (stream: URL): Reader =>
-  async (signal) => {
-    const { icestats } = await getJson<{
-      icestats: { source?: IcecastSource | IcecastSource[] };
-    }>(`${stream.origin}/status-json.xsl`, signal);
-    const sources = [icestats.source ?? []].flat();
-    const mount = sources.find((s) => {
-      try {
-        return new URL(s.listenurl ?? '').pathname === stream.pathname;
-      } catch {
-        return false;
-      }
-    });
-    if (!mount?.title) return null;
-    return mount.artist
-      ? { title: mount.title, artist: mount.artist }
-      : splitTitle(String(mount.title));
-  };
-
-export function readerFor(station: Station): Reader | null {
-  if (station.source === 'lautfm') return lautfm(station.id.replace(/^laut-/, ''));
-  if (station.source === 'somafm') return somafm(station.id.replace(/^soma-/, ''));
-  const slug = /radioking\.com\/radio\/([\w-]+)/.exec(station.homepage)?.[1];
-  if (slug) return radioking(slug);
-  if (station.hls || !station.secure) return null;
-  return icecast(new URL(station.stream));
-}
-
-const POLL = 20_000;
+const same = (a: Track | null, b: Track | null) =>
+  a === b || (a?.title === b?.title && a?.artist === b?.artist && a?.cover === b?.cover);
 
 /** Track on air right now, for the stations that publish it. */
 export function useNowPlaying(station: Station | null, active: boolean): Track | null {
   const [state, setState] = useState<{ id: string; track: Track | null } | null>(null);
 
   useEffect(() => {
-    const read = station && active ? readerFor(station) : null;
-    if (!station || !read) return;
+    if (!station || !active) return;
     const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    let failures = 0;
-    const poll = async () => {
-      try {
-        const track = safeTrack(await read(controller.signal));
-        failures = 0;
-        setState({ id: station.id, track });
-      } catch {
-        if (controller.signal.aborted) return;
-        failures++;
-      }
-      // Two misses in a row: this server does not share its titles.
-      if (failures < 2 && !controller.signal.aborted) timer = setTimeout(poll, POLL);
-    };
-    void poll();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
+    followSongs(
+      { listen: listenerFor(station), read: readerFor(station) },
+      controller.signal,
+      (track) =>
+        setState((now) =>
+          now?.id === station.id && same(now.track, track) ? now : { id: station.id, track },
+        ),
+    );
+    return () => controller.abort();
   }, [station, active]);
 
   return active && state?.id === station?.id ? (state?.track ?? null) : null;
