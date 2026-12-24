@@ -28,12 +28,18 @@ import { IconButton } from '@/ui/button';
 import { stationHue } from '@/ui/station-art';
 import { tip } from '@/ui/tooltip';
 import { Horizon } from './horizon';
+import { PulseWave, type SoundListener } from './pulse-wave';
 import type { Track } from './now-playing';
 import { SleepButton } from './sleep-button';
 import { usePlayer } from './store';
 import { Transport, Volume } from './transport';
 import { TuningText } from './tuning-text';
 
+const ART_CORNER = 36;
+/** Pulled this far down, letting go puts the player away. */
+const PULL_PX = 120;
+/** These have uses of their own for a drag. */
+const CONTROLS = 'button,a,input,[role=slider],[role=menu]';
 const EXIT_MS = 750;
 
 export function NowPlayingSheet({ track }: { track: Track | null }) {
@@ -120,7 +126,7 @@ function Screen({
   const { status, queue, play, setExpanded } = usePlayer();
   const navigate = useNavigate();
   const hue = stationHue(station);
-  const pulse = useRef<HTMLDivElement>(null);
+  const pulse = useRef<SoundListener | null>(null);
   const index = Math.max(
     0,
     queue.findIndex((s) => s.id === station.id),
@@ -172,19 +178,8 @@ function Screen({
       <div className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center justify-center gap-[clamp(1rem,3.5dvh,2.5rem)] px-6 pt-3 lg:flex-row lg:pt-0 lg:gap-16 lg:px-12 flat:flex-row flat:gap-12 flat:pt-0">
         {/* On phones the artwork takes whatever height the text and controls leave. */}
         <div className="grid min-h-0 w-full flex-1 place-items-center max-lg:[container-type:size] lg:w-auto lg:flex-none flat:w-auto flat:flex-none flat:pl-6 flat:[container-type:normal]">
-          <div
-            ref={pulse}
-            onPointerDown={onGrab}
-            className="relative aspect-square touch-none w-[min(72vw,100cqh)] lg:w-[min(34vw,50dvh)] flat:w-[52dvh]"
-          >
-            {[1, 2, 3].map((ring) => (
-              <span
-                key={ring}
-                aria-hidden="true"
-                className="player-ring absolute inset-0 rounded-4xl border-2"
-                style={{ '--ring': ring } as CSSProperties}
-              />
-            ))}
+          <div className="relative aspect-square w-[min(72vw,100cqh)] lg:w-[min(34vw,50dvh)] flat:w-[52dvh]">
+            <PulseWave listener={pulse} hue={hue} corner={ART_CORNER} />
             <motion.div
               layoutId="now-art"
               className="relative size-full overflow-hidden"

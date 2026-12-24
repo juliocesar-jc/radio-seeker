@@ -2,7 +2,7 @@ import { SkipForward, Timer, X } from '@phosphor-icons/react';
 import clsx from 'clsx';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { Dialog } from 'radix-ui';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { EASE_OUT, isCalm } from '@/lib/motion';
@@ -138,7 +138,6 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
   const single = usePlayer((s) => s.queue.length < 2);
   const sleepAt = usePlayer((s) => s.sleepAt);
   const active = isActive(status);
-  const still = useRef<HTMLDivElement>(null);
   const [entered] = useState(() => Date.now());
   const dim = now.getTime() - entered > DIM_AFTER && !awake;
 
@@ -200,14 +199,10 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
       </div>
       <div className="absolute inset-x-0 bottom-0 h-[30dvh] bg-(--land)">
         <Horizon
-          pulse={still}
           hue={stationHue(station)}
           className="pointer-events-none absolute inset-x-0 bottom-[calc(100%-1px)] h-[26dvh] w-full"
         />
-        <div
-          ref={still}
-          className="relative flex h-full flex-col items-center px-4 text-center sm:px-6 flat:flex-row flat:gap-6 flat:px-10 flat:text-left"
-        >
+        <div className="relative flex h-full flex-col items-center px-4 text-center sm:px-6 flat:flex-row flat:gap-6 flat:px-10 flat:text-left">
           <div className="flex min-w-0 flex-col items-center flat:flex-1 flat:items-start">
             <h2 className="wide mt-1 line-clamp-2 flat:line-clamp-1 max-w-4xl text-[clamp(1.4rem,3.4vw,2.6rem)] leading-tight text-balance">
               <TuningText tuning={status === 'connecting'}>{station.name}</TuningText>

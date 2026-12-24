@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef } from 'react';
 import { useTheme } from '@/settings/theme';
+import type { SoundListener } from './pulse-wave';
 import { audio, usePlayer } from './store';
 
 const BANDS = 56;
@@ -15,8 +16,8 @@ export function Horizon({
   hue,
   className,
 }: {
-  /** Receives `--level`. Kept to one element: a variable on the whole room restyles all of it. */
-  pulse: RefObject<HTMLElement | null>;
+  /** Hears the same sound on every frame. */
+  pulse?: RefObject<SoundListener | null>;
   hue: number;
   className?: string;
 }) {
@@ -94,7 +95,7 @@ export function Horizon({
         moving += levels[i] ?? 0;
       }
       bass += ((levels[2] ?? 0) - bass) * 0.35;
-      pulse.current?.style.setProperty('--level', bass.toFixed(3));
+      pulse?.current?.(levels, bass);
       draw();
       // Silence needs no animation. A station that keeps its sound private is only asked now and then.
       if ((seeking && !calm) || moving > 0.05 || (playing && silent < PATIENCE)) {
