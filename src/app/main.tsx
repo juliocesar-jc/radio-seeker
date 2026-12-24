@@ -2,7 +2,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { openCatalog } from '@/catalog/client';
-import { loadLocale } from '@/i18n';
+import { loadLocaleOrEnglish } from '@/i18n';
 import { useSettings } from '@/settings/store';
 import './globals.css';
 import { keepCatalogOffline } from './offline';
@@ -22,11 +22,7 @@ const show = () =>
       <RouterProvider router={router} />
     </StrictMode>,
   );
-const language = loadLocale(useSettings.getState().locale).catch(() => {
-  // Without a network the other language may still be here.
-  useSettings.getState().update({ locale: 'en' });
-  return loadLocale('en');
-});
+const language = loadLocaleOrEnglish(useSettings.getState().locale);
 // With its page at hand, the first thing React draws is already whole: nothing blinks in between.
 void Promise.all([language, router.load().catch(() => {})]).then(show);
 

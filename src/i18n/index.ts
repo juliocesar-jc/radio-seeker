@@ -15,9 +15,27 @@ const FILES: Record<Locale, () => Promise<Messages>> = {
 };
 const loaded = new Map<Locale, Messages>();
 
+const RETRY_AFTER = 400;
+
 /** Has to be done before anything is shown in this language. */
 export async function loadLocale(locale: Locale): Promise<void> {
-  if (!loaded.has(locale)) loaded.set(locale, await FILES[locale]());
+  if (loaded.has(locale)) return;
+  const load = FILES[locale];
+  // One stumble of the network must not cost anyone their language.
+  const messages = await load().catch(async () => {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER));
+    return load();
+  });
+  loaded.set(locale, messages);
+}
+
+/** For this visit only: the choice of the listener stays as it is. */
+export async function loadLocaleOrEnglish(locale: Locale): Promise<void> {
+  try {
+    await loadLocale(locale);
+  } catch {
+    loaded.set(locale, await FILES.en());
+  }
 }
 
 export async function changeLocale(locale: Locale): Promise<void> {

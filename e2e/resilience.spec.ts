@@ -229,3 +229,13 @@ test('the results come back by themselves after the details fail to load', async
       .first(),
   ).toBeVisible();
 });
+
+test('a language that fails to arrive is asked for again', async ({ page }) => {
+  let tries = 0;
+  await page.route(/assets\/pt-.*\.js/, (route) =>
+    tries++ === 0 ? route.abort() : route.continue(),
+  );
+  await page.goto('/library');
+  await expect(page.getByRole('heading', { level: 1, name: 'Biblioteca' })).toBeVisible();
+  expect(tries).toBe(2);
+});
