@@ -1,48 +1,27 @@
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
+import { usePage } from '@/app/use-page';
 import { catalog } from '@/catalog/client';
-import type { Filters } from '@/catalog/filters';
-import type { Station } from '@/catalog/format';
+import type { Place, Station } from '@/catalog/format';
 import { GENRE_IDS } from '@/catalog/genres';
 import { localHour } from '@/catalog/local-hour';
 import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
+import { useHomeCountry } from '@/catalog/use-home';
+import { useMix } from '@/catalog/use-mix';
 import { useI18n } from '@/i18n';
+import { JourneysShelf } from '@/journeys/journeys-shelf';
 import { useNow } from '@/lib/use-now';
 import { useSettled } from '@/lib/use-settled';
 import { useLibrary } from '@/library/store';
 import { Shelf, ShelfHeader } from '@/station/shelf';
 import { CatalogError } from '@/ui/catalog-error';
 import { Flag } from '@/ui/flag';
-import { GenreTile } from './genre-tile';
+import { GenreTile, UnstyledTile } from './genre-tile';
 import { SunBand, stationsPerHour } from './sun-band';
 
 const SHELF = 18;
 /** Enough to fill a shelf after leaving out what is already above it. */
 const FETCHED = 60;
-
-/** Country of the device's time zone; no permission or network needed. */
-function useHomeCountry(): string | null {
-  const info = useCatalogInfo().data;
-  return useMemo(() => {
-    if (!info) return null;
-    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-    const counts = new Map<string, number>();
-    for (const place of info.places) {
-      if (place.tz !== timeZone) continue;
-      counts.set(
-        place.country,
-        (counts.get(place.country) ?? 0) + (info.placeTotals[place.index] ?? 0),
-      );
-    }
-    return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  }, [info]);
-}
-
-function useMix(filters: Filters | null, perCountry: number, limit = SHELF) {
-  const key = filters && `mix:${JSON.stringify([filters, perCountry, limit])}`;
-  return useQuery(key, () => catalog.mix(filters ?? {}, limit, perCountry, null), { keep: true })
-    .data;
-}
 
 /** A station shows up once per page. Each shelf waits for the ones above it. */
 function withoutRepeats(
@@ -63,6 +42,11 @@ function withoutRepeats(
 export function DiscoverPage() {
   const i18n = useI18n();
   const { t } = i18n;
+  usePage({
+    title: t('nav.discover'),
+    description: t('discover.description'),
+    path: '/discover',
+  });
   const info = useCatalogInfo();
   const now = useNow();
   const here = now.getHours();
@@ -80,6 +64,17 @@ export function DiscoverPage() {
         : Array.from({ length: 24 }, () => 0),
     [info.data, now],
   );
+
+  const scene = useMemo(() => {
+    if (!info.data) return null;
+    const { places, placeTotals, slugs } = info.data;
+    let best: Place | null = null;
+    for (const place of places) {
+      if (place.isCountryHub || localHour(place.tz, now) !== deferredHour) continue;
+      if (!best || (placeTotals[place.index] ?? 0) > (placeTotals[best.index] ?? 0)) best = place;
+    }
+    return best && { place: best, slug: slugs[best.index] ?? '' };
+  }, [info.data, now, deferredHour]);
 
   const atHour = useMix({ hour: deferredHour }, 3);
   // The cards change together with their list, not with the sun.
@@ -115,6 +110,7 @@ export function DiscoverPage() {
           onChange={setPicked}
           title={t('discover.heroTitle')}
           hint={t('discover.heroHint')}
+          scene={scene}
         />
         <Shelf
           title={t('discover.hourTitle', { time })}
@@ -142,12 +138,14 @@ export function DiscoverPage() {
         stations={shelves[1] ?? null}
         seeAll={{ sort: 'trending' }}
       />
+      <JourneysShelf />
       <section>
         <ShelfHeader title={t('discover.genres')} />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           {GENRE_IDS.map((id) => (
             <GenreTile key={id} id={id} count={totals?.genre[id] ?? 0} />
           ))}
+          <UnstyledTile count={totals?.unstyled ?? 0} />
         </div>
       </section>
       <Shelf
@@ -167,8 +165,8 @@ export function DiscoverPage() {
           {countries.map(([code, count]) => (
             <li key={code}>
               <Link
-                to="/search"
-                search={{ country: [code] }}
+                to="/country/$code"
+                params={{ code }}
                 className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-line"
               >
                 <Flag code={code} className="size-7" />

@@ -35,12 +35,48 @@ class FakeAudio extends EventTarget {
   }
 }
 
+const param = () => ({ value: 0, setTargetAtTime: () => {} });
+const fakeNode = () => ({
+  connect: (node: unknown) => node,
+  getFloatTimeDomainData: () => {},
+  ...Object.fromEntries(
+    ['frequency', 'Q', 'gain', 'threshold', 'knee', 'ratio', 'attack', 'release'].map((name) => [
+      name,
+      param(),
+    ]),
+  ),
+});
+
 class FakeContext {
   state = 'running';
   destination = {};
-  createAnalyser = () => ({ connect: () => ({}) });
-  createMediaElementSource = () => ({ connect: (node: unknown) => node });
+  createAnalyser = () => fakeNode();
+  createMediaElementSource = () => fakeNode();
+  createBiquadFilter = () => fakeNode();
+  createGain = () => fakeNode();
+  createDynamicsCompressor = () => fakeNode();
 }
+
+/** hls.js arrives when the test says so, like a file on a slow network. */
+const hls = { arrive: () => {}, attached: [] as string[], destroyed: 0 };
+vi.mock('hls.js', async () => {
+  await new Promise<void>((resolve) => {
+    hls.arrive = resolve;
+  });
+  class FakeHls {
+    static isSupported = () => true;
+    static Events = { ERROR: 'error', MANIFEST_PARSED: 'parsed' };
+    on() {}
+    loadSource(url: string) {
+      hls.attached.push(url);
+    }
+    attachMedia() {}
+    destroy() {
+      hls.destroyed++;
+    }
+  }
+  return { default: FakeHls };
+});
 
 const page = { protocol: 'https:' };
 vi.stubGlobal('navigator', { userAgent: 'test', platform: 'test', maxTouchPoints: 0 });
@@ -118,6 +154,24 @@ describe('connecting', () => {
     expect(events.onFailure).not.toHaveBeenCalled();
     audio.stop();
     expect(onAir()).toBeUndefined();
+  });
+});
+
+describe('a station that needs hls.js', () => {
+  it('does not come back after another one was picked', async () => {
+    vi.useRealTimers();
+    answers = ['playing'];
+    const audio = createAudio(events);
+    void audio.play({ ...station('https://a.example/live.m3u8'), hls: true });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    void audio.play(station('https://b.example/live'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    hls.arrive();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(hls.attached).toEqual([]);
+    expect(onAir().src).toBe('https://b.example/live');
+    expect(events.onPlaying).toHaveBeenCalledOnce();
+    expect(events.onFailure).not.toHaveBeenCalled();
   });
 });
 

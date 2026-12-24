@@ -67,13 +67,37 @@ export default defineConfig({
     VitePWA({
       // A new version waits for the next visit: reloading would cut the music.
       registerType: 'prompt',
-      injectRegister: 'script-defer',
       manifest: {
         name: 'Radio Seeker',
         short_name: 'Radio Seeker',
         description: 'Live radio from every corner of the planet.',
+        id: '/',
+        lang: 'en',
         display: 'standalone',
         start_url: '/',
+        // Shortcuts open inside the window that is already playing. See `watchLaunches`.
+        launch_handler: { client_mode: 'focus-existing' },
+        shortcuts: [
+          { name: 'Library', url: '/library' },
+          { name: 'Search', url: '/search' },
+          { name: 'Car', url: '/car' },
+        ].map((shortcut) => ({
+          ...shortcut,
+          icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+        })),
+        share_target: { action: '/search', method: 'GET', params: { text: 'q' } },
+        screenshots: [
+          ['globe-wide', '1280x800', 'wide'],
+          ['discover-wide', '1280x800', 'wide'],
+          ['globe-phone', '1080x2160', 'narrow'],
+          ['player-phone', '1080x2160', 'narrow'],
+          ['passport-phone', '1080x2160', 'narrow'],
+        ].map(([name = '', sizes = '', form_factor]) => ({
+          src: `/screens/${name}.jpg`,
+          sizes,
+          type: 'image/jpeg',
+          form_factor: form_factor as 'wide' | 'narrow',
+        })),
         background_color: '#080c14',
         theme_color: '#080c14',
         categories: ['music', 'entertainment'],
@@ -94,16 +118,18 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html}', 'icon.svg', 'assets/archivo-latin-*.woff2'],
         // Only a few stations need HLS, so it is cached when first used.
         globIgnores: ['**/hls-*.js', 'old/**'],
-        navigateFallbackDenylist: [/^\/catalog\//, /^\/old(\/|$)/],
+        navigateFallbackDenylist: [/^\/(catalog|daily|\.well-known)\//, /^\/old(\/|$)/],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname === '/catalog/manifest.json',
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && /^\/(catalog|daily)\/manifest\.json$/.test(url.pathname),
             handler: 'NetworkFirst',
             options: { cacheName: 'catalog-manifest', networkTimeoutSeconds: 4 },
           },
           {
             // Versioned by content, so a cached file is never stale.
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/catalog/'),
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && /^\/(catalog|daily)\//.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'catalog',
@@ -119,6 +145,9 @@ export default defineConfig({
       },
     }),
   ],
+  define: {
+    __VERSION__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'local'),
+  },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   worker: { format: 'es' },
   build: { target: 'es2023' },

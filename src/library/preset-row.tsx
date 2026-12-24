@@ -10,7 +10,7 @@ import { tip } from '@/ui/tooltip';
 import { presetStations } from './presets';
 import { useLibrary } from './store';
 
-const SLOT = 'preset relative flex h-20 flex-col justify-between rounded-2xl p-3 text-left sm:h-24';
+const SLOT = 'preset relative flex flex-col justify-between rounded-2xl p-3 text-left';
 
 /**
  * Nine memories, like in a car. Keys 1 to 9 play them from anywhere. To rearrange, pick one and then
@@ -63,7 +63,7 @@ export function PresetRow() {
           </Button>
         )}
       </div>
-      <div data-console className="glass grid grid-cols-3 gap-1.5 rounded-3xl p-1.5 sm:grid-cols-9">
+      <div data-console className="glass grid grid-cols-3 gap-1.5 rounded-3xl p-2 sm:grid-cols-9">
         {saved.map((preset, i) => {
           const hidden = i >= rows && 'max-sm:hidden';
           const number = <span className="narrow text-2xl leading-none">{i + 1}</span>;
@@ -75,7 +75,7 @@ export function PresetRow() {
                 to="/search"
                 aria-label={`${i + 1}: ${t('library.presetAdd')}`}
                 {...tip(t('library.presetAdd'))}
-                className={clsx(SLOT, 'text-faint hover:bg-line hover:text-text', hidden)}
+                className={clsx(SLOT, 'preset-free text-faint hover:text-text', hidden)}
               >
                 {number}
                 <Plus weight="bold" />
@@ -97,13 +97,16 @@ export function PresetRow() {
               }}
               className={clsx(
                 SLOT,
-                on || picked === i ? 'bg-glow text-on-glow' : 'bg-line hover:bg-line-strong',
+                (on || picked === i) && 'preset-in',
                 arranging && picked !== i && 'outline-1 outline-line-strong outline-dashed',
                 hidden,
               )}
             >
               <span className="flex w-full items-start justify-between">
-                {number}
+                <span className="flex items-center gap-2">
+                  {number}
+                  <span className="preset-led" data-on={on || undefined} />
+                </span>
                 {preset && <StationArt station={preset} className="size-9 rounded-xl" />}
               </span>
               <span className="w-full truncate text-[13px] font-semibold">{preset?.name}</span>

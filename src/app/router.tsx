@@ -54,10 +54,58 @@ const library = createRoute({
   component: lazyRouteComponent(() => import('@/library/library-page'), 'LibraryPage'),
 });
 
+const tape = createRoute({
+  getParentRoute: () => root,
+  path: '/tape',
+  component: lazyRouteComponent(() => import('@/library/tape-page'), 'TapePage'),
+});
+
+const car = createRoute({
+  getParentRoute: () => root,
+  path: '/car',
+  component: lazyRouteComponent(() => import('@/modes/car-page'), 'CarPage'),
+});
+
+const tv = createRoute({
+  getParentRoute: () => root,
+  path: '/tv',
+  component: lazyRouteComponent(() => import('@/modes/tv-page'), 'TvPage'),
+});
+
+const passport = createRoute({
+  getParentRoute: () => root,
+  path: '/passport',
+  component: lazyRouteComponent(() => import('@/passport/passport-page'), 'PassportPage'),
+});
+
+const together = createRoute({
+  getParentRoute: () => root,
+  path: '/together',
+  component: lazyRouteComponent(() => import('@/together/together-page'), 'TogetherPage'),
+});
+
 const station = createRoute({
   getParentRoute: () => root,
   path: '/station/$id',
   component: lazyRouteComponent(() => import('@/station/station-page'), 'StationPage'),
+});
+
+const city = createRoute({
+  getParentRoute: () => root,
+  path: '/city/$slug',
+  component: lazyRouteComponent(() => import('@/places/city-page'), 'CityPage'),
+});
+
+const country = createRoute({
+  getParentRoute: () => root,
+  path: '/country/$code',
+  component: lazyRouteComponent(() => import('@/places/country-page'), 'CountryPage'),
+});
+
+const genre = createRoute({
+  getParentRoute: () => root,
+  path: '/genre/$id',
+  component: lazyRouteComponent(() => import('@/places/genre-page'), 'GenrePage'),
 });
 
 const evolution = createRoute({
@@ -66,8 +114,30 @@ const evolution = createRoute({
   component: lazyRouteComponent(() => import('@/evolution/evolution-page'), 'EvolutionPage'),
 });
 
+const privacy = createRoute({
+  getParentRoute: () => root,
+  path: '/privacy',
+  component: lazyRouteComponent(() => import('@/settings/privacy-page'), 'PrivacyPage'),
+});
+
 export const router = createRouter({
-  routeTree: root.addChildren([globe, discover, search, library, station, evolution]),
+  routeTree: root.addChildren([
+    globe,
+    discover,
+    search,
+    library,
+    tape,
+    together,
+    passport,
+    car,
+    tv,
+    station,
+    city,
+    country,
+    genre,
+    evolution,
+    privacy,
+  ]),
   defaultPreload: 'intent',
   defaultErrorComponent: Failure,
   scrollRestoration: true,

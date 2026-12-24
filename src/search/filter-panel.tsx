@@ -8,7 +8,7 @@ import { GENRE_IDS } from '@/catalog/genres';
 import { fold } from '@/catalog/text';
 import { useI18n } from '@/i18n';
 import { usePosition } from '@/lib/use-position';
-import { SwitchRow } from '@/settings/settings-menu';
+import { SwitchRow } from '@/settings/switch-row';
 import { Chip } from '@/ui/button';
 import { Flag } from '@/ui/flag';
 import { showToast } from '@/ui/toast';
@@ -18,6 +18,8 @@ export const SOURCE_NAMES: Record<Source, string> = {
   lautfm: 'laut.fm',
   somafm: 'SomaFM',
   radioking: 'RadioKing',
+  xiph: 'Xiph Icecast',
+  radioparadise: 'Radio Paradise',
 };
 
 export function toggled<T>(list: T[] | undefined, value: T): T[] | undefined {
@@ -169,6 +171,15 @@ export function FilterPanel({
             count: facets?.genre[id] ?? 0,
           }))}
         />
+        <div className="mt-2 border-t border-line pt-2">
+          <OptionList
+            selected={filters.unstyled ? ['unstyled'] : undefined}
+            onToggle={() => onChange({ unstyled: !filters.unstyled || undefined })}
+            options={[
+              { value: 'unstyled', label: t('filter.unstyled'), count: facets?.unstyled ?? 0 },
+            ]}
+          />
+        </div>
       </Group>
       <Group title={t('filter.country')}>
         <OptionList

@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { catalog } from '@/catalog/client';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
+import { useBroken, withoutBroken } from '@/library/broken';
 import { usePlayer } from '@/player/store';
 import { showToast } from '@/ui/toast';
 
@@ -15,7 +16,8 @@ export function useSurprise() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   return useCallback(async () => {
-    const stations = await catalog.random({}, null, DRAWN).catch(() => []);
+    const drawn = await catalog.random({}, null, DRAWN).catch(() => []);
+    const stations = withoutBroken(drawn, useBroken.getState().ids);
     const [station] = stations;
     if (!station) return showToast(t('catalog.errorHint'));
     usePlayer.getState().play(station, stations);

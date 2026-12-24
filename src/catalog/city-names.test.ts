@@ -7,6 +7,9 @@ describe('city names', () => {
     expect(cityName(rome, 'pt')).toBe('Roma');
     expect(cityName(rome, 'en')).toBe('Rome');
     expect(cityName({ name: 'Moscow', country: 'RU' }, 'es')).toBe('Moscú');
+    expect(cityName({ name: 'Munich', country: 'DE' }, 'de')).toBe('München');
+    expect(cityName({ name: 'Berlin', country: 'DE' }, 'fr')).toBe('Berlin');
+    expect(cityName({ name: 'London', country: 'GB' }, 'it')).toBe('Londra');
     expect(cityName({ name: 'Moscow', country: 'US' }, 'pt')).toBe('Moscow');
     expect(cityName({ name: 'Curitiba', country: 'BR' }, 'pt')).toBe('Curitiba');
   });

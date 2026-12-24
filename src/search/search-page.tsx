@@ -1,4 +1,5 @@
 import {
+  BookmarkSimple,
   CaretDown,
   Check,
   GlobeHemisphereWest,
@@ -9,6 +10,7 @@ import {
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Dialog, Select } from 'radix-ui';
 import { useCallback, useEffect, useMemo } from 'react';
+import { usePage } from '@/app/use-page';
 import { catalog } from '@/catalog/client';
 import { countFilters, type Filters, SORTS, type Sort } from '@/catalog/filters';
 import type { Place } from '@/catalog/format';
@@ -24,15 +26,25 @@ import { CountUp } from '@/ui/count-up';
 import { Empty } from '@/ui/empty';
 import { Atlas } from './atlas';
 import { FilterPanel, SOURCE_NAMES, toggled } from './filter-panel';
+import { KeptSearches } from './kept-searches';
 import { SearchBox } from './search-box';
+import { isSearch, searchKey, useSearches } from './searches';
 
 const NOWHERE: Place[] = [];
+const STAYED = 2500;
 const SKELETONS = Array.from({ length: 12 }, (_, i) => i);
 
 interface ActiveChip {
   key: string;
   label: string;
   remove: Partial<Filters>;
+}
+
+/** What a kept search is called: the words and filters it is made of. */
+function nameOf(filters: Filters, places: readonly Place[], slugs: string[], i18n: I18n): string {
+  const place = filters.place && places[slugs.indexOf(filters.place)];
+  const chips = activeChips(filters, place ? i18n.place(place) : undefined, i18n);
+  return [filters.q && `“${filters.q}”`, ...chips.map((c) => c.label)].filter(Boolean).join(', ');
 }
 
 function activeChips(filters: Filters, placeName: string | undefined, i18n: I18n): ActiveChip[] {
@@ -42,6 +54,8 @@ function activeChips(filters: Filters, placeName: string | undefined, i18n: I18n
     chips.push({ key: 'place', label: placeName ?? filters.place, remove: { place: undefined } });
   for (const id of filters.genre ?? [])
     chips.push({ key: id, label: t(`genre.${id}`), remove: { genre: toggled(filters.genre, id) } });
+  if (filters.unstyled)
+    chips.push({ key: 'unstyled', label: t('filter.unstyled'), remove: { unstyled: undefined } });
   for (const code of filters.country ?? [])
     chips.push({
       key: code,
@@ -91,6 +105,7 @@ export function SearchPage() {
   const i18n = useI18n();
   const { t } = i18n;
   const filters = useSearch({ from: '/search' });
+  usePage({ title: filters.q ? `“${filters.q}”` : t('search.label'), path: '/search' });
   const navigate = useNavigate({ from: '/search' });
   const isDesktop = useIsDesktop();
   const { position, request } = usePosition();
@@ -121,6 +136,16 @@ export function SearchPage() {
     return place ? i18n.place(place) : '';
   }, [filters.place, info.data, i18n]);
 
+  const searching = isSearch(filters);
+  const found = Boolean(data?.rows.length);
+  // Kept once the listener stays with it, not for every letter.
+  useEffect(() => {
+    if (!searching || !found) return;
+    const timer = setTimeout(() => useSearches.getState().note(filters), STAYED);
+    return () => clearTimeout(timer);
+  }, [filters, searching, found]);
+  const saved = useSearches((s) => s.saved.some((f) => searchKey(f) === searchKey(filters)));
+
   if (info.error || result.error) return <CatalogError />;
 
   const chips = activeChips(filters, placeName, i18n);
@@ -137,6 +162,12 @@ export function SearchPage() {
           onPick={(patch) => change({ ...patch, q: undefined })}
         />
       </div>
+      {!searching && (
+        <KeptSearches
+          name={(f) => nameOf(f, info.data?.places ?? NOWHERE, info.data?.slugs ?? [], i18n)}
+          onPick={(f) => void navigate({ search: f })}
+        />
+      )}
 
       <div className="mt-6 flex gap-10 lg:mt-9">
         {isDesktop && !(data?.rows.length === 0 && chips.length === 0) && (
@@ -163,6 +194,7 @@ export function SearchPage() {
             <Atlas
               places={info.data?.places ?? NOWHERE}
               counts={world.data?.counts ?? null}
+              tied={Boolean(filters.q) || chips.length > 0}
               onCountry={(code) => change({ country: [code] })}
               className="min-w-0 flex-1 sm:max-w-[540px] sm:grow-0 sm:basis-[58%]"
             />
@@ -176,6 +208,16 @@ export function SearchPage() {
               >
                 {panel}
               </FilterSheet>
+            )}
+            {searching && (
+              <IconButton
+                label={t(saved ? 'search.unsave' : 'search.save')}
+                aria-pressed={saved}
+                className="border border-line-strong aria-pressed:text-tuned"
+                onClick={() => useSearches.getState().toggle(filters)}
+              >
+                <BookmarkSimple weight={saved ? 'fill' : 'regular'} />
+              </IconButton>
             )}
             <SortSelect value={filters.sort ?? 'best'} onChange={(sort) => change({ sort })} />
             <Link
@@ -205,7 +247,7 @@ export function SearchPage() {
                 <button
                   type="button"
                   onClick={clear}
-                  className="h-9 px-2 text-sm font-semibold text-muted hover:text-text hover:underline"
+                  className="min-h-10 px-2 text-sm font-semibold text-muted hover:text-text hover:underline pointer-coarse:min-h-11"
                 >
                   {t('search.clearFilters')}
                 </button>
@@ -215,6 +257,19 @@ export function SearchPage() {
 
           {data?.corrected && (
             <p className="mt-4 text-muted">{t('search.corrected', { q: data.corrected })}</p>
+          )}
+
+          {data && filters.genre && !filters.unstyled && data.facets.unstyled > 0 && (
+            <p className="mt-4 text-sm text-pretty text-muted">
+              {i18n.count('search.unstyled', data.facets.unstyled)}{' '}
+              <button
+                type="button"
+                onClick={() => change({ unstyled: true })}
+                className="py-1 font-semibold underline hover:text-text"
+              >
+                {t('search.includeUnstyled')}
+              </button>
+            </p>
           )}
 
           <div className="mt-4 -mx-2">

@@ -1,4 +1,5 @@
-import { X } from '@phosphor-icons/react';
+import { ArrowRight, X } from '@phosphor-icons/react';
+import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { animate, motion, useDragControls, useMotionValue, useTransform } from 'motion/react';
 import { useEffect, useRef } from 'react';
@@ -20,6 +21,9 @@ import { Flag } from '@/ui/flag';
 import { Sky } from '@/ui/sky';
 import { showToast } from '@/ui/toast';
 import { tip } from '@/ui/tooltip';
+import { seasonOf, useWeather } from '@/weather/weather';
+import { WeatherLayer } from '@/weather/weather-layer';
+import { WeatherText } from '@/weather/weather-text';
 
 export const PANEL_WIDTH = 380;
 
@@ -44,6 +48,9 @@ export function PlacePanel({
   const query = { ...filters, place: slug };
   const { data } = useQuery(JSON.stringify(query), () => catalog.search(query, null));
   const title = i18n.place(place);
+  const weather = useWeather(place);
+  const hour = hourAt(now, place.tz);
+  const night = hour < 6.5 || hour > 17.5;
 
   const playFirst = async () => {
     const [row] = data?.rows ?? [];
@@ -87,6 +94,15 @@ export function PlacePanel({
         className="relative shrink-0 touch-none overflow-hidden p-5 pb-4 text-white"
       >
         <PanelSky place={place} now={now} />
+        {weather && (
+          <WeatherLayer
+            sort={weather.sort}
+            wind={weather.wind}
+            season={seasonOf(place.lat, now.getMonth())}
+            dark={night}
+            className="absolute inset-0"
+          />
+        )}
         <div className="relative mx-auto -mt-2 mb-2 h-1 w-10 rounded-full bg-white/50 min-[860px]:hidden flat:hidden" />
         <IconButton
           label={t('common.close')}
@@ -99,6 +115,13 @@ export function PlacePanel({
         </IconButton>
         <p className="narrow relative text-5xl leading-[0.9]">
           <Clock>{i18n.time(now, place.tz)}</Clock>
+          {weather && (
+            <WeatherText
+              weather={weather}
+              night={night}
+              className="ml-3 align-middle font-sans text-[15px] font-semibold [font-stretch:100%]"
+            />
+          )}
         </p>
         <h2 className="wide relative mt-2 pr-8 text-2xl leading-tight text-balance [overflow-wrap:anywhere]">
           {title}
@@ -117,6 +140,16 @@ export function PlacePanel({
             <p className="mt-0.5 min-h-5 font-semibold">
               {data && i18n.count('stations', data.rows.length)}
             </p>
+            {!place.isCountryHub && (
+              <Link
+                to="/city/$slug"
+                params={{ slug }}
+                onPointerDown={(event) => event.stopPropagation()}
+                className="-mb-2 inline-flex min-h-9 items-center gap-1 font-semibold underline decoration-white/50 underline-offset-4 pointer-coarse:min-h-11"
+              >
+                {t('place.open')} <ArrowRight weight="bold" />
+              </Link>
+            )}
           </div>
           <button
             type="button"

@@ -3,8 +3,10 @@ import type { Station } from '@/catalog/format';
 import { genresOf } from '@/catalog/genres';
 import { throwArt } from '@/dock/throw-art';
 import { useI18n } from '@/i18n';
+import { useIsBroken } from '@/library/broken';
 import { Equalizer } from '@/ui/equalizer';
 import { StationArt } from '@/ui/station-art';
+import { tip } from '@/ui/tooltip';
 import { FavoriteButton, PlayGlyph, StationOrigin, usePlayLabel } from './station-bits';
 import { useLanding } from './station-card';
 import { StationLink } from './station-link';
@@ -18,15 +20,21 @@ export function StationRow({
   onPlay: () => void;
   hideOrigin?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { active, status, label } = usePlayLabel(station);
   const landing = useLanding(station.id);
   const genres = genresOf(station.genres).slice(0, 2);
+  const broken = useIsBroken(station.id);
+  // Without a genre, the language is the next best clue of what it sounds like.
+  const about = genres.length
+    ? genres.map((g) => t(`genre.${g}`))
+    : station.languages.slice(0, 2).map(language);
   return (
     <article
       className={clsx(
         'group relative flex h-[76px] items-center gap-3 rounded-2xl px-2 transition-colors hover:bg-line',
         active && 'bg-line',
+        broken && 'opacity-60',
       )}
     >
       <button
@@ -67,13 +75,23 @@ export function StationRow({
         >
           {station.name}
         </StationLink>
-        {!hideOrigin && <StationOrigin station={station} className="text-[13px] text-muted" />}
+        {broken ? (
+          <p className="truncate text-[13px] text-needle">{t('station.brokenMark')}</p>
+        ) : (
+          !hideOrigin && <StationOrigin station={station} className="text-[13px] text-muted" />
+        )}
         <p className="flex gap-1.5 truncate text-[13px] text-muted">
-          {genres.length > 0 && (
-            <span className="truncate">{genres.map((g) => t(`genre.${g}`)).join(', ')}</span>
-          )}
-          {genres.length > 0 && station.bitrate > 0 && <span aria-hidden="true">·</span>}
+          {about.length > 0 && <span className="truncate">{about.join(', ')}</span>}
+          {about.length > 0 && station.bitrate > 0 && <span aria-hidden="true">·</span>}
           {station.bitrate > 0 && <span className="shrink-0">{station.bitrate} kbps</span>}
+          {!station.secure && (
+            <span
+              {...tip(t('station.outside'))}
+              className="shrink-0 rounded-sm border border-line-strong px-1 text-xs/4"
+            >
+              HTTP
+            </span>
+          )}
         </p>
       </div>
       <FavoriteButton

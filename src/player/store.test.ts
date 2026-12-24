@@ -8,6 +8,7 @@ const engine = {
   fadeTo: vi.fn(async () => {}),
   cancelFade: vi.fn(),
   spectrum: vi.fn(),
+  readable: () => true,
   ring: vi.fn(),
   prepare: vi.fn(),
 };

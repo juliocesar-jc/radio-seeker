@@ -23,7 +23,11 @@ test('left alone, the planet becomes a picture, and the touch that wakes it does
   await hurry(page);
   await listen(page);
   await page.getByRole('navigation').getByRole('link', { name: 'Globo' }).click();
-  const pause = page.getByRole('button', { name: 'Pausar' }).first();
+  await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible();
+  const pause = page.locator('[data-console]').getByRole('button', { name: 'Pausar' });
+  // While the page changes, the dock may still be on its way.
+  await expect.poll(() => pause.boundingBox()).not.toBeNull();
+  await expect(pause).toBeInViewport();
   const box = await pause.boundingBox();
   if (!box) throw new Error('no pause button');
   const at = [box.x + box.width / 2, box.y + box.height / 2] as const;

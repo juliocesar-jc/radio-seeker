@@ -2,9 +2,11 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Station } from '@/catalog/format';
 import { safeStorage } from '@/lib/storage';
+import { useBroken } from '@/library/broken';
 import { savedStation } from '@/library/saved';
 import { useLibrary } from '@/library/store';
-import { type Alarm, alarmDue, claimAlarm, keepAlarm } from './alarm';
+import { useSettings } from '@/settings/store';
+import { type Alarm, alarmDue, claimAlarm, keepAlarm, nextAlarm } from './alarm';
 import { type AudioEngine, type AudioFailure, createAudio } from './audio';
 
 export type PlayerStatus = 'idle' | 'connecting' | 'playing' | 'reconnecting' | 'paused' | 'failed';
@@ -37,6 +39,8 @@ interface PlayerState {
   heading: -1 | 0 | 1;
   /** How many silent stations may still be skipped without asking. */
   detours: number;
+  /** The station lets browsers touch its sound: tone, level and recording work. */
+  readable: boolean;
 
   play: (station: Station, queue?: Station[]) => void;
   toggle: (station?: Station, queue?: Station[]) => void;
@@ -61,7 +65,11 @@ export function audio(): AudioEngine {
   engine ??= createAudio({
     onPlaying: () => {
       const { status, station } = usePlayer.getState();
-      usePlayer.setState({ status: 'playing', failure: null });
+      usePlayer.setState({
+        status: 'playing',
+        failure: null,
+        readable: engine?.readable() ?? false,
+      });
       stopWaking();
       if (status === 'connecting' && station) onListening(station);
     },
@@ -141,8 +149,10 @@ function onListening(station: Station) {
     setTimeout(() => useLibrary.getState().remember(station), RECENT_AFTER),
     setTimeout(() => {
       // Radio Browser ranks stations by these reports; giving back keeps the directory useful.
-      if (station.source !== 'radio-browser') return;
-      fetch(`https://all.api.radio-browser.info/json/url/${station.id}`).catch(() => {});
+      if (station.source !== 'radio-browser' || !useSettings.getState().reports) return;
+      fetch(`https://all.api.radio-browser.info/json/url/${encodeURIComponent(station.id)}`, {
+        referrerPolicy: 'no-referrer',
+      }).catch(() => {});
     }, COUNT_CLICK_AFTER),
   ];
 }
@@ -182,6 +192,7 @@ export const usePlayer = create<PlayerState>()(
       expanded: false,
       heading: 0,
       detours: 0,
+      readable: false,
 
       play(station, queue) {
         stopWaking();
@@ -209,8 +220,13 @@ export const usePlayer = create<PlayerState>()(
         const { station, queue, play } = get();
         if (!queue.length) return;
         const at = queue.findIndex((s) => s.id === station?.id);
-        const next = queue[(at + step + queue.length) % queue.length];
-        if (next) play(next);
+        const { ids } = useBroken.getState();
+        for (let i = 1; i <= queue.length; i++) {
+          const next = queue[(at + step * i + queue.length * 2) % queue.length];
+          if (!next || (ids.includes(next.id) && i < queue.length)) continue;
+          play(next);
+          break;
+        }
         // Going round from the last to the first is still going forward.
         set({ heading: step });
       },
@@ -261,7 +277,9 @@ export const usePlayer = create<PlayerState>()(
           clearInterval(alarmClock);
           set({ alarm: null });
           const mine = !shared || claimAlarm(alarm);
-          if (mine && due === 'ring') wake(alarm.station);
+          if (!mine) return;
+          if (due === 'ring') wake(alarm.station);
+          get().setAlarm(nextAlarm(alarm, new Date()));
         }, 5000);
       },
 

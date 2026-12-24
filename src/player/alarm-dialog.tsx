@@ -15,10 +15,13 @@ export function AlarmDialog({ open, onClose }: { open: boolean; onClose: () => v
   const alarm = usePlayer((s) => s.alarm);
   const setAlarm = usePlayer((s) => s.setAlarm);
   const [clock, setClock] = useState('07:00');
+  const [days, setDays] = useState<number[]>([]);
   useBackToClose(open, onClose);
   const waking = alarm?.station ?? station;
   if (!waking) return null;
-  const at = nextTime(clock, new Date());
+  const at = nextTime(clock, new Date(), days);
+  const toggleDay = (day: number) =>
+    setDays(days.includes(day) ? days.filter((d) => d !== day) : [...days, day]);
 
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
@@ -40,15 +43,44 @@ export function AlarmDialog({ open, onClose }: { open: boolean; onClose: () => v
             {t('alarm.hint', { name: waking.name })}
           </p>
           {alarm ? (
-            <p className="narrow mt-5 text-6xl leading-none">{i18n.time(new Date(alarm.at))}</p>
+            <>
+              <p className="narrow mt-5 text-6xl leading-none">{i18n.time(new Date(alarm.at))}</p>
+              {alarm.days && (
+                <p className="mt-2 font-semibold">
+                  {i18n.weekdays
+                    .filter(({ day }) => alarm.days?.includes(day))
+                    .map(({ long }) => long)
+                    .join(', ')}
+                </p>
+              )}
+            </>
           ) : (
-            <input
-              type="time"
-              value={clock}
-              aria-label={t('alarm.time')}
-              onChange={(event) => setClock(event.target.value)}
-              className="narrow mt-5 w-full rounded-2xl border border-line-strong bg-bg px-4 py-2 text-5xl leading-tight"
-            />
+            <>
+              <input
+                type="time"
+                value={clock}
+                aria-label={t('alarm.time')}
+                onChange={(event) => setClock(event.target.value)}
+                className="narrow mt-5 w-full rounded-2xl border border-line-strong bg-bg px-4 py-2 text-5xl leading-tight"
+              />
+              <fieldset className="mt-4">
+                <legend className="mb-2 text-[13px] text-muted">{t('alarm.days')}</legend>
+                <div className="flex justify-between">
+                  {i18n.weekdays.map(({ day, narrow, long }) => (
+                    <button
+                      key={day}
+                      type="button"
+                      aria-label={long}
+                      aria-pressed={days.includes(day)}
+                      onClick={() => toggleDay(day)}
+                      className="size-11 rounded-full border border-line-strong text-[15px] font-semibold transition-[background-color,color,transform] active:scale-96 aria-pressed:border-transparent aria-pressed:bg-text aria-pressed:text-bg"
+                    >
+                      {narrow}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            </>
           )}
           <Button
             kind="solid"
@@ -59,7 +91,7 @@ export function AlarmDialog({ open, onClose }: { open: boolean; onClose: () => v
               else {
                 // Inside the gesture: later there will be no one to press anything.
                 prepareAudio();
-                setAlarm({ at, station: waking });
+                setAlarm({ at, station: waking, ...(days.length && { clock, days }) });
                 showToast(t('alarm.done', { time: i18n.time(new Date(at)) }));
               }
               onClose();

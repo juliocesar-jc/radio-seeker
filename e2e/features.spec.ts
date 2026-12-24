@@ -125,7 +125,8 @@ test('sets the alarm and turns it off', async ({ page }) => {
 
 test('follows the sunrise until told to stop', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Seguir o nascer do sol' }).click();
+  await page.getByRole('button', { name: 'Viagens guiadas' }).click();
+  await page.getByRole('menuitem', { name: 'Seguir o nascer do sol' }).click();
   await expect(page.getByText(/O sol está nascendo em /)).toBeVisible();
   await page.getByRole('button', { name: 'Parar a viagem' }).first().click();
   await expect(page.getByText(/O sol está nascendo em /)).toBeHidden();
@@ -236,4 +237,37 @@ test('the notice about a silent station leaves with it', async ({ page }) => {
   silent = false;
   await page.keyboard.press('ArrowRight');
   await expect(notice).toHaveCount(0, { timeout: 2000 });
+});
+
+test('a travel poster takes the globe on its trip', async ({ page }) => {
+  await page.goto('/discover');
+  await page.getByRole('button', { name: 'Jazz pelo mundo' }).click();
+  const bar = page.getByText(/^Jazz pelo mundo: /);
+  await expect(bar).toBeVisible({ timeout: 15_000 });
+  const first = await bar.innerText();
+  await page.getByRole('button', { name: 'Próxima cidade' }).click();
+  await expect(bar).not.toHaveText(first);
+  await page.getByRole('button', { name: 'Parar a viagem' }).click();
+  await expect(bar).toHaveCount(0);
+});
+
+test('an alarm that repeats is still there tomorrow', async ({ page }) => {
+  await playSong(page);
+  await openPlayer(page);
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /dormir/i })
+    .click();
+  await page.getByRole('menuitem', { name: 'Acordar com esta rádio' }).click();
+  const dialog = page.getByRole('dialog').last();
+  for (const day of ['segunda-feira', 'sexta-feira'])
+    await dialog.getByRole('button', { name: day }).click();
+  await dialog.getByRole('button', { name: 'Ligar despertador' }).click();
+  // As if its hour had come while nobody was here.
+  await page.evaluate(() => {
+    const alarm = JSON.parse(localStorage.getItem('seeker:alarm') ?? '');
+    localStorage.setItem('seeker:alarm', JSON.stringify({ ...alarm, at: 1000 }));
+  });
+  await page.reload();
+  await expect(page.getByText(/Seu despertador das 07:00 continua ligado/)).toBeVisible();
 });

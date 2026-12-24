@@ -1,6 +1,7 @@
 import { ArrowSquareOut, Check, GlobeHemisphereWest, Minus } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { usePage } from '@/app/use-page';
 import { useI18n } from '@/i18n';
 import { buttonStyles } from '@/ui/button';
 import { Segmented } from '@/ui/segmented';
@@ -13,7 +14,7 @@ type Cell = keyof Copy | number | boolean;
 
 /** Includes what got heavier or went away: a comparison that only wins is an ad. */
 const CHANGES: [label: keyof Copy, before: Cell, after: Cell][] = [
-  ['sources', 1, 4],
+  ['sources', 1, 6],
   ['scope', 'scopeOld', 'scopeNew'],
   ['filters', false, 'filtersNew'],
   ['map', false, 'mapNew'],
@@ -40,6 +41,7 @@ function CellValue({ value, copy }: { value: Cell; copy: Copy }) {
 export function EvolutionPage() {
   const { locale } = useI18n();
   const copy = COPY[locale];
+  usePage({ title: COPY[locale].title, description: COPY[locale].intro, path: '/evolution' });
   const [screen, setScreen] = useState<Screen>(() =>
     matchMedia('(max-width: 639px)').matches ? 'mobile' : 'home',
   );

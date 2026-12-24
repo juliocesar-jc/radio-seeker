@@ -1,15 +1,25 @@
 import {
   Crosshair,
   GlobeHemisphereWest,
+  ListBullets,
   MagnifyingGlass,
   Minus,
   Plus,
-  SunHorizon,
   X,
 } from '@phosphor-icons/react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { AnimatePresence } from 'motion/react';
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { usePage } from '@/app/use-page';
 import { catalog } from '@/catalog/client';
 import { countFilters, type Filters } from '@/catalog/filters';
 import type { Place, Station } from '@/catalog/format';
@@ -18,6 +28,7 @@ import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { Dial } from '@/dial/dial';
 import { useRoom } from '@/focus/store';
 import { useI18n } from '@/i18n';
+import { JourneysMenu } from '@/journeys/journeys-menu';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop, useIsFlat, useMedia } from '@/lib/use-media';
 import { useNow } from '@/lib/use-now';
@@ -31,13 +42,16 @@ import { showToast } from '@/ui/toast';
 import { Contemplation } from './contemplation';
 import { flyTo, useFocus } from './focus';
 import { type GlobeHandle, GlobeMap, UntunedPlanet } from './globe-map';
+import { Guide, learn, useGuiding } from './guide';
 import { HoverLabel, setHover } from './hover';
 import { MapCredits } from './map-credits';
 import { PANEL_WIDTH, PlacePanel } from './place-panel';
 import { resultsView } from './results-view';
 import { Backdrop } from './starfield';
-import { nextStop, stopTour, useTour } from './tour';
+import { useTour } from './tour';
 import { TourBar } from './tour-bar';
+
+const PlaceList = lazy(() => import('./place-list'));
 
 /** Best guess of where the listener is without asking: the busiest place in their time zone. */
 function homeOf(places: Place[], totals: Int32Array): { lat: number; lon: number } {
@@ -72,6 +86,7 @@ const RAIL_WIDTH = 76;
 export function GlobePage() {
   const i18n = useI18n();
   const { t } = i18n;
+  usePage({ title: t('app.tagline'), path: '/' });
   const now = useNow();
   const filters = useSearch({ from: '/' });
   const navigate = useNavigate();
@@ -85,6 +100,9 @@ export function GlobePage() {
   const { position, request } = usePosition();
   const [broken, setBroken] = useState(false);
   const [open, setOpen] = useState<Place | null>(null);
+  const [listing, setListing] = useState(false);
+  const guiding = useGuiding();
+  const held = useRef<{ x: number; y: number } | null>(null);
   const [passing, setPassing] = useState<Station | null>(null);
   useBackToClose(open !== null, () => setOpen(null));
   const station = usePlayer((s) => s.station);
@@ -125,9 +143,9 @@ export function GlobePage() {
   // Arriving from another page, nobody would see a trip that started before the planet was drawn.
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!target?.station.place || !ready) return;
+    if (!target || !ready) return;
     setOpen(null);
-    globe.current?.flyTo(target.station.place, target.zoom, target.whirl);
+    globe.current?.flyTo(target.place, target.zoom, target.whirl);
     useFocus.setState({ target: null });
   }, [target, ready]);
   useEffect(() => {
@@ -159,6 +177,8 @@ export function GlobePage() {
   const select = useCallback((place: Place) => {
     setOpen(place);
     setHover(null);
+    learn(0);
+    learn(1);
   }, []);
   // After the panel is there, so the camera aims at what it leaves visible.
   useEffect(() => {
@@ -206,7 +226,18 @@ export function GlobePage() {
       <h1 className="sr-only">{t('app.tagline')}</h1>
       <Backdrop />
       {places && start && view.data ? (
-        <div className="absolute inset-0">
+        // Only watches: the planet itself answers to the hand, and the list is there for the keyboard.
+        <section
+          aria-label={t('globe.map')}
+          className="absolute inset-0"
+          onPointerDown={({ clientX, clientY }) => {
+            held.current = { x: clientX, y: clientY };
+          }}
+          onPointerMove={({ clientX, clientY, buttons }) => {
+            const from = held.current;
+            if (from && buttons && Math.hypot(clientX - from.x, clientY - from.y) > 60) learn(0);
+          }}
+        >
           <GlobeMap
             ref={globe}
             places={places}
@@ -230,7 +261,7 @@ export function GlobePage() {
             onError={() => setBroken(true)}
             onDrawn={() => setReady(true)}
           />
-        </div>
+        </section>
       ) : (
         <UntunedPlanet />
       )}
@@ -297,6 +328,9 @@ export function GlobePage() {
           >
             <Minus />
           </IconButton>
+          <IconButton label={t('globe.list')} onClick={() => setListing(true)}>
+            <ListBullets />
+          </IconButton>
           <IconButton label={t('globe.north')} onClick={() => globe.current?.reset()}>
             <GlobeHemisphereWest />
           </IconButton>
@@ -307,26 +341,26 @@ export function GlobePage() {
           >
             <Crosshair className={locating ? 'animate-spin text-tuned' : undefined} />
           </IconButton>
-          <IconButton
-            label={t(tour ? 'tour.stop' : 'tour.start')}
-            aria-pressed={tour !== null}
-            className="aria-pressed:text-tuned!"
-            onClick={() => {
-              if (tour) return stopTour();
-              setOpen(null);
-              void nextStop().then(
-                (found) =>
-                  found || showToast(t(navigator.onLine ? 'tour.none' : 'error.disconnected')),
-              );
-            }}
-          >
-            <SunHorizon weight={tour ? 'fill' : 'regular'} />
-          </IconButton>
+          <JourneysMenu onStart={() => setOpen(null)} />
           {!roomy && <MapCredits />}
         </div>
       )}
 
       {roomy && <MapCredits inline />}
+
+      <Suspense>
+        {listing && places && view.data && (
+          <PlaceList
+            places={places}
+            counts={view.data.counts}
+            onClose={() => setListing(false)}
+            onPick={(place) => {
+              setListing(false);
+              select(place);
+            }}
+          />
+        )}
+      </Suspense>
 
       <AnimatePresence>
         {open && info.data && (
@@ -350,6 +384,8 @@ export function GlobePage() {
         >
           {tour ? (
             <TourBar tour={tour} />
+          ) : guiding && ready ? (
+            <Guide />
           ) : (
             view.data &&
             ready && (
@@ -370,6 +406,7 @@ export function GlobePage() {
                 onPass={setPassing}
                 onTune={(next) => {
                   setPassing(null);
+                  learn(2);
                   play(next, stations);
                   if (!next.place) return;
                   // An open city panel follows the dial, and the camera follows the panel.

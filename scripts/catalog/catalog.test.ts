@@ -45,6 +45,8 @@ describe('cleanName', () => {
     ['.977 Hits', '977 Hits'],
     ['Radio 105', 'Radio 105'],
     ['4U Radio', '4U Radio'],
+    ['????? ????? (???????)', ''],
+    ['Quem é? Rádio?', 'Quem é? Rádio?'],
   ])('%j → %j', (input, expected) => expect(cleanName(input)).toBe(expected));
 });
 
@@ -123,6 +125,8 @@ describe('addresses', () => {
       'app.localhost',
       '100.64.0.1',
       '2130706433',
+      '10.0.0.1.nip.io',
+      'radio.192-168-1-1.sslip.io',
     ])
       expect(httpUrl(`http://${host}/live`)).toBe('');
     expect(httpUrl('https://10.stmip.net:8794/')).toBe('https://10.stmip.net:8794/');
@@ -177,4 +181,16 @@ describe('places', () => {
     const [row] = locate([station({ name: 'Rádio Curitiba 97 FM', region: 'Paraná' })]).located;
     expect(row).toMatchObject({ approx: true, place: { name: 'Curitiba' } });
   });
+});
+describe('brackets about the signal', () => {
+  it.each([
+    ['Radio Swiss Jazz (AAC 192)', 'Radio Swiss Jazz'],
+    ['Radio Campus BXL 92.1 [Ogg HQ]', 'Radio Campus BXL 92.1'],
+    ['CBC Radio One - Halifax, NS (MP3 stream)', 'CBC Radio One - Halifax, NS'],
+    ['PBS FM (48kHz, 192kbps AAC-LC)', 'PBS FM'],
+    ['CRnet Hard Rock (128)', 'CRnet Hard Rock'],
+    ['Kiss FM (Berlin)', 'Kiss FM (Berlin)'],
+    ['Oldies (1960)', 'Oldies (1960)'],
+    ['Radio X (HD2)', 'Radio X (HD2)'],
+  ])('%s', (name, clean) => expect(cleanName(name)).toBe(clean));
 });

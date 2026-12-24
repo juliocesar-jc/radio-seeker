@@ -3,10 +3,13 @@ import type { Place } from '@/catalog/format';
 import { isCalm } from '@/lib/motion';
 import { isActive, usePlayer } from '@/player/store';
 import { useTheme } from '@/settings/theme';
-import { ATLAS_RATIO, atlasGrid, atlasPoint, glowOf } from './atlas-grid';
+import { ATLAS_RATIO, atlasGrid, atlasPoint, constellation, glowOf } from './atlas-grid';
 
 const WAVE_MS = 420;
 const LIGHT_MS = 380;
+/** All lines, and each one. */
+const LINES_MS = 700;
+const LINE_MS = 320;
 
 /**
  * Where in the world the results are. Lights go on and off while typing, in a wave from the middle.
@@ -15,11 +18,14 @@ const LIGHT_MS = 380;
 export function Atlas({
   places,
   counts,
+  tied,
   onCountry,
   className,
 }: {
   places: readonly Place[];
   counts: Int32Array | null;
+  /** Draws the results as a constellation. For everything at once it would say nothing. */
+  tied: boolean;
   onCountry: (code: string) => void;
   className?: string;
 }) {
@@ -56,9 +62,11 @@ export function Atlas({
       lit.current?.grid === grid ? lit.current.levels.slice() : new Float32Array(cells.length);
     const levels = new Float32Array(cells.length);
     lit.current = { grid, levels };
-    const goal = cells.map((cell) =>
-      glowOf(counts ? cell.places.reduce((sum, i) => sum + (counts[i] ?? 0), 0) : 0),
+    const weights = cells.map((cell) =>
+      counts ? cell.places.reduce((sum, i) => sum + (counts[i] ?? 0), 0) : 0,
     );
+    const goal = weights.map(glowOf);
+    const lines = tied ? constellation(grid, weights) : [];
     const delay = cells.map(
       ({ x, y }) =>
         Math.min(1, Math.hypot(x / grid.columns - 0.5, (y / grid.rows - 0.5) * 0.5) * 1.8) *
@@ -75,6 +83,21 @@ export function Atlas({
       ctx.beginPath();
       for (const { x, y } of cells) dot(x, y, step * 0.24);
       ctx.fill();
+      ctx.strokeStyle = light;
+      ctx.lineWidth = Math.max(1, step * 0.13);
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      lines.forEach(({ from: a, to: b }, i) => {
+        const [p, q] = [cells[a], cells[b]];
+        const start = WAVE_MS + (i / lines.length) * LINES_MS;
+        const t = Math.min(1, Math.max(0, (elapsed - start) / LINE_MS));
+        if (!p || !q || !t) return;
+        const way = 1 - (1 - t) ** 3;
+        ctx.moveTo((p.x + 0.5) * step, (p.y + 0.5) * step);
+        ctx.lineTo((p.x + (q.x - p.x) * way + 0.5) * step, (p.y + (q.y - p.y) * way + 0.5) * step);
+      });
+      ctx.stroke();
+      ctx.globalAlpha = 1;
       ctx.fillStyle = light;
       cells.forEach(({ x, y }, i) => {
         const t = Math.min(1, Math.max(0, (elapsed - (delay[i] ?? 0)) / LIGHT_MS));
@@ -92,7 +115,7 @@ export function Atlas({
       ctx.globalAlpha = 1;
     };
 
-    const whole = WAVE_MS + LIGHT_MS;
+    const whole = WAVE_MS + Math.max(LIGHT_MS, lines.length ? LINES_MS + LINE_MS : 0);
     if (isCalm()) return paint(whole);
     const start = performance.now();
     let frame = requestAnimationFrame(function tick(now) {
@@ -100,7 +123,7 @@ export function Atlas({
       if (now - start < whole) frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [grid, counts, width, theme]);
+  }, [grid, counts, tied, width, theme]);
 
   const pick = (event: React.MouseEvent<HTMLCanvasElement>) => {
     const box = event.currentTarget.getBoundingClientRect();

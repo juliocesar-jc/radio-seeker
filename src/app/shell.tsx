@@ -13,23 +13,29 @@ import {
 import { Dock } from '@/dock/dock';
 import { leaveRoom, useRoom } from '@/focus/store';
 import { useI18n } from '@/i18n';
+import { lazyPiece } from '@/lib/lazy-piece';
 import { EASE_OUT_CSS, isCalm } from '@/lib/motion';
 import { useDiary } from '@/library/diary';
-import { MiniWindow } from '@/player/mini-window';
+import { isBare } from '@/modes/screens';
+import { useStamping } from '@/passport/use-stamping';
 import { type Track, useNowPlaying } from '@/player/now-playing';
-import { NowPlayingSheet } from '@/player/now-playing-sheet';
 import { isActive, usePlayer } from '@/player/store';
 import { useFailureToast } from '@/player/use-failure-toast';
 import { useKeptAlarm } from '@/player/use-kept-alarm';
 import { useMediaSession } from '@/player/use-media-session';
 import { useTouch } from '@/player/use-touch';
-import { SettingsMenu } from '@/settings/settings-menu';
+import { SettingsButton } from '@/settings/settings-button';
 import { useDocumentPreferences } from '@/settings/theme';
+import { usePrivacyNote } from '@/settings/use-privacy-note';
 import { closeShare, useSharing } from '@/share/store';
+import { useTogether } from '@/together/store';
 import { showToast, Toaster } from '@/ui/toast';
 import { Tooltips } from '@/ui/tooltip';
 import { Logo } from './logo';
+import { useBootOver } from './use-boot';
+import { useTabTitle } from './use-page';
 import { useShortcuts } from './use-shortcuts';
+import { useUpdateNote } from './use-update-note';
 
 /** Without a network, or after a new version went live, the piece may be gone. The radio plays on. */
 const missing = () => {
@@ -41,6 +47,9 @@ const ShareSheet = lazy<ComponentType>(() => import('@/share/share-sheet').catch
 const Room = lazy<ComponentType<{ track: Track | null }>>(() =>
   import('@/focus/room').catch(missing),
 );
+
+const TogetherPanel = lazyPiece(() => import('@/together/together-panel'));
+const NowPlayingSheet = lazyPiece(() => import('@/player/now-playing-sheet'));
 
 function Missing() {
   const { t } = useI18n();
@@ -87,20 +96,30 @@ export function Shell() {
   useFailureToast();
   useTouch();
   useKeptAlarm();
+  usePrivacyNote();
+  useUpdateNote();
+  useStamping();
   const { t } = useI18n();
   const { pathname } = useLocation();
   const station = usePlayer((s) => s.station);
   const active = usePlayer((s) => isActive(s.status));
   const track = useNowPlaying(station, active);
   useMediaSession(track);
+  useTabTitle(track);
   useEffect(() => {
     if (station && track) useDiary.getState().hear(track, station);
   }, [station, track]);
   const sharing = useOnce(useSharing((s) => s.station !== null));
   const inRoom = useOnce(useRoom((s) => s.open));
+  const inPlayer = useOnce(station !== null);
+  const together = useOnce(useTogether((s) => s.panel || s.room !== null));
   const onGlobe = pathname === '/';
+  const bare = isBare(pathname);
+  // These pages open with a picture that goes up behind the header.
+  const overPicture = /^\/(city|country|genre)\//.test(pathname);
   const main = useRef<HTMLElement>(null);
   usePageArrival(main);
+  useBootOver(true);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -110,42 +129,46 @@ export function Shell() {
       >
         {t('nav.skip')}
       </a>
-      <header
-        className={clsx(
-          // Lined up with the content, past the dock when it stands on the left.
-          'flat:pl-[calc(env(safe-area-inset-left)+6.75rem)]!',
-          onGlobe
-            ? 'pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] *:pointer-events-auto sm:px-6 sm:pt-5'
-            : 'relative z-10 mx-auto flex max-w-[1400px] items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-8 sm:pt-5',
-        )}
-      >
-        <Link
-          to="/"
-          aria-label="Radio Seeker"
+      {!bare && (
+        <header
+          data-theme={overPicture ? 'dark' : undefined}
           className={clsx(
-            'rounded-full',
-            onGlobe && 'glass p-0.5 min-[1000px]:pr-4 flat:invisible',
+            'text-text',
+            // Lined up with the content, past the dock when it stands on the left.
+            'flat:pl-[calc(env(safe-area-inset-left)+6.75rem)]!',
+            onGlobe
+              ? 'pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] *:pointer-events-auto sm:px-6 sm:pt-5'
+              : 'relative z-10 mx-auto flex max-w-[1400px] items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-8 sm:pt-5',
           )}
         >
-          <Logo compact={onGlobe} />
-        </Link>
-        <SettingsMenu className={onGlobe ? 'glass' : undefined} />
-      </header>
+          <Link
+            to="/"
+            aria-label="Radio Seeker"
+            className={clsx(
+              'inline-flex min-h-11 min-w-11 items-center rounded-full',
+              onGlobe && 'glass p-0.5 min-[1000px]:pr-4 flat:invisible',
+            )}
+          >
+            <Logo compact={onGlobe} />
+          </Link>
+          <SettingsButton className={onGlobe ? 'glass' : undefined} />
+        </header>
+      )}
       <main
         ref={main}
         id="main"
         tabIndex={-1}
-        className={clsx('outline-none', !onGlobe && 'rail-clear')}
+        className={clsx('outline-none', !onGlobe && !bare && 'rail-clear')}
       >
         <Outlet />
       </main>
-      {!onGlobe && <div aria-hidden="true" className="dock-fade" />}
-      <Dock track={track} />
-      <NowPlayingSheet track={track} />
-      <MiniWindow track={track} />
+      {!onGlobe && !bare && <div aria-hidden="true" className="dock-fade" />}
+      {!bare && <Dock track={track} />}
+      <Suspense>{inPlayer && <NowPlayingSheet track={track} />}</Suspense>
       <Suspense>
         {sharing && <ShareSheet />}
         {inRoom && <Room track={track} />}
+        {together && <TogetherPanel />}
       </Suspense>
       <Toaster />
       <Tooltips />

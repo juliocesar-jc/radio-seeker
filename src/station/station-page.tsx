@@ -1,22 +1,29 @@
 import {
   ArrowLeft,
   ArrowSquareOut,
+  DownloadSimple,
   GlobeHemisphereWest,
   Question,
   ShareNetwork,
+  WarningCircle,
 } from '@phosphor-icons/react';
 import { Link, useCanGoBack, useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import clsx from 'clsx';
 import type { CSSProperties, ReactNode } from 'react';
+import { usePage } from '@/app/use-page';
 import { catalog } from '@/catalog/client';
-import type { Station } from '@/catalog/format';
+import type { Place, Station } from '@/catalog/format';
 import { genresOf } from '@/catalog/genres';
-import { useQuery } from '@/catalog/use-catalog';
+import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
 import { titleSize } from '@/lib/title-size';
 import { useIsDesktop } from '@/lib/use-media';
+import { markBroken, reportUrl, useBroken, useIsBroken } from '@/library/broken';
+import { downloadPlaylist } from '@/library/m3u';
 import { useLibrary } from '@/library/store';
+import { TapeButton } from '@/library/tape-button';
+import { openOutside } from '@/player/open-outside';
 import { usePlayer } from '@/player/store';
 import { SOURCE_NAMES } from '@/search/filter-panel';
 import { openShare } from '@/share/store';
@@ -54,6 +61,30 @@ export function StationPage() {
   );
 }
 
+/** To the page of the city, when the city is known. */
+function PlaceLink({ place }: { place: Place }) {
+  const i18n = useI18n();
+  const info = useCatalogInfo().data;
+  const words = [i18n.place(place), place.region].filter(Boolean).join(', ');
+  // A saved station can carry the number of an older catalog: the names are what counts.
+  const { name, region, country } = place;
+  const at = info?.places.findIndex(
+    (p) => p.name === name && p.country === country && p.region === region,
+  );
+  const slug = info?.slugs[at ?? -1];
+  if (!slug || place.isCountryHub)
+    return (
+      <Link to="/country/$code" params={{ code: country }} className="hover:underline">
+        {words}
+      </Link>
+    );
+  return (
+    <Link to="/city/$slug" params={{ slug }} className="hover:underline">
+      {words}
+    </Link>
+  );
+}
+
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
@@ -63,9 +94,64 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** For streams the browser refuses to play inside a secure page. */
+function Outside({ station }: { station: Station }) {
+  const { t } = useI18n();
+  return (
+    <div className="mt-5 max-w-xl text-[15px]">
+      <p className="text-pretty text-muted">{t('station.outsideHint')}</p>
+      <div className="mt-3 flex flex-wrap gap-2.5">
+        <Button onClick={() => openOutside(station)}>
+          <ArrowSquareOut className="text-xl" /> {t('station.outside')}
+        </Button>
+        <Button onClick={() => downloadPlaylist([station])}>
+          <DownloadSimple className="text-xl" /> {t('station.playlist')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Broken({ station }: { station: Station }) {
+  const { t } = useI18n();
+  const broken = useIsBroken(station.id);
+  const style =
+    'inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-text hover:underline';
+  if (!broken) {
+    return (
+      <button type="button" className={`${style} mt-5`} onClick={() => markBroken(station, t)}>
+        <WarningCircle className="text-lg" /> {t('station.broken')}
+      </button>
+    );
+  }
+  return (
+    <p className="mt-5 flex flex-wrap items-center gap-x-5 text-sm">
+      <span className="text-needle">{t('station.brokenMark')}</span>
+      <button
+        type="button"
+        className={style}
+        onClick={() => useBroken.getState().restore(station.id)}
+      >
+        {t('station.restore')}
+      </button>
+      <a href={reportUrl(station)} target="_blank" rel="noreferrer noopener" className={style}>
+        {t('station.tell')} <ArrowSquareOut />
+      </a>
+    </p>
+  );
+}
+
 function Details({ station }: { station: Station }) {
   const i18n = useI18n();
   const { t } = i18n;
+  usePage({
+    title: station.name,
+    description: t('station.description', {
+      name: station.name,
+      place: station.place ? i18n.place(station.place) : i18n.country(station.country) || '–',
+    }),
+    path: `/station/${station.id}`,
+  });
   const isDesktop = useIsDesktop();
   const router = useRouter();
   const canGoBack = useCanGoBack();
@@ -107,6 +193,7 @@ function Details({ station }: { station: Station }) {
                 {station.name}
               </h1>
               <div className="rise" style={{ '--step': 1 } as CSSProperties}>
+                {station.note && <p className="mt-2 text-pretty text-muted">{station.note}</p>}
                 <StationOrigin station={station} className="mt-4 text-lg text-muted" />
               </div>
               <div
@@ -126,6 +213,11 @@ function Details({ station }: { station: Station }) {
                   station={station}
                   size="lg"
                   className="border border-line-strong max-[360px]:size-11!"
+                />
+                <TapeButton
+                  station={station}
+                  size="lg"
+                  className="border border-line-strong text-text! max-[360px]:size-11!"
                 />
                 <Button
                   className="h-13 max-sm:w-13 max-sm:px-0 max-[360px]:size-11!"
@@ -148,6 +240,7 @@ function Details({ station }: { station: Station }) {
                   </Button>
                 )}
               </div>
+              {!station.secure && <Outside station={station} />}
             </div>
             {place && isDesktop && (
               <CityWindow place={place} className="rise h-64 w-72 shrink-0 max-xl:hidden" />
@@ -161,7 +254,7 @@ function Details({ station }: { station: Station }) {
           <dl className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
             {place && (
               <Fact label={t('station.location')}>
-                {[i18n.place(place), place.region].filter(Boolean).join(', ')}
+                <PlaceLink place={place} />
                 {station.approxPlace && (
                   <span className="block text-[13px] font-normal text-faint">
                     {t('player.approx')}
@@ -169,22 +262,21 @@ function Details({ station }: { station: Station }) {
                 )}
               </Fact>
             )}
-            {genres.length > 0 && (
-              <Fact label={t('filter.genre')}>
-                {genres.map((g, i) => (
-                  <span key={g}>
-                    {i > 0 && ', '}
-                    <Link
-                      to="/search"
-                      search={{ genre: [g] }}
-                      className="-my-1 inline-block py-1 hover:underline"
-                    >
-                      {t(`genre.${g}`)}
-                    </Link>
-                  </span>
-                ))}
-              </Fact>
-            )}
+            <Fact label={t('filter.genre')}>
+              {!genres.length && <span className="text-muted">{t('station.unstyled')}</span>}
+              {genres.map((g, i) => (
+                <span key={g}>
+                  {i > 0 && ', '}
+                  <Link
+                    to="/genre/$id"
+                    params={{ id: g }}
+                    className="-my-1 inline-block py-1 hover:underline"
+                  >
+                    {t(`genre.${g}`)}
+                  </Link>
+                </span>
+              ))}
+            </Fact>
             {station.languages.length > 0 && (
               <Fact label={t('station.languages')}>
                 {station.languages.map(i18n.language).join(', ')}
@@ -219,6 +311,7 @@ function Details({ station }: { station: Station }) {
               </Fact>
             )}
           </dl>
+          <Broken station={station} />
           {station.tags.length > 0 && (
             <ul className="mt-7 flex flex-wrap gap-2">
               {station.tags.map((tag) => (

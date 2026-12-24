@@ -5,6 +5,7 @@ import { type ReactNode, useDeferredValue, useRef, useState } from 'react';
 import type { Filters } from '@/catalog/filters';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
+import { useBroken, withoutBroken } from '@/library/broken';
 import { usePlayer } from '@/player/store';
 import { IconButton } from '@/ui/button';
 import { StationCard, StationCardSkeleton } from './station-card';
@@ -48,7 +49,7 @@ export function ShelfHeader({
 export function Shelf({
   title,
   hint,
-  stations,
+  stations: all,
   seeAll,
   badge,
   swapKey,
@@ -68,6 +69,8 @@ export function Shelf({
   const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const toggle = usePlayer((s) => s.toggle);
+  const broken = useBroken((s) => s.ids);
+  const stations = all && withoutBroken(all, broken);
   // Coming back to the page is not news: what was already here stays put.
   const [initial] = useState(stations ? swapKey : null);
   const entering = swapKey !== undefined && swapKey !== initial;

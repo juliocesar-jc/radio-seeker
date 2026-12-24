@@ -32,6 +32,7 @@
   --live: #58d6a4;
   --veil: #0d141f;
   --globe-ping: #ffd9a0;
+  --air: rgb(122 176 255 / 0.5);
 }
 
 [data-theme="light"] {
@@ -51,6 +52,7 @@
   --live: #0a7a4f;
   --veil: #ffffff;
   --globe-ping: #ffffff;
+  --air: rgb(66 128 255 / 0.62);
 }
 
 /* By day the dock is the black unit on the white table. */
@@ -357,6 +359,20 @@
 
 .globe-limb {
   animation: appear 1.2s 0.5s backwards;
+}
+
+/* The air around the planet: thick where the sun is, thin on the side where it is night. */
+.globe-air {
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    transparent 84%,
+    var(--air) 86.4%,
+    color-mix(in srgb, var(--air) 34%, transparent) 90%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to bottom, #000 12%, rgb(0 0 0 / 0.16) 78%);
+  animation: appear 1.4s 0.5s backwards;
 }
 
 .globe-target i:first-child {
@@ -760,15 +776,807 @@ html:active-view-transition-type(station, station-back) {
 }
 
 /* Push-buttons of a car stereo. */
+/*
+ * The keys of a car radio: a solid front edge gives them height, and the one that plays stays down.
+ * Nothing here is a shadow.
+ */
 .preset {
+  --key: 5.25rem;
+  --front: 5px;
+  height: var(--key);
+  background: color-mix(in oklab, var(--raised), var(--text) 5%);
+  border-bottom: var(--front) solid color-mix(in oklab, var(--raised), black 45%);
   transition:
-    transform 0.08s,
     background-color 0.2s,
     color 0.2s;
 }
 
-.preset:active {
-  transform: translateY(3px);
+.preset:hover {
+  background: color-mix(in oklab, var(--raised), var(--text) 11%);
+}
+
+.preset-free {
+  background: transparent;
+  border-color: color-mix(in oklab, var(--raised), transparent 35%);
+}
+
+.preset:active,
+.preset-in {
+  height: calc(var(--key) - 4px);
+  margin-top: 4px;
+  border-bottom-width: 1px;
+}
+
+.preset-in,
+.preset-in:hover {
+  color: var(--on-glow);
+  background: var(--glow);
+  border-color: var(--glow);
+}
+
+.preset-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.preset-led[data-on] {
+  background: var(--on-glow);
+  animation: led 1.6s ease-in-out infinite;
+}
+
+@keyframes led {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (min-width: 640px) {
+  .preset {
+    --key: 6.25rem;
+  }
+}
+
+.cassette-shell {
+  fill: oklch(0.3 0.045 var(--hue));
+}
+.cassette-foot {
+  fill: oklch(0.25 0.04 var(--hue));
+}
+.cassette-label {
+  fill: oklch(0.95 0.018 var(--hue));
+}
+.cassette-band {
+  fill: oklch(0.68 0.16 var(--hue));
+}
+.cassette-line {
+  stroke: oklch(0.3 0.045 var(--hue) / 0.35);
+  stroke-width: 0.8;
+}
+.cassette-window {
+  fill: oklch(0.2 0.03 var(--hue));
+}
+.cassette-tape {
+  fill: oklch(0.42 0.05 50);
+}
+.cassette-hub {
+  fill: oklch(0.95 0.018 var(--hue));
+}
+.cassette-tooth {
+  fill: oklch(0.2 0.03 var(--hue));
+}
+.cassette-screw,
+.cassette-hole {
+  fill: oklch(0.16 0.03 var(--hue));
+}
+.cassette-name {
+  fill: oklch(0.24 0.045 var(--hue));
+  font-size: 11.5px;
+  font-weight: 700;
+  font-stretch: 112%;
+}
+
+/* Turning all the time and only held still, so a paused tape does not jump back. */
+.cassette-reel {
+  animation: reel 2.6s linear infinite paused;
+}
+
+.is-playing .cassette-reel {
+  animation-play-state: running;
+}
+
+@keyframes reel {
+  to {
+    rotate: -360deg;
+  }
+}
+
+/* Tapes stand low on the shelf; the chosen one is pulled out of it. */
+.tape-shelf {
+  padding-block: 14px 4px;
+}
+
+.tape {
+  transition: translate 0.35s var(--ease-out-soft);
+}
+
+.tape:hover {
+  translate: 0 -4px;
+}
+
+.tape.is-out {
+  translate: 0 -10px;
+}
+
+.tape .cassette {
+  transition: opacity 0.25s;
+}
+
+.tape-shelf:has(.is-out) .tape:not(.is-out, :hover, :focus-visible) .cassette {
+  opacity: 0.45;
+}
+
+.station-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 2rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .station-grid {
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    column-gap: 1.5rem;
+  }
+}
+
+.route-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 1rem;
+  text-align: left;
+  transition: scale 0.3s var(--ease-out-soft);
+}
+
+.route-poster:active {
+  scale: 0.98;
+}
+
+.route-art {
+  transition: scale 0.8s var(--ease-out-soft);
+}
+
+.route-poster:hover .route-art {
+  scale: 1.06;
+}
+
+.route-name {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.75rem 0.875rem 0.875rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-stretch: 115%;
+  line-height: 1.12;
+  color: #fff;
+  text-wrap: balance;
+  hyphens: auto;
+  background: rgb(8 10 22 / 0.9);
+}
+
+.route-sun,
+.route-boat,
+.route-aurora {
+  transition: translate 0.9s var(--ease-out-soft);
+}
+
+.route-poster:hover .route-sun {
+  translate: 0 -10px;
+}
+
+.route-poster:hover .route-boat {
+  translate: 14px 1px;
+}
+
+.route-poster:hover .route-aurora {
+  translate: 6px -6px;
+}
+
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+/* Comes down on the page like the real thing, one after the other. */
+.stamp {
+  color: oklch(0.52 0.17 var(--ink));
+  rotate: var(--lean);
+  animation: stamp 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  animation-delay: calc(var(--order) * 55ms);
+}
+
+[data-theme="dark"] .stamp {
+  color: oklch(0.76 0.13 var(--ink));
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+.stamp text {
+  fill: currentcolor;
+}
+
+.stamp-name {
+  font-weight: 800;
+  font-stretch: 100%;
+  letter-spacing: 0.02em;
+}
+
+.stamp-date {
+  font-weight: 700;
+  font-stretch: 75%;
+}
+
+.stamp-city {
+  font-weight: 600;
+}
+
+.wheel-hour,
+.wheel-top {
+  fill: var(--line-strong);
+  transform-origin: 100px 100px;
+  animation: wheel 0.6s var(--ease-out-soft) backwards;
+}
+
+.wheel-top {
+  fill: var(--tuned);
+}
+
+.wheel-hour ~ text,
+.wheel-top ~ text {
+  fill: var(--muted);
+}
+
+@keyframes wheel {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+.car {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+  height: 100dvh;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  overflow: hidden;
+  color: #fff;
+  background: #05070c;
+  user-select: none;
+  touch-action: none;
+}
+
+.car-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.gauge {
+  position: relative;
+  width: min(100%, 38dvh);
+  aspect-ratio: 1;
+  margin: 0 auto -2.5rem;
+}
+
+.gauge-tick {
+  stroke: rgb(255 255 255 / 0.3);
+  stroke-width: 1.2;
+}
+
+.gauge-long {
+  stroke: #fff;
+  stroke-width: 2.4;
+}
+
+.gauge-needle {
+  stroke: #ff5a36;
+  stroke-width: 4;
+  stroke-linecap: round;
+  transform: rotate(var(--needle));
+  transform-origin: 100px 100px;
+  transition: transform 0.7s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+/* Looking for the signal, like the needle of a gauge when the engine starts. */
+.gauge[data-status="connecting"] .gauge-needle,
+.gauge[data-status="reconnecting"] .gauge-needle {
+  animation: seek 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes seek {
+  from {
+    transform: rotate(calc(var(--needle) - 7deg));
+  }
+
+  to {
+    transform: rotate(calc(var(--needle) + 7deg));
+  }
+}
+
+.car-play {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  font-size: 4.5rem;
+  color: #05070c;
+  background: #ffb454;
+  transition: scale 0.2s var(--ease-out-soft);
+}
+
+.car-play:active {
+  scale: 0.95;
+}
+
+.car-name {
+  display: -webkit-box;
+  min-height: 2.2em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(1.5rem, 7vmin, 2.4rem);
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.car-button,
+.car-memory {
+  border-radius: 1.5rem;
+  background: #1a2030;
+  transition: background-color 0.2s;
+}
+
+.car-button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  font-size: 2.25rem;
+}
+
+.car-memories {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.car-memory {
+  display: flex;
+  gap: 0.875rem;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 4rem;
+  padding: 0.5rem 1rem;
+  font-size: 1.125rem;
+  text-align: left;
+}
+
+.car-button:active,
+.car-memory:active {
+  background: #33405c;
+}
+
+.car-memory.is-on {
+  color: #05070c;
+  background: #ffb454;
+}
+
+@media (orientation: landscape) {
+  .car {
+    grid-template-rows: 1fr;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 1.5rem;
+    padding-inline: max(1.5rem, env(safe-area-inset-left)) max(1.5rem, env(safe-area-inset-right));
+  }
+
+  .car-stage {
+    justify-content: space-between;
+  }
+
+  .gauge {
+    width: min(100%, 44dvh);
+    margin-top: -3.5rem;
+    margin-bottom: -1.5rem;
+  }
+
+  .car-name {
+    min-height: 1.1em;
+    -webkit-line-clamp: 1;
+  }
+}
+
+.tv {
+  --tv-row: 34vh;
+
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  color: #fff;
+  background: #050818;
+}
+
+.tv-horizon {
+  position: absolute;
+  inset: auto 0 41.9vh;
+  width: 100%;
+  height: 22vh;
+}
+
+.tv-land {
+  position: absolute;
+  inset: 58vh 0 0;
+  background: oklch(0.2 0.06 var(--hue));
+  transition: background-color 0.9s;
+}
+
+.tv-horizon,
+.tv-land {
+  --land: oklch(0.2 0.06 var(--hue));
+  --ridge: oklch(0.74 0.13 var(--hue));
+}
+
+.tv-head {
+  position: absolute;
+  inset: 7vh 5vw auto;
+  transition: translate 1.2s var(--ease-out-soft);
+}
+
+.tv-clock {
+  font-size: 13vh;
+  line-height: 0.85;
+}
+
+.tv-name {
+  max-width: 62vw;
+  margin-top: 3vh;
+  overflow: hidden;
+  font-size: 6vh;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-line {
+  max-width: 62vw;
+  margin-top: 1.2vh;
+  font-size: 2.9vh;
+}
+
+.tv-rails {
+  position: absolute;
+  inset: 60vh 0 0;
+  overflow: hidden;
+  transition: translate 1.2s var(--ease-out-soft);
+}
+
+.tv-column {
+  transition: transform 0.45s var(--ease-out-soft);
+}
+
+.tv-row {
+  height: var(--tv-row);
+  transition: opacity 0.3s;
+}
+
+.tv-title {
+  padding-inline: 5vw;
+  font-size: 2.7vh;
+  font-weight: 700;
+}
+
+.tv-rail {
+  display: flex;
+  gap: 2.4vh;
+  padding: 2.4vh 5vw 2vh;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tv-tile {
+  flex: none;
+  width: 19vh;
+  text-align: left;
+  outline: none;
+  transition: scale 0.3s var(--ease-out-soft);
+}
+
+.tv-art {
+  position: relative;
+  display: block;
+  height: 19vh;
+  overflow: hidden;
+  border-radius: 1.8vh;
+  outline: 0.5vh solid transparent;
+  outline-offset: 0.5vh;
+  transition: outline-color 0.2s;
+}
+
+.tv-tile:focus {
+  scale: 1.09;
+}
+
+.tv-tile:focus .tv-art {
+  outline-color: #fff;
+}
+
+.tv-tile-name {
+  display: block;
+  margin-top: 1.5vh;
+  overflow: hidden;
+  font-size: 2.1vh;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+@media (orientation: portrait) {
+  .tv-name,
+  .tv-line {
+    max-width: 90vw;
+  }
+
+  .tv-name {
+    font-size: 7.5vw;
+    white-space: normal;
+  }
+}
+
+/* Nobody is choosing: only the sky, the hour and the sound stay. */
+.tv.is-away .tv-rails {
+  translate: 0 45vh;
+}
+
+.tv.is-away .tv-head {
+  translate: 0 8vh;
+}
+
+/* A knob of an amplifier, with its marks around. */
+.knob {
+  position: relative;
+  width: 5.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.knob:active {
+  cursor: grabbing;
+}
+
+.knob[aria-disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.knob-marks {
+  position: absolute;
+  inset: 0;
+}
+
+.knob-mark,
+.knob-lit {
+  stroke: var(--line-strong);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.knob-lit {
+  stroke: var(--tuned);
+}
+
+.knob-cap {
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--raised), var(--text) 9%);
+  border: 1px solid var(--line-strong);
+  rotate: var(--turn);
+  transition: rotate 0.12s linear;
+}
+
+.knob-line {
+  position: absolute;
+  top: 9%;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 27%;
+  border-radius: 2px;
+  background: var(--text);
+}
+
+.record-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--needle) calc(var(--done) * 1turn), var(--line-strong) 0);
+}
+
+.record-button::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.record-dot {
+  position: relative;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 1rem;
+  background: var(--needle);
+  transition:
+    width 0.25s var(--ease-out-soft),
+    height 0.25s var(--ease-out-soft),
+    border-radius 0.25s;
+}
+
+.record-button[aria-pressed="true"] .record-dot {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.3rem;
+}
+
+.record-button:disabled {
+  opacity: 0.4;
+}
+
+.orbit {
+  position: relative;
+  width: min(17rem, 60vw, 38dvh);
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+.orbit-ring {
+  position: absolute;
+  inset: 27%;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+}
+
+.orbit-far {
+  inset: 9%;
+  border-style: dashed;
+  border-color: var(--line-strong);
+}
+
+/* The station is heard from here outwards. */
+.orbit[data-playing] .orbit-ring:first-child {
+  animation: orbit-wave 2.4s ease-out infinite;
+}
+
+@keyframes orbit-wave {
+  from {
+    transform: scale(0.72);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.orbit-one {
+  position: absolute;
+  inset: 0;
+  rotate: var(--at);
+  transition: rotate 0.8s var(--ease-out-soft);
+}
+
+.orbit-dot {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: oklch(0.2 0.05 var(--hue));
+  background: oklch(0.82 0.13 var(--hue));
+  border: 3px solid var(--surface);
+  /* The names stay upright while they go around. */
+  rotate: calc(-1 * var(--at));
+  transition: rotate 0.8s var(--ease-out-soft);
+  animation: orbit-in 0.5s var(--ease-out-soft) backwards;
+}
+
+.orbit ul {
+  position: absolute;
+  inset: 0;
+  animation: orbit-turn 60s linear infinite;
+}
+
+.orbit ul .orbit-dot {
+  animation:
+    orbit-in 0.5s var(--ease-out-soft) backwards,
+    orbit-back 60s linear infinite;
+}
+
+@keyframes orbit-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-back {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes orbit-in {
+  from {
+    scale: 0;
+  }
+}
+
+.thrown {
+  position: absolute;
+  bottom: 5.5rem;
+  display: grid;
+  justify-items: center;
+  font-size: 2.5rem;
+  animation: thrown 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+}
+
+.thrown small {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+@keyframes thrown {
+  0% {
+    transform: translate(0, 30px) scale(0.3);
+    opacity: 0;
+  }
+  14% {
+    transform: translate(0, 0) scale(1.15);
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--sway), -58dvh) scale(0.9);
+    opacity: 0;
+  }
 }
 
 /* Takes over from a card already dimmed, so the shelf is never empty. */
@@ -1015,5 +1823,77 @@ body:has([role="dialog"]) .toaster {
 @media (prefers-reduced-motion: reduce) {
   .poster-in {
     animation: none;
+  }
+}
+
+/* Every hue there is, since nobody knows which one is right, cut in the strips of a dial. */
+.unstyled-tile {
+  background:
+    repeating-linear-gradient(90deg, rgb(8 12 20 / 0.55) 0 3px, transparent 3px 14px) border-box,
+    linear-gradient(90deg in oklch longer hue, oklch(0.42 0.12 30), oklch(0.42 0.12 29));
+  background-size:
+    14px 100%,
+    200% 100%;
+  transition: background-position 1.2s var(--ease-out-soft);
+}
+
+.unstyled-tile:hover {
+  background-position:
+    0 0,
+    60% 0;
+}
+
+.appear {
+  animation: appear 0.6s backwards;
+}
+
+.city-window {
+  animation: window-on 0.4s backwards;
+}
+
+.genre-wave path {
+  stroke-width: 5px;
+}
+
+/* The weather makes room for the words over it. */
+.quiet-side {
+  mask-image: linear-gradient(100deg, rgb(0 0 0 / 0.22) 35%, #000 72%);
+}
+
+.quiet-title {
+  mask-image: radial-gradient(ellipse 48% 42% at 50% 24%, rgb(0 0 0 / 0.2) 62%, #000);
+}
+
+/* Shows the gesture it asks for. */
+.guide-icon[data-step="0"] {
+  animation: guide-spin 2.6s ease-in-out infinite;
+}
+
+.guide-icon[data-step="1"] {
+  animation: guide-press 1.8s ease-in-out infinite;
+}
+
+.guide-icon[data-step="2"] {
+  animation: guide-slide 2s ease-in-out infinite;
+}
+
+@keyframes guide-spin {
+  50% {
+    transform: rotate(-32deg);
+  }
+}
+
+@keyframes guide-press {
+  45% {
+    transform: scale(0.78);
+  }
+}
+
+@keyframes guide-slide {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
   }
 }

@@ -1,5 +1,6 @@
-import { SkipForward, SunHorizon, X } from '@phosphor-icons/react';
+import { SkipForward, X } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n';
+import { RouteArt } from '@/journeys/route-art';
 import { useNow } from '@/lib/use-now';
 import { IconButton } from '@/ui/button';
 import { nextStop, STOP_MINUTES, stopTour, type useTour } from './tour';
@@ -18,9 +19,13 @@ export function TourBar({
   const left = Math.min(STOP_MINUTES, Math.max(1, minutes));
   return (
     <div className="rise glass mx-auto mb-2 flex w-fit max-w-[calc(100vw-1.25rem)] items-center gap-2.5 rounded-full py-0.5 pr-1 pl-4">
-      <SunHorizon weight="fill" className="shrink-0 text-xl text-tuned" />
+      <RouteArt id={tour.route} className="-ml-2.5 size-8 shrink-0 rounded-full" />
       <p className="min-w-0 truncate text-sm font-medium" aria-live="polite">
-        {tour.place ? t('tour.at', { place: i18n.place(tour.place) }) : t('tour.looking')}
+        {!tour.place
+          ? t('tour.looking')
+          : tour.route === 'dawn'
+            ? t('tour.at', { place: i18n.place(tour.place) })
+            : `${t(`tour.${tour.route}`)}: ${i18n.place(tour.place)}`}
         {tour.place && (
           <span className="text-muted max-sm:hidden"> · {t('tour.left', { n: left })}</span>
         )}

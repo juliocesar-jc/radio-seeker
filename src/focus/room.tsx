@@ -7,8 +7,10 @@ import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { EASE_OUT, isCalm } from '@/lib/motion';
 import { hourAt, isDaylight, wrapHour } from '@/lib/sky';
+import { useAwake } from '@/lib/use-awake';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useNow } from '@/lib/use-now';
+import { useWakeLock } from '@/lib/use-wake-lock';
 import { Horizon } from '@/player/horizon';
 import type { Track } from '@/player/now-playing';
 import { isActive, usePlayer } from '@/player/store';
@@ -17,6 +19,9 @@ import { PlayGlyph } from '@/station/station-bits';
 import { IconButton } from '@/ui/button';
 import { Sky } from '@/ui/sky';
 import { stationHue } from '@/ui/station-art';
+import { seasonOf, useWeather } from '@/weather/weather';
+import { WeatherLayer } from '@/weather/weather-layer';
+import { WeatherText } from '@/weather/weather-text';
 import { leaveRoom, useRoom } from './store';
 
 const HIDE_AFTER = 4000;
@@ -82,56 +87,11 @@ export default function Room({ track }: { track: Track | null }) {
   );
 }
 
-/** The screen stays on while the room is open. Browsers drop the lock when the tab is hidden. */
-function useWakeLock() {
-  useEffect(() => {
-    let lock: WakeLockSentinel | undefined;
-    let left = false;
-    const hold = async () => {
-      if (document.hidden) return;
-      try {
-        lock = await navigator.wakeLock?.request('screen');
-        if (left) void lock?.release();
-      } catch {
-        // Low battery, or not allowed: the room works the same.
-      }
-    };
-    void hold();
-    document.addEventListener('visibilitychange', hold);
-    return () => {
-      left = true;
-      document.removeEventListener('visibilitychange', hold);
-      void lock?.release();
-    };
-  }, []);
-}
-
-/** True while someone is there, and for a few seconds after. */
-function useAwake() {
-  const [awake, setAwake] = useState(true);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const stir = () => {
-      setAwake(true);
-      clearTimeout(timer);
-      timer = setTimeout(() => setAwake(false), HIDE_AFTER);
-    };
-    stir();
-    const events = ['pointermove', 'pointerdown', 'keydown', 'focusin'] as const;
-    for (const type of events) window.addEventListener(type, stir);
-    return () => {
-      clearTimeout(timer);
-      for (const type of events) window.removeEventListener(type, stir);
-    };
-  }, []);
-  return awake;
-}
-
 function Screen({ station, track }: { station: Station; track: Track | null }) {
   const i18n = useI18n();
   const { t } = i18n;
   const now = useNow();
-  const awake = useAwake();
+  const awake = useAwake(HIDE_AFTER);
   useWakeLock();
   const status = usePlayer((s) => s.status);
   const { toggle, skip, sleepIn } = usePlayer.getState();
@@ -142,6 +102,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
   const dim = now.getTime() - entered > DIM_AFTER && !awake;
 
   const place = station.place;
+  const weather = useWeather(place);
   const clock = i18n.time(now, place?.tz);
   const hour = place ? hourAt(now, place.tz) : now.getHours() + now.getMinutes() / 60;
   const position = useMotionValue(isCalm() ? hour : hour - 4);
@@ -178,6 +139,15 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
         quiet={[8, 6, 92, 50]}
         className="absolute inset-0"
       />
+      {weather && place && (
+        <WeatherLayer
+          sort={weather.sort}
+          wind={weather.wind}
+          season={seasonOf(place.lat, now.getMonth())}
+          dark={hour < 6.5 || hour > 17.5}
+          className="absolute inset-0"
+        />
+      )}
       <div
         className="absolute inset-x-0 top-[13dvh] px-6 text-center transition-transform duration-[3s] flat:top-[7dvh]"
         style={{ transform: `translate(${dx}px, ${dy}px)` }}
@@ -194,6 +164,13 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
             {[i18n.place(place), place.name && i18n.country(place.country)]
               .filter(Boolean)
               .join(', ')}
+            {weather && (
+              <WeatherText
+                weather={weather}
+                night={hour < 6.5 || hour > 17.5}
+                className="ml-4 text-white/85"
+              />
+            )}
           </p>
         )}
       </div>

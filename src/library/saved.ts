@@ -14,6 +14,7 @@ export function savedStation(value: unknown): Station | null {
   return {
     id: text(s.id),
     name: text(s.name),
+    ...(text(s.note) && { note: text(s.note) }),
     stream,
     homepage: httpUrl(text(s.homepage)),
     logo: httpUrl(text(s.logo)),

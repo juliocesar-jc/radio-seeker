@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /old
+Disallow: /catalog/
+Disallow: /daily/
+
+Sitemap: https://radio-seeker.vercel.app/sitemap.xml

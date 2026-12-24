@@ -1,4 +1,8 @@
+import type Hls from 'hls.js';
 import type { Station } from '@/catalog/format';
+import { pickDevice, useCast, watchCast } from './cast';
+import { createDesk } from './desk';
+import { startRecording, stopRecording } from './recorder';
 
 export type AudioFailure = 'offline' | 'timeout' | 'insecure' | 'unsupported';
 
@@ -11,6 +15,8 @@ export interface AudioEvents {
 }
 
 const CONNECT_TIMEOUT = 14_000;
+/** For an HTTPS address nobody promised us. */
+const GUESS_TIMEOUT = 6_000;
 const MAX_RECONNECTS = 4;
 const HEALTHY_AFTER = 60_000;
 const BELL_SECONDS = 10 * 60;
@@ -41,19 +47,23 @@ export function createAudio(events: AudioEvents) {
   plain.preload = 'none';
   analysed.preload = 'none';
   analysed.crossOrigin = 'anonymous';
+  watchCast(plain);
 
   let context: AudioContext | null = null;
   let analyser: AnalyserNode | null = null;
+  let desk: ReturnType<typeof createDesk> | null = null;
   let noise: { gain: GainNode; filter: BiquadFilterNode } | null = null;
 
   let bell: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   let active: HTMLAudioElement = plain;
   let session = 0;
+  let current: Station | null = null;
   let teardown: (() => void) | null = null;
   let volume = 1;
   let fade = 1;
   let fading = 0;
+  let casting = false;
   const refusesCors = new Set<string>();
 
   const applyVolume = () => {
@@ -61,6 +71,7 @@ export function createAudio(events: AudioEvents) {
     const level = volume ** 2 * fade;
     plain.volume = level;
     analysed.volume = level;
+    desk?.setLevel(level);
   };
 
   /** Must be reached from a user gesture the first time. */
@@ -85,12 +96,14 @@ export function createAudio(events: AudioEvents) {
       analyser = ctx.createAnalyser();
       analyser.fftSize = 2048;
       analyser.smoothingTimeConstant = 0.8;
-      ctx.createMediaElementSource(analysed).connect(analyser).connect(ctx.destination);
+      desk = createDesk(ctx, ctx.createMediaElementSource(analysed));
+      desk.output.connect(analyser).connect(ctx.destination);
     }
     return true;
   }
 
   function release() {
+    stopRecording();
     teardown?.();
     teardown = null;
     for (const element of [plain, analysed]) {
@@ -102,20 +115,33 @@ export function createAudio(events: AudioEvents) {
   }
 
   /** Resolves once sound is coming out, rejects with the reason otherwise. */
-  function connect(element: HTMLAudioElement, url: string, hls: boolean): Promise<void> {
+  function connect(
+    element: HTMLAudioElement,
+    url: string,
+    hls: boolean,
+    patience = CONNECT_TIMEOUT,
+  ): Promise<void> {
     return new Promise((resolve, reject) => {
       const cleanups: (() => void)[] = [];
       const listen = (type: string, handler: () => void) => {
         element.addEventListener(type, handler);
         cleanups.push(() => element.removeEventListener(type, handler));
       };
+      let over = false;
+      let player: Hls | undefined;
       const settle = (finish: () => void) => {
+        over = true;
         for (const cleanup of cleanups) cleanup();
         finish();
       };
+      // Another station may be picked while this one is still arriving: it must not come back later.
+      teardown = () => {
+        if (!over) settle(() => reject('replaced'));
+        player?.destroy();
+      };
       const fail = (reason: AudioFailure) => settle(() => reject(reason));
 
-      const timer = setTimeout(() => fail('timeout'), CONNECT_TIMEOUT);
+      const timer = setTimeout(() => fail('timeout'), patience);
       cleanups.push(() => clearTimeout(timer));
       listen('playing', () => settle(resolve));
       listen('error', () => fail('offline'));
@@ -130,9 +156,9 @@ export function createAudio(events: AudioEvents) {
       if (hls && !element.canPlayType('application/vnd.apple.mpegurl')) {
         void import('hls.js').then(
           ({ default: Hls }) => {
+            if (over) return;
             if (!Hls.isSupported()) return fail('unsupported');
-            const player = new Hls({ lowLatencyMode: false, backBufferLength: 30 });
-            teardown = () => player.destroy();
+            player = new Hls({ lowLatencyMode: false, backBufferLength: 30 });
             player.on(Hls.Events.ERROR, (_, data) => {
               if (data.fatal) fail('offline');
             });
@@ -150,10 +176,12 @@ export function createAudio(events: AudioEvents) {
   }
 
   async function play(station: Station) {
-    const current = ++session;
+    const run = ++session;
+    current = station;
     release();
     // A station picked during the final fade of the sleep timer still goes to sleep.
     applyVolume();
+    desk?.reset();
 
     const hls = isHls(station);
     const blockedByBrowser = location.protocol === 'https:' && station.stream.startsWith('http:');
@@ -162,20 +190,22 @@ export function createAudio(events: AudioEvents) {
     const host = new URL(url).host;
 
     const attempts: HTMLAudioElement[] = [];
-    if (!refusesCors.has(host) && wireAnalyser()) attempts.push(analysed);
+    // What goes through the analyser cannot leave this device.
+    const here = !casting && !useCast.getState().connected;
+    if (here && !refusesCors.has(host) && wireAnalyser()) attempts.push(analysed);
     attempts.push(plain);
 
     let reason: AudioFailure | 'blocked' = 'offline';
     for (const element of attempts) {
       try {
         active = element;
-        await connect(element, url, hls);
-        if (current !== session) return;
-        watch(station, element, current);
+        await connect(element, url, hls, blockedByBrowser ? GUESS_TIMEOUT : undefined);
+        if (run !== session) return;
+        watch(station, element, run);
         events.onPlaying();
         return;
       } catch (error) {
-        if (current !== session) return;
+        if (run !== session) return;
         reason = error as AudioFailure | 'blocked';
         release();
         if (reason === 'blocked') return events.onBlocked();
@@ -250,6 +280,7 @@ export function createAudio(events: AudioEvents) {
 
   function stop() {
     session++;
+    current = null;
     release();
     cancelFade();
   }
@@ -342,8 +373,19 @@ export function createAudio(events: AudioEvents) {
     bell = { source, gain };
   }
 
+  /** Chooses a speaker or a TV. */
+  function cast() {
+    // The devices take over the plain element, so the sound has to be there first. All of this
+    // happens inside the same gesture.
+    casting = true;
+    if (current && active !== plain) void play(current);
+    casting = false;
+    pickDevice(plain);
+  }
+
   return {
     play,
+    cast,
     ring,
     /** To be called from a gesture, when the sound will come later. */
     prepare: () => void getContext(),
@@ -355,6 +397,9 @@ export function createAudio(events: AudioEvents) {
       volume = value;
       applyVolume();
     },
+    /** Whether this station lets browsers touch its sound. */
+    readable: () => active === analysed && !analysed.paused,
+    record: (name: string) => desk && startRecording(desk.tape(), name),
     /** Live frequency data, or null when this station does not allow reading it. */
     spectrum(into: Uint8Array<ArrayBuffer>): boolean {
       if (!analyser || active !== analysed || analysed.paused) return false;

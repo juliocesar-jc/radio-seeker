@@ -11,19 +11,18 @@ import {
 import { Link, useLocation } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { type RefObject, Suspense, useLayoutEffect, useRef } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import type { MessageKey } from '@/i18n/pt';
 import { feel } from '@/lib/haptics';
+import { lazyPiece } from '@/lib/lazy-piece';
 import { EASE_OUT_CSS, isCalm, SPRINGS } from '@/lib/motion';
 import { useIsDesktop, useIsFlat } from '@/lib/use-media';
 import { Countdown } from '@/player/countdown';
-import { MiniWindowButton } from '@/player/mini-window';
 import type { Track } from '@/player/now-playing';
-import { SleepButton } from '@/player/sleep-button';
 import { usePlayer } from '@/player/store';
-import { PlayButton, Transport, Volume } from '@/player/transport';
+import { PlayButton, Transport } from '@/player/transport';
 import { TuningText } from '@/player/tuning-text';
 import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
@@ -37,6 +36,8 @@ const TABS: { to: '/' | '/discover' | '/search' | '/library'; label: MessageKey;
   { to: '/search', label: 'nav.search', icon: MagnifyingGlass },
   { to: '/library', label: 'nav.library', icon: Books },
 ];
+
+const PlayerTools = lazyPiece(() => import('@/player/player-tools'));
 
 /** Publishes the dock's height so pages and floating pieces can stay clear of it. */
 function useDockHeight(ref: RefObject<HTMLElement | null>, onSide: boolean) {
@@ -138,9 +139,10 @@ export function Dock({ track }: { track: Track | null }) {
                   <NowBar station={station} track={track} />
                   <Transport />
                   <FavoriteButton station={station} />
-                  <SleepButton />
-                  <Volume />
-                  <MiniWindowButton />
+                  {/* As wide as what is coming. */}
+                  <Suspense fallback={<span className="w-68 shrink-0" />}>
+                    <PlayerTools track={track} />
+                  </Suspense>
                   <ExpandButton />
                 </motion.div>
               )}
@@ -270,6 +272,7 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
   const skip = usePlayer((s) => s.skip);
   const single = usePlayer((s) => s.queue.length < 2);
   const swiped = useRef(false);
+  const from = useRef(0);
   const ready = useRef(false);
   return (
     <motion.button
@@ -279,8 +282,17 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.35}
       dragDirectionLock
-      onPointerDown={() => {
+      onPointerDown={({ clientX }) => {
         swiped.current = false;
+        from.current = clientX;
+      }}
+      // On a slow phone a quick flick may be over before a single frame saw it as a drag.
+      onPointerUp={({ clientX, pointerType }) => {
+        const moved = clientX - from.current;
+        if (swiped.current || single || Math.abs(moved) <= SWIPE_PX) return;
+        if (pointerType === 'mouse' && !matchMedia('(pointer: coarse)').matches) return;
+        swiped.current = true;
+        skip(moved < 0 ? 1 : -1);
       }}
       onDragStart={() => {
         swiped.current = true;

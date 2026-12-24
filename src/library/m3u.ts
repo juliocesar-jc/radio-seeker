@@ -11,6 +11,9 @@ export function toM3u(stations: Station[]): string {
   return ['#EXTM3U', ...entries, ''].join('\n');
 }
 
+export const downloadPlaylist = (stations: Station[], name = 'radio-seeker') =>
+  downloadFile(toM3u(stations), `${name}.m3u`, 'audio/x-mpegurl');
+
 export function downloadFile(content: string, name: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement('a');

@@ -1,22 +1,36 @@
 import {
   ArrowRight,
+  ArrowSquareOut,
+  ArrowsClockwise,
+  Car,
+  CornersOut,
+  DownloadSimple,
+  Export,
   GearSix,
   GlobeHemisphereWest,
   Monitor,
   Moon,
   SquaresFour,
   Sun,
+  Television,
 } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
-import { Popover, Switch } from 'radix-ui';
+import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { problemUrl } from '@/app/errors';
+import { install, useInstall } from '@/app/install';
+import { useUpdate } from '@/app/update';
 import { useCatalogInfo } from '@/catalog/use-catalog';
-import { LOCALES, useI18n } from '@/i18n';
+import { enterRoom } from '@/focus/store';
+import { changeLocale, LOCALES, useI18n } from '@/i18n';
 import { canVibrate, feel } from '@/lib/haptics';
 import { useMedia } from '@/lib/use-media';
-import { IconButton } from '@/ui/button';
+import { goFull } from '@/modes/screens';
+import { usePlayer } from '@/player/store';
+import { Button, IconButton } from '@/ui/button';
 import { Segmented } from '@/ui/segmented';
 import { useSettings } from './store';
+import { SwitchRow } from './switch-row';
 import { changeTheme } from './theme';
 
 const SHORTCUTS = [
@@ -35,8 +49,13 @@ const SOURCES = [
   ['laut.fm', 'https://laut.fm'],
   ['SomaFM', 'https://somafm.com'],
   ['RadioKing', 'https://www.radioking.com'],
+  ['Icecast', 'https://dir.xiph.org'],
+  ['Radio Paradise', 'https://radioparadise.com'],
   ['GeoNames', 'https://www.geonames.org'],
 ] as const;
+
+const screenButton =
+  'flex h-19 flex-col items-center justify-center gap-1.5 rounded-2xl border border-line-strong text-sm font-semibold transition-[background-color,transform] hover:bg-line active:scale-96 disabled:pointer-events-none disabled:opacity-40 [&_svg]:text-xl';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -47,15 +66,25 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function SettingsMenu({ className }: { className?: string }) {
+export default function SettingsMenu({
+  className,
+  opened,
+}: {
+  className?: string;
+  /** It was asked for before it was here. */
+  opened: boolean;
+}) {
   const i18n = useI18n();
   const { t } = i18n;
   const { theme, locale, start, tuningNoise, touch, update } = useSettings();
   const info = useCatalogInfo().data;
+  const way = useInstall((s) => s.way);
+  const newer = useUpdate((s) => s.apply);
+  const playing = usePlayer((s) => s.station !== null);
   const hasKeyboard = useMedia('(pointer: fine)');
 
   return (
-    <Popover.Root>
+    <Popover.Root defaultOpen={opened}>
       <Popover.Trigger asChild>
         <IconButton label={t('settings.title')} className={className}>
           <GearSix />
@@ -69,6 +98,11 @@ export function SettingsMenu({ className }: { className?: string }) {
           className="z-70 max-h-(--radix-popover-content-available-height) w-[min(360px,calc(100vw-24px))] space-y-5 overflow-y-auto rounded-3xl border border-line bg-surface p-5"
         >
           <h2 className="wide text-lg">{t('settings.title')}</h2>
+          {newer && (
+            <Button kind="solid" className="w-full" onClick={newer}>
+              <ArrowsClockwise weight="bold" /> {t('update.apply')}
+            </Button>
+          )}
           <Row label={t('settings.theme')}>
             <Segmented
               label={t('settings.theme')}
@@ -88,12 +122,20 @@ export function SettingsMenu({ className }: { className?: string }) {
             />
           </Row>
           <Row label={t('settings.language')}>
-            <Segmented
-              label={t('settings.language')}
-              value={locale}
-              onChange={(value) => update({ locale: value })}
-              options={LOCALES.map((l) => ({ value: l.id, label: l.label }))}
-            />
+            <fieldset aria-label={t('settings.language')} className="grid grid-cols-3 gap-2">
+              {LOCALES.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  lang={id}
+                  aria-pressed={id === locale}
+                  onClick={() => void changeLocale(id)}
+                  className="h-11 rounded-xl border border-line-strong text-sm font-semibold transition-[background-color,color,transform] hover:bg-line active:scale-96 aria-pressed:border-transparent aria-pressed:bg-text aria-pressed:text-bg"
+                >
+                  {label}
+                </button>
+              ))}
+            </fieldset>
           </Row>
           <Row label={t('settings.start')}>
             <Segmented
@@ -136,6 +178,30 @@ export function SettingsMenu({ className }: { className?: string }) {
               />
             </Row>
           )}
+          <Row label={t('settings.screens')}>
+            <div className="grid grid-cols-3 gap-2">
+              <Popover.Close asChild>
+                <button
+                  type="button"
+                  disabled={!playing}
+                  className={screenButton}
+                  onClick={enterRoom}
+                >
+                  <CornersOut /> {t('settings.room')}
+                </button>
+              </Popover.Close>
+              <Popover.Close asChild>
+                <Link to="/car" onClick={goFull} className={screenButton}>
+                  <Car /> {t('settings.car')}
+                </Link>
+              </Popover.Close>
+              <Popover.Close asChild>
+                <Link to="/tv" onClick={goFull} className={screenButton}>
+                  <Television /> {t('settings.tv')}
+                </Link>
+              </Popover.Close>
+            </div>
+          </Row>
           {hasKeyboard && (
             <Row label={t('settings.shortcuts')}>
               <dl className="space-y-1.5 text-sm">
@@ -157,6 +223,16 @@ export function SettingsMenu({ className }: { className?: string }) {
               </dl>
             </Row>
           )}
+          {way === 'ask' && (
+            <Button className="w-full" onClick={() => void install()}>
+              <DownloadSimple weight="bold" /> {t('install.do')}
+            </Button>
+          )}
+          {way === 'apple' && (
+            <p className="flex items-start gap-3 text-sm text-pretty text-muted">
+              <Export className="mt-0.5 shrink-0 text-lg text-text" /> {t('install.apple')}
+            </p>
+          )}
           <Popover.Close asChild>
             <Link
               to="/evolution"
@@ -165,6 +241,22 @@ export function SettingsMenu({ className }: { className?: string }) {
               {t('settings.evolution')} <ArrowRight className="text-muted" />
             </Link>
           </Popover.Close>
+          <Popover.Close asChild>
+            <Link
+              to="/privacy"
+              className="flex items-center justify-between text-[15px] hover:underline"
+            >
+              {t('settings.privacy')} <ArrowRight className="text-muted" />
+            </Link>
+          </Popover.Close>
+          <a
+            href={problemUrl()}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="flex items-center justify-between text-[15px] hover:underline"
+          >
+            {t('settings.problem')} <ArrowSquareOut className="text-muted" />
+          </a>
           {info && (
             <p className="border-t border-line pt-4 text-xs leading-relaxed text-pretty text-faint">
               {i18n.count('stations', info.manifest.total)},{' '}
@@ -189,29 +281,5 @@ export function SettingsMenu({ className }: { className?: string }) {
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
-  );
-}
-
-export function SwitchRow({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the Radix switch renders a real button inside.
-    <label className="flex items-center justify-between gap-4 text-[15px]">
-      {label}
-      <Switch.Root
-        checked={checked}
-        onCheckedChange={onChange}
-        className="relative h-7 w-12 shrink-0 rounded-full bg-line-strong transition-colors data-[state=checked]:bg-glow"
-      >
-        <Switch.Thumb className="block size-5 translate-x-1 rounded-full bg-white transition-transform duration-200 ease-out-soft data-[state=checked]:translate-x-6" />
-      </Switch.Root>
-    </label>
   );
 }

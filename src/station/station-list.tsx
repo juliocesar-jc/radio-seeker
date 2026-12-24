@@ -1,6 +1,6 @@
 import { useVirtualizer, useWindowVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { catalog } from '@/catalog/client';
+import { catalog, useCatalogAge } from '@/catalog/client';
 import type { Station } from '@/catalog/format';
 import { playFromRows } from './play';
 import { StationRow, StationRowSkeleton } from './station-row';
@@ -13,13 +13,24 @@ function useVisibleStations(rows: Int32Array, first: number, last: number): Map<
   const cache = useRef(new Map<number, Station>());
   const requested = useRef(new Set<number>());
   const [, refresh] = useState(0);
+  const [failures, setFailures] = useState(0);
+  const edition = useCatalogAge((s) => s.edition);
+  const seen = useRef(edition);
+  // The same numbers now stand for other stations.
+  if (seen.current !== edition) {
+    seen.current = edition;
+    cache.current = new Map();
+    requested.current = new Set();
+  }
 
   useEffect(() => {
     const missing = [...rows.slice(first, last)].filter((row) => !requested.current.has(row));
     if (!missing.length) return;
     for (const row of missing) requested.current.add(row);
+    let retry: ReturnType<typeof setTimeout> | undefined;
     catalog.hydrate(missing).then(
       (stations) => {
+        if (seen.current !== edition) return;
         stations.forEach((station, i) => {
           cache.current.set(missing[i] as number, station);
         });
@@ -27,9 +38,11 @@ function useVisibleStations(rows: Int32Array, first: number, last: number): Map<
       },
       () => {
         for (const row of missing) requested.current.delete(row);
+        retry = setTimeout(() => setFailures((n) => n + 1), Math.min(30_000, 2000 * 2 ** failures));
       },
     );
-  }, [rows, first, last]);
+    return () => clearTimeout(retry);
+  }, [rows, first, last, edition, failures]);
 
   return cache.current;
 }

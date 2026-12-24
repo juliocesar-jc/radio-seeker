@@ -6,13 +6,16 @@ export interface CatalogInfo {
   manifest: CatalogManifest;
   places: Place[];
   slugs: string[];
+  /** Folder the catalog came from. */
+  root: string;
   /** Stations per place, before any filter. */
   placeTotals: Int32Array;
 }
 
 /** Everything the UI can ask the catalog worker. */
 export interface CatalogApi {
-  open(base: string): CatalogInfo;
+  /** Folders that may have a catalog. The newest wins. */
+  open(bases: string[]): CatalogInfo;
   search(filters: Filters, position: Position | null): SearchResult;
   suggest(query: string): Suggestion[];
   placeCounts(filters: Filters, position: Position | null): { counts: Int32Array; total: number };
@@ -34,3 +37,10 @@ export interface Request {
 
 export type Response =
   { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string };
+
+/** Sent without being asked. */
+export type News =
+  /** The rest of the catalog arrived: same rows, and more of them. */
+  | { news: 'grown' }
+  /** The files were replaced on the server: every row number changed. */
+  | { news: 'replaced'; info: CatalogInfo };

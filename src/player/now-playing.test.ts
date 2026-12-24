@@ -14,11 +14,9 @@ const station = (changes: Partial<Station>) =>
   }) as Station;
 
 const answer = (body: unknown, ok = true) => {
-  const fetcher = vi.fn(async (_url: string) => ({
-    ok,
-    status: ok ? 200 : 500,
-    json: async () => body,
-  }));
+  const fetcher = vi.fn(
+    async (_url: string) => new Response(JSON.stringify(body), { status: ok ? 200 : 500 }),
+  );
   vi.stubGlobal('fetch', fetcher);
   return fetcher;
 };
@@ -103,6 +101,19 @@ describe('where each station is asked', () => {
     expect(await read({})).toBeNull();
     answer({ icestats: {} });
     expect(await read({})).toBeNull();
+  });
+
+  it('gives up on a server that never stops talking', async () => {
+    let sent = 0;
+    const endless = new ReadableStream({
+      pull(controller) {
+        sent++;
+        controller.enqueue(new Uint8Array(64 * 1024).fill(32));
+      },
+    });
+    vi.stubGlobal('fetch', async () => new Response(endless));
+    await expect(read({})).rejects.toThrow('Too much');
+    expect(sent).toBeLessThan(20);
   });
 
   it('nobody, for HLS and insecure streams; errors are errors', async () => {

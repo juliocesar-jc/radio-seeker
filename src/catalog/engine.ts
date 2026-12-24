@@ -19,6 +19,8 @@ export interface Facets {
   lang: Record<string, number>;
   codec: Partial<Record<Codec, number>>;
   source: Partial<Record<Source, number>>;
+  /** Stations of no genre that every other filter lets through. */
+  unstyled: number;
 }
 
 export interface SearchResult {
@@ -37,7 +39,7 @@ export type Suggestion =
   | { type: 'genre'; id: GenreId; count: number }
   | { type: 'lang'; code: string; count: number };
 
-const UI_LOCALES = ['en', 'pt', 'es'] as const;
+const UI_LOCALES = ['en', 'pt', 'es', 'fr', 'de', 'it'] as const;
 
 /** Readable, shareable identifiers: "br-curitiba", "us-springfield-illinois". */
 function placeSlugs(places: Place[]): string[] {
@@ -114,7 +116,13 @@ const Fail = {
   Other: 64,
 } as const;
 
-export function createEngine(core: CatalogCore) {
+/** What is already known about a catalog that is still arriving. */
+export interface Outlook {
+  placeTotals: ArrayLike<number>;
+  playable: number;
+}
+
+export function createEngine(core: CatalogCore, outlook?: Outlook) {
   const total = core.name.length;
 
   const places: Place[] = core.places.name.map((name, index) => ({
@@ -147,9 +155,12 @@ export function createEngine(core: CatalogCore) {
 
   const placeTotals = new Int32Array(places.length);
   // Counts what a search would show, so suggestions never promise more than they deliver.
-  core.place.forEach((p, row) => {
-    if (p >= 0 && (core.flags[row] ?? 0) & Flag.Secure) placeTotals[p] = (placeTotals[p] ?? 0) + 1;
-  });
+  if (outlook) placeTotals.set(outlook.placeTotals);
+  else
+    core.place.forEach((p, row) => {
+      if (p >= 0 && (core.flags[row] ?? 0) & Flag.Secure)
+        placeTotals[p] = (placeTotals[p] ?? 0) + 1;
+    });
 
   let vocabulary: Map<string, number> | null = null;
   function correct(term: string): string | null {
@@ -270,6 +281,7 @@ export function createEngine(core: CatalogCore) {
     const codecCount = new Int32Array(CODECS.length);
     const sourceCount = new Int32Array(SOURCES.length);
     let hiddenInsecure = 0;
+    let unstyled = 0;
 
     const matched = new Int32Array(total);
     const scores = new Float32Array(total);
@@ -287,7 +299,8 @@ export function createEngine(core: CatalogCore) {
       if (filters.exact && flags & Flag.ApproxPlace) continue;
 
       let fail = 0;
-      if (genreMask && !(mask & genreMask)) fail |= Fail.Genre;
+      if ((genreMask || filters.unstyled) && !(mask & genreMask || (filters.unstyled && !mask)))
+        fail |= Fail.Genre;
       if (countries && !countries.has(country)) fail |= Fail.Country;
       if (languages && !core.languagesOf[row]?.some((l) => languages.has(l))) fail |= Fail.Lang;
       if (codecs && !codecs.has(core.codec[row] ?? -1)) fail |= Fail.Codec;
@@ -308,6 +321,7 @@ export function createEngine(core: CatalogCore) {
       } else if (fail === Fail.Secure) hiddenInsecure++;
 
       if (fail === 0 || fail === Fail.Genre) {
+        if (!mask) unstyled++;
         for (let m = mask; m; m &= m - 1) {
           const bit = 31 - Math.clz32(m & -m);
           genreCount[bit] = (genreCount[bit] ?? 0) + 1;
@@ -352,6 +366,7 @@ export function createEngine(core: CatalogCore) {
         lang: facet(languageCount, core.languages),
         codec: facet(codecCount, CODECS),
         source: facet(sourceCount, SOURCES),
+        unstyled,
       } satisfies Facets,
     };
   }
@@ -474,6 +489,9 @@ export function createEngine(core: CatalogCore) {
 
   /** Stations per place for the current filters: what the globe draws. */
   function placeCounts(filters: Filters, position: Position | null = null) {
+    if (outlook && !Object.keys(filters).length) {
+      return { counts: placeTotals.slice(), total: outlook.playable };
+    }
     const { rows } = search(filters, position);
     const counts = new Int32Array(places.length);
     for (const row of rows) {

@@ -21,17 +21,22 @@ import { SPRINGS } from '@/lib/motion';
 import { titleSize } from '@/lib/title-size';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useEasedHeight } from '@/lib/use-eased-height';
+import { Lookup } from '@/library/lookup';
+import { TapeButton } from '@/library/tape-button';
 import { openShare } from '@/share/store';
 import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
+import { TogetherButton } from '@/together/together-button';
 import { IconButton } from '@/ui/button';
 import { stationHue } from '@/ui/station-art';
 import { Tilt } from '@/ui/tilt';
 import { tip } from '@/ui/tooltip';
+import { CastButton } from './cast-button';
 import { Horizon } from './horizon';
 import type { Track } from './now-playing';
 import { PulseWave, type SoundListener } from './pulse-wave';
 import { SleepButton } from './sleep-button';
+import { SoundButton } from './sound-button';
 import { usePlayer } from './store';
 import { Transport, Volume } from './transport';
 import { TuningText } from './tuning-text';
@@ -43,7 +48,7 @@ const PULL_PX = 120;
 /** These have uses of their own for a drag. */
 const CONTROLS = 'button,a,input,[role=slider],[role=menu]';
 
-export function NowPlayingSheet({ track }: { track: Track | null }) {
+export default function NowPlayingSheet({ track }: { track: Track | null }) {
   const { t } = useI18n();
   const station = usePlayer((s) => s.station);
   const expanded = usePlayer((s) => s.expanded);
@@ -172,9 +177,12 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
       </div>
       {/* Both sides take the same room, so the status stays in the middle. */}
       <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-1 px-3 pt-[calc(env(safe-area-inset-top)+1.5rem)] sm:px-6 flat:pt-4">
-        <IconButton label={t('player.collapse')} onClick={() => setExpanded(false)}>
-          <CaretDown weight="bold" />
-        </IconButton>
+        <div className="flex items-center gap-1">
+          <IconButton label={t('player.collapse')} onClick={() => setExpanded(false)}>
+            <CaretDown weight="bold" />
+          </IconButton>
+          <TogetherButton />
+        </div>
         <p className="flex items-center justify-center gap-2 text-sm font-semibold">
           <span
             className={
@@ -210,7 +218,8 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
           </div>
         </div>
 
-        <div className="flex w-full max-w-xl min-w-0 flex-col items-center max-lg:shrink-0 gap-[clamp(.75rem,2.4dvh,1.75rem)] text-center lg:items-start lg:text-left flat:w-auto flat:shrink! flat:items-start flat:text-left">
+        {/* The artwork sinks into the ground. Words and buttons stay in front of it. */}
+        <div className="relative z-1 flex w-full max-w-xl min-w-0 flex-col items-center max-lg:shrink-0 gap-[clamp(.75rem,2.4dvh,1.75rem)] text-center lg:items-start lg:text-left flat:w-auto flat:shrink! flat:items-start flat:text-left">
           <div className="w-full min-w-0">
             <h2
               ref={name}
@@ -231,15 +240,23 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
                 <p className="mt-4 text-lg leading-snug">
                   <span className="line-clamp-1 font-semibold">{track.title}</span>
                   <span className="line-clamp-1 text-muted">{track.artist}</span>
+                  {track.title && (
+                    <span className="flex justify-center gap-5 text-[13px] text-muted lg:justify-start flat:justify-start!">
+                      <Lookup song={track} />
+                    </span>
+                  )}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:-ml-3 lg:justify-start flat:-ml-3 flat:flex-nowrap flat:justify-start!">
+          <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:-ml-3 lg:justify-start flat:-ml-3 flat:gap-x-3 flat:justify-start!">
             <Transport large />
-            <div className="flex items-center gap-1 max-lg:w-full max-lg:justify-center flat:w-auto!">
+            <div className="flex items-center gap-1 max-sm:gap-0 max-lg:w-full max-lg:justify-center flat:w-auto!">
               <FavoriteButton station={station} />
+              <TapeButton station={station} />
+              <SoundButton />
+              <CastButton />
               <IconButton label={t('player.share')} onClick={() => openShare(station)}>
                 <ShareNetwork />
               </IconButton>
@@ -272,7 +289,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
                   rel="noreferrer noopener"
                   aria-label={t('player.website')}
                   {...tip(t('player.website'))}
-                  className="hidden size-11 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-line hover:text-text sm:grid"
+                  className="hidden size-11 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-line hover:text-text sm:grid flat:hidden!"
                 >
                   <ArrowSquareOut />
                 </a>
@@ -289,7 +306,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
         <Horizon
           pulse={pulse}
           hue={hue}
-          className="pointer-events-none absolute inset-x-0 bottom-full h-11 w-full lg:h-[26dvh]"
+          className="pointer-events-none absolute inset-x-0 bottom-full h-11 w-full lg:h-[26dvh] lg:[@media(max-height:820px)]:h-[17dvh]"
         />
         {queue.length > 1 && (
           <Dial

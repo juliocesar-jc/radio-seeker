@@ -1,3 +1,5 @@
+import { openCatalog } from '@/catalog/client';
+
 /**
  * On the very first visit the catalogue downloads before the service worker is in charge, so it
  * would be missing offline. Once the worker takes over, ask again: the browser still has the files,
@@ -10,8 +12,12 @@ export function keepCatalogOffline() {
     'controllerchange',
     async () => {
       try {
-        const manifest = await fetch('/catalog/manifest.json').then((r) => r.json());
-        await fetch(`/catalog/${manifest.version}/core.json`);
+        const { root } = await openCatalog();
+        await Promise.all(
+          [`${root}/../manifest.json`, `${root}/head.json`, `${root}/rest.json`].map((url) =>
+            fetch(url),
+          ),
+        );
       } catch {
         // Offline support is a bonus; the next visit tries again.
       }
