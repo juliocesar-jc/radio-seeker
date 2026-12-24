@@ -8,7 +8,13 @@ import {
 } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import clsx from 'clsx';
-import { AnimatePresence, motion, useDragControls } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  useDragControls,
+  useMotionValue,
+  useMotionValueEvent,
+} from 'motion/react';
 import { Dialog } from 'radix-ui';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { Station } from '@/catalog/format';
@@ -35,6 +41,7 @@ import { CastButton } from './cast-button';
 import { Horizon } from './horizon';
 import type { Track } from './now-playing';
 import { PulseWave, type SoundListener } from './pulse-wave';
+import { riseTop, useRise } from './rise';
 import { SleepButton } from './sleep-button';
 import { SoundButton } from './sound-button';
 import { usePlayer } from './store';
@@ -53,8 +60,15 @@ export default function NowPlayingSheet({ track }: { track: Track | null }) {
   const station = usePlayer((s) => s.station);
   const expanded = usePlayer((s) => s.expanded);
   const setExpanded = usePlayer((s) => s.setExpanded);
-  const open = expanded && station !== null;
-  useBackToClose(open, () => setExpanded(false));
+  const rising = useRise((s) => s.rising);
+  const opened = expanded && station !== null;
+  const open = opened || (rising && station !== null);
+  // Held by the finger that pulls it out of the dock; on its own everywhere else.
+  const y = useMotionValue<number | string>('100%');
+  useMotionValueEvent(riseTop, 'change', (top) => {
+    if (useRise.getState().rising) y.set(top);
+  });
+  useBackToClose(opened, () => setExpanded(false));
   const sheet = useRef<HTMLDivElement>(null);
   const past = useRef(false);
   const drag = useDragControls();
@@ -123,8 +137,9 @@ export default function NowPlayingSheet({ track }: { track: Track | null }) {
                   past.current = false;
                   if (info.offset.y > PULL_PX || info.velocity.y > 600) setExpanded(false);
                 }}
-                initial={{ y: '100%' }}
-                animate={{ y: 0 }}
+                style={{ y }}
+                initial={{ y: rising ? riseTop.get() : '100%' }}
+                animate={rising ? undefined : { y: 0 }}
                 exit={{ y: '100%' }}
                 transition={SPRINGS.sheet}
               >
