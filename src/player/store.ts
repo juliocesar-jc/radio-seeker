@@ -4,7 +4,7 @@ import type { Station } from '@/catalog/format';
 import { safeStorage } from '@/lib/storage';
 import { savedStation } from '@/library/saved';
 import { useLibrary } from '@/library/store';
-import { alarmDue } from './alarm';
+import { type Alarm, alarmDue, claimAlarm, keepAlarm } from './alarm';
 import { type AudioEngine, type AudioFailure, createAudio } from './audio';
 
 export type PlayerStatus = 'idle' | 'connecting' | 'playing' | 'reconnecting' | 'paused' | 'failed';
@@ -13,6 +13,10 @@ const RECENT_AFTER = 5_000;
 const COUNT_CLICK_AFTER = 10_000;
 const FADE_SECONDS = 12;
 const WAKE_SECONDS = 60;
+/** Whatever the listener left the volume at, an alarm has to be heard. */
+const WAKE_VOLUME = 0.7;
+/** How long each way of waking has to make a sound before the next one is tried. */
+const WAKE_PATIENCE = 10_000;
 
 interface PlayerState {
   station: Station | null;
@@ -26,8 +30,8 @@ interface PlayerState {
   sleepAt: number | null;
   /** Minutes it was set for. */
   sleepFor: number;
-  /** The station that will wake the listener, and when. Lives as long as the page does. */
-  alarm: { at: number; station: Station } | null;
+  /** The station that will wake the listener, and when. */
+  alarm: Alarm | null;
   expanded: boolean;
   /** Side the station came from: 1 next, -1 previous, 0 from anywhere else. */
   heading: -1 | 0 | 1;
@@ -41,7 +45,7 @@ interface PlayerState {
   setVolume: (volume: number) => void;
   toggleMute: () => void;
   sleepIn: (minutes: number | null) => void;
-  setAlarm: (alarm: PlayerState['alarm']) => void;
+  setAlarm: (alarm: Alarm | null) => void;
   setExpanded: (expanded: boolean) => void;
 }
 
@@ -58,6 +62,7 @@ export function audio(): AudioEngine {
     onPlaying: () => {
       const { status, station } = usePlayer.getState();
       usePlayer.setState({ status: 'playing', failure: null });
+      stopWaking();
       if (status === 'connecting' && station) onListening(station);
     },
     onBuffering: () => usePlayer.setState({ status: 'reconnecting' }),
@@ -65,15 +70,70 @@ export function audio(): AudioEngine {
       usePlayer.setState({ status: 'failed', failure });
       // The station is fine, it was our network: it comes back together with it.
       if (!navigator.onLine) window.addEventListener('online', resume, { once: true });
+      wakeAnotherWay();
     },
-    onBlocked: () => usePlayer.setState({ status: 'paused' }),
+    onBlocked: () => {
+      usePlayer.setState({ status: 'paused' });
+      wakeAnotherWay();
+    },
   });
   return engine;
 }
 
 function resume() {
-  const { status, station, play } = usePlayer.getState();
-  if (status === 'failed' && station) play(station);
+  const { status, station } = usePlayer.getState();
+  // Not `play`: a bell already ringing goes on until there is music.
+  if (status === 'failed' && station) tune(station);
+}
+
+/** What is left to try when the alarm's station stays silent. */
+let otherWays: (() => void)[] = [];
+let patience: ReturnType<typeof setTimeout> | undefined;
+
+function wakeAnotherWay() {
+  clearTimeout(patience);
+  const way = otherWays.shift();
+  if (!way) return;
+  if (otherWays.length) patience = setTimeout(wakeAnotherWay, WAKE_PATIENCE);
+  way();
+}
+
+/** There is sound, or someone is awake to press things. */
+function stopWaking() {
+  clearTimeout(patience);
+  otherWays = [];
+  engine?.ring(false);
+}
+
+function wake(station: Station) {
+  const { queue, volume, sleepIn } = usePlayer.getState();
+  sleepIn(null);
+  usePlayer.setState({ muted: false, volume: Math.max(volume, WAKE_VOLUME) });
+  const spare = queue.find((s) => s.id !== station.id);
+  otherWays = [
+    () => tune(station),
+    ...(spare ? [() => tune(spare)] : []),
+    // Needs no station and no network.
+    () => audio().ring(true),
+  ];
+  wakeAnotherWay();
+  void audio().fadeTo(1, WAKE_SECONDS);
+}
+
+function tune(station: Station, queue?: Station[]) {
+  stopListening();
+  const { queue: before, station: from } = usePlayer.getState();
+  const known = queue ?? before;
+  usePlayer.setState({
+    heading: headingOf(known, from, station),
+    station,
+    queue: known.some((s) => s.id === station.id) ? known : [station, ...known],
+    status: 'connecting',
+    failure: null,
+    detours: 0,
+  });
+  audio().setVolume(effectiveVolume(usePlayer.getState()));
+  void audio().play(station);
 }
 
 function onListening(station: Station) {
@@ -124,18 +184,8 @@ export const usePlayer = create<PlayerState>()(
       detours: 0,
 
       play(station, queue) {
-        stopListening();
-        const known = queue ?? get().queue;
-        set({
-          heading: headingOf(known, get().station, station),
-          station,
-          queue: known.some((s) => s.id === station.id) ? known : [station, ...known],
-          status: 'connecting',
-          failure: null,
-          detours: 0,
-        });
-        audio().setVolume(effectiveVolume(get()));
-        void audio().play(station);
+        stopWaking();
+        tune(station, queue);
       },
 
       toggle(station, queue) {
@@ -149,6 +199,7 @@ export const usePlayer = create<PlayerState>()(
       },
 
       pause() {
+        stopWaking();
         stopListening();
         engine?.stop();
         set({ status: 'paused' });
@@ -197,19 +248,20 @@ export const usePlayer = create<PlayerState>()(
       setAlarm(alarm) {
         clearInterval(alarmClock);
         set({ alarm });
+        // Storage may be full or forbidden: then the alarm lives as long as the page does.
+        const shared = keepAlarm(alarm);
         if (!alarm) return;
-        // Prepared inside the gesture: later there will be no one to press anything.
-        audio();
         // A single long timer would drift while the computer sleeps.
         alarmClock = setInterval(() => {
           const due = alarmDue(alarm.at, Date.now());
           if (due === 'wait') return;
+          // A tab no one has touched may not make a sound, so it lets the others go first.
+          const mayPlay = globalThis.navigator.userActivation?.hasBeenActive ?? true;
+          if (!mayPlay && Date.now() - alarm.at < 12_000) return;
           clearInterval(alarmClock);
           set({ alarm: null });
-          if (due === 'missed') return;
-          get().sleepIn(null);
-          get().play(alarm.station);
-          void audio().fadeTo(1, WAKE_SECONDS);
+          const mine = !shared || claimAlarm(alarm);
+          if (mine && due === 'ring') wake(alarm.station);
         }, 5000);
       },
 
@@ -236,6 +288,9 @@ export const usePlayer = create<PlayerState>()(
     },
   ),
 );
+
+/** Browsers only let sound out after a gesture, so everything the alarm needs is opened in one. */
+export const prepareAudio = () => audio().prepare();
 
 export const isActive = (status: PlayerStatus) =>
   status === 'playing' || status === 'connecting' || status === 'reconnecting';

@@ -8,6 +8,8 @@ const engine = {
   fadeTo: vi.fn(async () => {}),
   cancelFade: vi.fn(),
   spectrum: vi.fn(),
+  ring: vi.fn(),
+  prepare: vi.fn(),
 };
 type Events = { onPlaying: () => void; onFailure: (why: string) => void; onBlocked: () => void };
 let events: Events;
@@ -154,6 +156,45 @@ describe('alarm', () => {
     await vi.advanceTimersByTimeAsync(15_000);
     expect(player()).toMatchObject({ station: a, status: 'connecting', alarm: null });
     expect(engine.fadeTo).toHaveBeenCalledWith(1, 60);
+  });
+
+  it('is heard even when the player was left silent', async () => {
+    player().play(a);
+    player().setVolume(0);
+    player().toggleMute();
+    player().pause();
+    player().setAlarm({ at: Date.now() + 1000, station: a });
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(player()).toMatchObject({ muted: false, volume: 0.7 });
+    expect(engine.setVolume).toHaveBeenLastCalledWith(0.7);
+  });
+
+  it('tries another station and then a bell, until something sounds', async () => {
+    player().play(a, [a, b]);
+    player().setAlarm({ at: Date.now() + 1000, station: a });
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(player().station).toBe(a);
+    // Silence, with no error to warn about it.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(player().station).toBe(b);
+    expect(engine.ring).not.toHaveBeenCalledWith(true);
+    events.onFailure('offline');
+    expect(engine.ring).toHaveBeenLastCalledWith(true);
+    // A failure later on does not stop the bell. Someone awake does.
+    events.onFailure('offline');
+    expect(engine.ring).toHaveBeenLastCalledWith(true);
+    player().pause();
+    expect(engine.ring).toHaveBeenLastCalledWith(false);
+  });
+
+  it('needs no other way once there is music', async () => {
+    player().play(a, [a, b]);
+    player().setAlarm({ at: Date.now() + 1000, station: a });
+    await vi.advanceTimersByTimeAsync(6000);
+    events.onPlaying();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(player().station).toBe(a);
+    expect(engine.ring).not.toHaveBeenCalledWith(true);
   });
 
   it('stays quiet when turned off, or when the morning is gone', async () => {

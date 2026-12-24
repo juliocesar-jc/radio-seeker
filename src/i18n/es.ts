@@ -222,10 +222,15 @@ export const es: Messages = {
   'alarm.open': 'Despertar con esta radio',
   'alarm.on': 'Despertador a las {time}',
   'alarm.title': 'Despertador',
-  'alarm.hint': '{name} empieza bajito y sube durante un minuto.',
+  'alarm.hint':
+    '{name} empieza bajito y sube durante un minuto, aunque el reproductor esté en silencio.',
   'alarm.time': 'Hora de despertar',
   'alarm.set': 'Activar despertador',
   'alarm.off': 'Apagar despertador',
+  'alarm.done': 'El despertador suena a las {time}.',
+  'alarm.kept':
+    'Tu despertador de las {time} sigue activo. Toca en cualquier lugar para que pueda sonar.',
+  'alarm.confirm': 'Vale',
   'alarm.keepOpen':
     'Deja esta pestaña abierta y el sonido activado. Los móviles pueden pausar la página con la pantalla apagada.',
   'mini.open': 'Abrir ventana flotante',

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { alarmDue, nextTime } from './alarm';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Station } from '@/catalog/format';
+import { ALARM_KEY, alarmDue, claimAlarm, keepAlarm, keptAlarm, nextTime } from './alarm';
 
 describe('alarm', () => {
   const now = new Date(2026, 5, 10, 22, 30);
@@ -16,5 +17,46 @@ describe('alarm', () => {
     expect(alarmDue(1000, 1000)).toBe('ring');
     expect(alarmDue(0, 59 * 60_000)).toBe('ring');
     expect(alarmDue(0, 61 * 60_000)).toBe('missed');
+  });
+});
+
+describe('an alarm shared through storage', () => {
+  const station = { id: 'a', name: 'A', stream: 'https://a.example/live' } as Station;
+  const memory = new Map<string, string>();
+  beforeEach(() => {
+    memory.clear();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => memory.set(key, value),
+      removeItem: (key: string) => memory.delete(key),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('survives a reload while its hour is ahead', () => {
+    expect(keepAlarm({ at: 1000, station })).toBe(true);
+    expect(keptAlarm(500)).toMatchObject({ at: 1000, station: { id: 'a' } });
+    expect(keptAlarm(1000)).toBeNull();
+  });
+
+  it('rings in one tab only, and not after being turned off', () => {
+    keepAlarm({ at: 1000, station });
+    expect(claimAlarm({ at: 900, station })).toBe(false);
+    expect(claimAlarm({ at: 1000, station })).toBe(true);
+    expect(claimAlarm({ at: 1000, station })).toBe(false);
+  });
+
+  it('ignores whatever else is written there', () => {
+    for (const bad of ['', '{', 'null', '7', '{"at":2000}', '{"at":"2000","station":{}}']) {
+      memory.set(ALARM_KEY, bad);
+      expect(keptAlarm(0)).toBeNull();
+      expect(claimAlarm({ at: 2, station })).toBe(false);
+    }
+  });
+
+  it('is only told apart when storage is forbidden', () => {
+    vi.unstubAllGlobals();
+    expect(keepAlarm({ at: 1000, station })).toBe(false);
+    expect(keptAlarm(0)).toBeNull();
   });
 });

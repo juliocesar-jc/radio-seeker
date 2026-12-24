@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { useI18n } from '@/i18n';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { Button, IconButton } from '@/ui/button';
+import { showToast } from '@/ui/toast';
 import { nextTime } from './alarm';
-import { usePlayer } from './store';
+import { prepareAudio, usePlayer } from './store';
 
 export function AlarmDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const i18n = useI18n();
@@ -54,7 +55,13 @@ export function AlarmDialog({ open, onClose }: { open: boolean; onClose: () => v
             className="mt-5 h-13 w-full"
             disabled={!alarm && at === null}
             onClick={() => {
-              setAlarm(alarm || at === null ? null : { at, station: waking });
+              if (alarm || at === null) setAlarm(null);
+              else {
+                // Inside the gesture: later there will be no one to press anything.
+                prepareAudio();
+                setAlarm({ at, station: waking });
+                showToast(t('alarm.done', { time: i18n.time(new Date(at)) }));
+              }
               onClose();
             }}
           >

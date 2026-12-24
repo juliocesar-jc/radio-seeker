@@ -220,10 +220,14 @@ export const pt = {
   'alarm.open': 'Acordar com esta rádio',
   'alarm.on': 'Despertador às {time}',
   'alarm.title': 'Despertador',
-  'alarm.hint': '{name} começa baixinho e sobe por um minuto.',
+  'alarm.hint': '{name} começa baixinho e sobe por um minuto, mesmo com o som do player desligado.',
   'alarm.time': 'Hora de acordar',
   'alarm.set': 'Ligar despertador',
   'alarm.off': 'Desligar despertador',
+  'alarm.done': 'O despertador toca às {time}.',
+  'alarm.kept':
+    'Seu despertador das {time} continua ligado. Toque em qualquer lugar para ele poder tocar.',
+  'alarm.confirm': 'Certo',
   'alarm.keepOpen':
     'Deixe esta aba aberta e o som do aparelho ligado. Celulares podem pausar a página com a tela apagada.',
   'mini.open': 'Abrir janela flutuante',

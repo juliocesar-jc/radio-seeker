@@ -13,6 +13,13 @@ export interface AudioEvents {
 const CONNECT_TIMEOUT = 14_000;
 const MAX_RECONNECTS = 4;
 const HEALTHY_AFTER = 60_000;
+const BELL_SECONDS = 10 * 60;
+/** When each note is struck, in seconds, and its pitch. */
+const BELL_NOTES = [
+  [0, 523.25],
+  [0.4, 659.25],
+  [0.8, 783.99],
+] as const;
 
 /** iOS suspends Web Audio when the screen locks, which would stop the radio. */
 const isIos =
@@ -38,6 +45,8 @@ export function createAudio(events: AudioEvents) {
   let context: AudioContext | null = null;
   let analyser: AnalyserNode | null = null;
   let noise: { gain: GainNode; filter: BiquadFilterNode } | null = null;
+
+  let bell: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   let active: HTMLAudioElement = plain;
   let session = 0;
@@ -299,8 +308,45 @@ export function createAudio(events: AudioEvents) {
     noise.filter.frequency.setTargetAtTime(900 + level * 1900, now, 0.05);
   }
 
+  /** A soft bell, for the alarm no station answered. Synthesised, so it works without network. */
+  function ring(on: boolean) {
+    const ctx = on ? getContext() : context;
+    if (!ctx) return;
+    if (bell) {
+      bell.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+      bell.source.stop(ctx.currentTime + 0.6);
+      bell = null;
+    }
+    if (!on) return;
+    const seconds = 3.2;
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (const [start, pitch] of BELL_NOTES) {
+      for (let i = Math.floor(start * ctx.sampleRate); i < samples.length; i++) {
+        const at = i / ctx.sampleRate - start;
+        const turn = 2 * Math.PI * pitch * at;
+        const body = Math.sin(turn) + 0.35 * Math.sin(turn * 2.76) * Math.exp(-6 * at);
+        samples[i] = (samples[i] ?? 0) + 0.3 * body * Math.exp(-2.6 * at) * Math.min(1, at * 200);
+      }
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.8, ctx.currentTime + 30);
+    source.connect(gain).connect(ctx.destination);
+    source.start();
+    // An empty house does not need a bell all day.
+    source.stop(ctx.currentTime + BELL_SECONDS);
+    bell = { source, gain };
+  }
+
   return {
     play,
+    ring,
+    /** To be called from a gesture, when the sound will come later. */
+    prepare: () => void getContext(),
     stop,
     fadeTo,
     cancelFade,

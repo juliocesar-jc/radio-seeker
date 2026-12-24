@@ -20,14 +20,20 @@ export function SleepButton() {
   const alarm = usePlayer((s) => s.alarm);
   const [setting, setSetting] = useState(false);
   const now = useNow();
+  const wakes = alarm && i18n.time(new Date(alarm.at));
   const left = sleepAt ? Math.max(1, Math.ceil((sleepAt - now.getTime()) / 60_000)) : null;
   return (
     <>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <IconButton
-            label={left ? t('player.sleepLeft', { n: left }) : t('player.sleep')}
-            className={clsx('relative', left && 'text-tuned')}
+            label={[
+              left ? t('player.sleepLeft', { n: left }) : t('player.sleep'),
+              wakes && t('alarm.on', { time: wakes }),
+            ]
+              .filter(Boolean)
+              .join('. ')}
+            className={clsx('relative', (left || wakes) && 'text-tuned!')}
           >
             {left && (
               // Empties as the time runs out.
@@ -46,7 +52,15 @@ export function SleepButton() {
                 />
               </svg>
             )}
-            <MoonStars weight={left ? 'fill' : 'regular'} />
+            <MoonStars
+              weight={left ? 'fill' : 'regular'}
+              className={clsx(wakes && !left && '-translate-y-1.5')}
+            />
+            {wakes && !left && (
+              <span className="narrow absolute inset-x-0 bottom-1.5 text-center text-xs leading-none whitespace-nowrap">
+                {wakes}
+              </span>
+            )}
             {left && (
               <span className="narrow absolute right-0 bottom-0.5 text-xs leading-none">
                 {left}
@@ -78,7 +92,7 @@ export function SleepButton() {
             )}
             <DropdownMenu.Separator className="mx-3 my-1.5 h-px bg-line" />
             <DropdownMenu.Item className={menuItem} onSelect={() => setSetting(true)}>
-              {alarm ? t('alarm.on', { time: i18n.time(new Date(alarm.at)) }) : t('alarm.open')}
+              {wakes ? t('alarm.on', { time: wakes }) : t('alarm.open')}
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>

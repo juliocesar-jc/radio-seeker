@@ -20,6 +20,7 @@ import { type Track, useNowPlaying } from '@/player/now-playing';
 import { NowPlayingSheet } from '@/player/now-playing-sheet';
 import { isActive, usePlayer } from '@/player/store';
 import { useFailureToast } from '@/player/use-failure-toast';
+import { useKeptAlarm } from '@/player/use-kept-alarm';
 import { useMediaSession } from '@/player/use-media-session';
 import { SettingsMenu } from '@/settings/settings-menu';
 import { useDocumentPreferences } from '@/settings/theme';
@@ -82,6 +83,7 @@ export function Shell() {
   useDocumentPreferences();
   useShortcuts();
   useFailureToast();
+  useKeptAlarm();
   const { t } = useI18n();
   const { pathname } = useLocation();
   const station = usePlayer((s) => s.station);
