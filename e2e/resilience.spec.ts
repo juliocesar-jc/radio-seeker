@@ -124,7 +124,7 @@ test('works in a browser that forbids storage', async ({ page }) => {
   await page.goto('/discover');
   await expect(page.locator('article').first()).toBeVisible();
   await page.goto('/library');
-  await expect(page.getByText('Suas rádios favoritas ficam aqui')).toBeVisible();
+  await expect(page.getByText('Comece com estas')).toBeVisible();
 });
 
 test('a backup written with bad intentions cannot take the library down', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { render, sitemap } from './html';
+import { render, sitemap } from '../../src/seo/html.ts';
 
 const template = readFileSync('index.html', 'utf8');
 const page = {
