@@ -219,9 +219,11 @@ export function GlobeMap(props: GlobeMapProps) {
     };
     if (!calm) instance.once('style.load', () => light(0));
 
-    // The rough land gives way as soon as the detailed one is on screen. After a change of theme
-    // the tiles are already here, so it happens at once.
+    // The rough land gives way once the detailed one is here for the whole planet, not only for the
+    // side in view: spun early, the globe would show a quarter without its sea. After a change of
+    // theme the tiles are already here, so it happens at once.
     let detailed = false;
+    const quarters = new Set<string>();
     const dress = () => {
       if (!instance.getLayer(OUTLINE)) return;
       const { land, water } = PALETTES[styled.current.theme];
@@ -235,7 +237,11 @@ export function GlobeMap(props: GlobeMapProps) {
       if (shape && !detailed) instance.getSource<GeoJSONSource>(OUTLINE)?.setData(shape);
     });
     instance.on('sourcedata', ({ sourceId, isSourceLoaded, tile }) => {
-      if (detailed || sourceId !== 'world' || !tile || !isSourceLoaded) return;
+      if (detailed || sourceId !== 'world' || !tile?.hasData()) return;
+      const { z, x, y } = tile.tileID.canonical;
+      if (z === 1) quarters.add(`${x}/${y}`);
+      const near = z > 1 && isSourceLoaded;
+      if (z > 0 && quarters.size < 4 && !near) return;
       detailed = true;
       dress();
     });
