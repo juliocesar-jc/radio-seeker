@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef } from 'react';
-import { useTheme } from '@/settings/theme';
+import { useCalm, useTheme } from '@/settings/theme';
 
 /** Receives the bands of what is on air, from bass to treble, and how strong the bass is. */
 export type SoundListener = (levels: Float32Array, bass: number) => void;
@@ -64,13 +64,14 @@ export function PulseWave({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
+  const calm = useCalm();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the colour follows the station and theme.
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (calm) return;
     const ratio = Math.min(devicePixelRatio, 2);
     ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--ridge');
     const color = ctx.fillStyle;
@@ -139,7 +140,7 @@ export function PulseWave({
       listener.current = null;
       observer.disconnect();
     };
-  }, [hue, theme, corner, listener]);
+  }, [hue, theme, corner, listener, calm]);
 
   return (
     <canvas

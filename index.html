@@ -18,14 +18,16 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
     <script>
-      // Theme and language before the first paint. `useDocumentPreferences` takes over from here.
+      // Theme, motion and language before the first paint. `useDocumentPreferences` takes over from here.
       try {
-        const { theme, locale } =
+        const { theme, locale, calm } =
           JSON.parse(localStorage.getItem('seeker:settings') ?? '{}').state ?? {};
         const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         const root = document.documentElement;
         root.dataset.theme = theme === 'light' || theme === 'dark' ? theme : system;
         if (locale) root.lang = locale;
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        root.toggleAttribute('data-calm', calm ?? still);
       } catch {}
       // The planet stands where the real one will: see `limbRadius` in globe-map.tsx.
       if (location.pathname === '/') {

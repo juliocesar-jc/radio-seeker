@@ -15,6 +15,10 @@ interface Settings {
   /** Radio static between stations when turning the dial. */
   tuningNoise: boolean;
   touch: Touch;
+  /** Less motion. Until someone chooses, the system does. */
+  calm: boolean | null;
+  /** The player left alone becomes a stand-by screen. */
+  standby: boolean;
   /** Tells Radio Browser which of its stations get heard: that is how it ranks them. */
   reports: boolean;
   /** The privacy note was already on screen. */
@@ -32,6 +36,8 @@ export const useSettings = create<Settings>()(
       start: 'globe',
       tuningNoise: true,
       touch: 'touch',
+      calm: null,
+      standby: true,
       reports: true,
       informed: false,
       guide: 0,
@@ -59,6 +65,8 @@ export const useSettings = create<Settings>()(
           informed: s.informed === true,
           // Who was here before there was a guide knows the way.
           guide: typeof s.guide === 'number' ? s.guide : saved ? 9 : 0,
+          calm: typeof s.calm === 'boolean' ? s.calm : null,
+          standby: s.standby !== false,
           touch: oneOf(s.touch, ['off', 'touch', 'beat'], initial.touch),
         };
       },

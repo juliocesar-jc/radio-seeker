@@ -1,6 +1,7 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import { EASE_IN_OUT_CSS } from '@/lib/motion';
+import { EASE_IN_OUT_CSS, isCalm } from '@/lib/motion';
+import { useMedia } from '@/lib/use-media';
 import { type Theme, useSettings } from './store';
 
 const darkQuery = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
@@ -18,10 +19,22 @@ export function useTheme(): ResolvedTheme {
   return theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
 }
 
-/** Mirrors theme and language onto <html>. `index.html` applies the same before first paint. */
+/** Less motion: what was chosen here, or else what the system says. */
+export function useCalm(): boolean {
+  const chosen = useSettings((s) => s.calm);
+  const system = useMedia('(prefers-reduced-motion: reduce)');
+  return chosen ?? system;
+}
+
+/** Mirrors theme, motion and language onto <html>. `index.html` applies the same before first paint. */
 export function useDocumentPreferences() {
   const theme = useTheme();
   const locale = useSettings((s) => s.locale);
+  const calm = useCalm();
+  // Before the effects of the pages, which read it.
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-calm', calm);
+  }, [calm]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
@@ -35,8 +48,7 @@ export function useDocumentPreferences() {
 /** Switches theme with the new one spreading from the control, like dawn over the page. */
 export function changeTheme(theme: Theme, origin?: { x: number; y: number }) {
   const apply = () => useSettings.getState().update({ theme });
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!origin || calm || !document.startViewTransition) return apply();
+  if (!origin || isCalm() || !document.startViewTransition) return apply();
 
   const transition = document.startViewTransition(() => {
     flushSync(apply);
