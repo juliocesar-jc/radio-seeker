@@ -250,16 +250,17 @@ export function createAudio(events: AudioEvents) {
     cancelFade();
   }
 
-  /** Lowers the volume over `seconds`, then stops. Used by the sleep timer. */
-  function fadeOut(seconds: number): Promise<void> {
+  /** Moves the volume over `seconds`: down for the sleep timer, up for the alarm. */
+  function fadeTo(goal: 0 | 1, seconds: number): Promise<void> {
     const run = ++fading;
     const started = performance.now();
     return new Promise((resolve) => {
       const step = () => {
         if (run !== fading) return resolve();
-        fade = Math.max(0, 1 - (performance.now() - started) / (seconds * 1000));
+        const way = Math.min(1, (performance.now() - started) / (seconds * 1000));
+        fade = goal ? way : 1 - way;
         applyVolume();
-        if (fade > 0) setTimeout(step, 100);
+        if (way < 1) setTimeout(step, 100);
         else resolve();
       };
       step();
@@ -306,7 +307,7 @@ export function createAudio(events: AudioEvents) {
   return {
     play,
     stop,
-    fadeOut,
+    fadeTo,
     cancelFade,
     setNoise,
     setVolume(value: number) {

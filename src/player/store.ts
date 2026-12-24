@@ -4,6 +4,7 @@ import type { Station } from '@/catalog/format';
 import { safeStorage } from '@/lib/storage';
 import { savedStation } from '@/library/saved';
 import { useLibrary } from '@/library/store';
+import { alarmDue } from './alarm';
 import { type AudioEngine, type AudioFailure, createAudio } from './audio';
 
 export type PlayerStatus = 'idle' | 'connecting' | 'playing' | 'reconnecting' | 'paused' | 'failed';
@@ -11,6 +12,7 @@ export type PlayerStatus = 'idle' | 'connecting' | 'playing' | 'reconnecting' | 
 const RECENT_AFTER = 5_000;
 const COUNT_CLICK_AFTER = 10_000;
 const FADE_SECONDS = 12;
+const WAKE_SECONDS = 60;
 
 interface PlayerState {
   station: Station | null;
@@ -24,6 +26,8 @@ interface PlayerState {
   sleepAt: number | null;
   /** Minutes it was set for. */
   sleepFor: number;
+  /** The station that will wake the listener, and when. Lives as long as the page does. */
+  alarm: { at: number; station: Station } | null;
   expanded: boolean;
   /** Side the station came from: 1 next, -1 previous, 0 from anywhere else. */
   heading: -1 | 0 | 1;
@@ -37,11 +41,13 @@ interface PlayerState {
   setVolume: (volume: number) => void;
   toggleMute: () => void;
   sleepIn: (minutes: number | null) => void;
+  setAlarm: (alarm: PlayerState['alarm']) => void;
   setExpanded: (expanded: boolean) => void;
 }
 
 let engine: AudioEngine | null = null;
 let listening: ReturnType<typeof setTimeout>[] = [];
+let alarmClock: ReturnType<typeof setInterval> | undefined;
 let sleepTimer: ReturnType<typeof setTimeout> | undefined;
 /** Changes when the timer is replaced or cancelled, even halfway through the final fade. */
 let sleepRun = 0;
@@ -103,6 +109,7 @@ export const usePlayer = create<PlayerState>()(
       muted: false,
       sleepAt: null,
       sleepFor: 0,
+      alarm: null,
       expanded: false,
       heading: 0,
       detours: 0,
@@ -169,13 +176,32 @@ export const usePlayer = create<PlayerState>()(
         set({ sleepAt: Date.now() + ms, sleepFor: minutes });
         sleepTimer = setTimeout(
           async () => {
-            await engine?.fadeOut(FADE_SECONDS);
+            await engine?.fadeTo(0, FADE_SECONDS);
             if (run !== sleepRun) return;
             set({ sleepAt: null });
             get().pause();
           },
           ms - FADE_SECONDS * 1000,
         );
+      },
+
+      setAlarm(alarm) {
+        clearInterval(alarmClock);
+        set({ alarm });
+        if (!alarm) return;
+        // Prepared inside the gesture: later there will be no one to press anything.
+        audio();
+        // A single long timer would drift while the computer sleeps.
+        alarmClock = setInterval(() => {
+          const due = alarmDue(alarm.at, Date.now());
+          if (due === 'wait') return;
+          clearInterval(alarmClock);
+          set({ alarm: null });
+          if (due === 'missed') return;
+          get().sleepIn(null);
+          get().play(alarm.station);
+          void audio().fadeTo(1, WAKE_SECONDS);
+        }, 5000);
       },
 
       setExpanded: (expanded) => set({ expanded }),
