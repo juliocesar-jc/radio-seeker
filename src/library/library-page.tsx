@@ -8,6 +8,7 @@ import { Button, buttonStyles } from '@/ui/button';
 import { Empty } from '@/ui/empty';
 import { Segmented } from '@/ui/segmented';
 import { BackupButtons } from './backup-buttons';
+import { CitiesNow } from './cities-now';
 import { useDiary } from './diary';
 import { PresetRow } from './preset-row';
 import { Songs } from './songs';
@@ -34,7 +35,7 @@ export function LibraryPage() {
     <div className="mx-auto max-w-[1400px] px-5 pt-8 pb-dock sm:px-8">
       <h1 className="wide text-[clamp(2.2rem,7vw,4.2rem)] leading-none">{t('library.title')}</h1>
       <div className="mt-7 flex flex-wrap items-center gap-3">
-        <div className="w-full max-w-sm">
+        <div className="min-w-0 max-w-sm flex-1 sm:basis-96">
           <Segmented
             label={t('library.title')}
             value={tab}
@@ -46,7 +47,7 @@ export function LibraryPage() {
             ]}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+        <div className="flex flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full max-sm:empty:hidden sm:grow sm:justify-end">
           {tab !== 'songs' && stations.length > 1 && (
             <Button kind="solid" onClick={shuffle}>
               <Shuffle weight="bold" /> {t('library.shuffle')}
@@ -62,11 +63,16 @@ export function LibraryPage() {
               <Trash weight="bold" /> {t('songs.clear')}
             </Button>
           )}
-          <BackupButtons />
         </div>
+        <BackupButtons />
       </div>
       {/* Empty, it is still the front of a radio waiting for its stations. */}
-      {tab === 'favorites' && <PresetRow />}
+      {tab === 'favorites' && (
+        <>
+          <PresetRow />
+          <CitiesNow />
+        </>
+      )}
       {tab === 'songs' ? (
         <Songs />
       ) : stations.length > 0 ? (
