@@ -177,7 +177,7 @@ function Sheet({ station }: { station: Station }) {
               <X weight="bold" />
             </IconButton>
           </Dialog.Close>
-          <div className="flex h-[min(44dvh,30rem)] items-center justify-center sm:h-[min(70dvh,34rem)]">
+          <div className="flex h-[clamp(11rem,min(44dvh,100dvh-24rem),30rem)] items-center justify-center sm:h-[min(70dvh,34rem)]">
             <canvas
               ref={canvas}
               role="img"

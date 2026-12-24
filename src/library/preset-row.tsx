@@ -65,7 +65,7 @@ export function PresetRow() {
       <div data-console className="glass grid grid-cols-3 gap-1.5 rounded-3xl p-1.5 sm:grid-cols-9">
         {saved.map((preset, i) => {
           const hidden = i >= rows && 'max-sm:hidden';
-          const number = <span className="narrow text-[28px] leading-none">{i + 1}</span>;
+          const number = <span className="narrow text-2xl leading-none">{i + 1}</span>;
           if (!preset && !arranging) {
             return (
               <Link

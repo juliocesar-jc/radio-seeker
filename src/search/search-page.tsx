@@ -342,7 +342,7 @@ function FilterSheet({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-[32px] border-t border-line bg-surface outline-none"
+          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-4xl border-t border-line bg-surface outline-none"
         >
           <header className="flex items-center justify-between px-5 pt-4 pb-1">
             <Dialog.Title className="wide text-xl">{t('search.filters')}</Dialog.Title>

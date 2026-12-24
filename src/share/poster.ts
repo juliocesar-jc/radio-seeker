@@ -96,8 +96,11 @@ export function drawPoster(ctx: CanvasRenderingContext2D, format: Format, data: 
   if (night > 0) {
     for (let i = 0; i < (story ? 150 : 90); i++) {
       ctx.globalAlpha = night * (0.25 + random() * 0.65);
+      const [x, y, r] = [random() * width, random() * ground * 0.85, 0.8 + random() * 2];
+      // No stars among the words.
+      if (x < width * (story ? 0.66 : 0.5) && y < (story ? 440 : 240)) continue;
       ctx.beginPath();
-      ctx.arc(random() * width, random() * ground * 0.85, 0.8 + random() * 2, 0, Math.PI * 2);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -143,7 +146,11 @@ export function drawPoster(ctx: CanvasRenderingContext2D, format: Format, data: 
   ctx.fillStyle = '#fff';
   ctx.textBaseline = 'alphabetic';
   if (data.time) {
-    ctx.font = narrow(story ? 250 : 130);
+    // "10:09 AM" is a long hour: it gets smaller before it reaches the sun.
+    let size = story ? 250 : 130;
+    ctx.font = narrow(size);
+    size *= Math.min(1, (story ? 640 : 520) / ctx.measureText(data.time).width);
+    ctx.font = narrow(size);
     ctx.fillText(data.time, margin - (story ? 8 : 4), story ? 320 : 165);
     ctx.font = plain(story ? 46 : 30, 600);
     ctx.fillText(data.place, margin, story ? 396 : 212, width * (story ? 0.62 : 0.5));

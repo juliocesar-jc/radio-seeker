@@ -135,7 +135,7 @@ export const es: Messages = {
   'library.explore': 'Explorar radios',
   'library.export': 'Exportar lista (.m3u)',
   'library.clearRecents': 'Borrar recientes',
-  'library.shuffle': 'Escuchar al azar',
+  'library.shuffle': 'Orden aleatorio',
 
   'player.play': 'Reproducir',
   'player.pause': 'Pausar',

@@ -134,7 +134,7 @@ export const en: Messages = {
   'library.explore': 'Explore stations',
   'library.export': 'Export playlist (.m3u)',
   'library.clearRecents': 'Clear recent',
-  'library.shuffle': 'Play random',
+  'library.shuffle': 'Shuffle',
 
   'player.play': 'Play',
   'player.pause': 'Pause',

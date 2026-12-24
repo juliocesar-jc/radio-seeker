@@ -199,10 +199,10 @@ function Tabs() {
         <TabIcon
           // A filled magnifier reads as a lollipop.
           weight={active ? (to === '/search' ? 'bold' : 'fill') : 'regular'}
-          className="relative text-[23px]"
+          className="relative text-2xl"
         />
         {!bare && (
-          <span className="relative max-w-full truncate px-0.5 text-[11px] font-medium">
+          <span className="relative max-w-full truncate px-0.5 text-xs font-medium">
             {t(label)}
           </span>
         )}
@@ -225,11 +225,11 @@ function Tabs() {
         }}
         aria-label={t('nav.surpriseHint')}
         title={t('nav.surpriseHint')}
-        className="group mx-1 grid size-13 shrink-0 flat:mx-0 flat:my-0.5 flat:size-11 place-items-center rounded-full bg-glow text-[23px] text-on-glow transition-transform hover:scale-105 active:scale-96"
+        className="group mx-1 grid size-13 shrink-0 flat:mx-0 flat:my-0.5 flat:size-11 place-items-center rounded-full bg-glow text-2xl text-on-glow transition-transform hover:scale-105 active:scale-96"
       >
         <DiceFive
           weight="fill"
-          className="text-[27px] transition-transform duration-500 ease-out-soft group-hover:rotate-90"
+          className="text-2xl transition-transform duration-500 ease-out-soft group-hover:rotate-90"
         />
       </button>
       {TABS.slice(2).map(tab)}
