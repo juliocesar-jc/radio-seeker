@@ -12,7 +12,7 @@ export function stationHue(station: Pick<Station, 'id' | 'genres'>): number {
   return perceptualHue(base === null ? seed : base + (seed % 24) - 12);
 }
 
-function monogram(name: string): string {
+export function monogram(name: string): string {
   const words = name
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .split(/\s+/)
@@ -26,7 +26,7 @@ function monogram(name: string): string {
  * Artwork drawn from the station's identity, like a waveform only it has. Shown while the logo
  * loads and whenever there is no usable one, so a broken image is never seen.
  */
-function GeneratedArt({
+export function GeneratedArt({
   station,
   plain,
 }: {
