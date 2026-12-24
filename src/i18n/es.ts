@@ -239,6 +239,9 @@ export const es: Messages = {
   'tour.left': 'siguiente en {n} min',
   'tour.none': 'Ahora no amanece en ninguna ciudad con radio. Prueba en un rato.',
 
+  'library.citiesNow': 'Ahora en tus ciudades',
+  'search.found': 'radios en el mundo',
+
   'station.notFound': 'Radio no encontrada',
   'station.notFoundHint': 'Puede haber salido del catálogo desde que se creó el enlace.',
   'station.source': 'Fuente',

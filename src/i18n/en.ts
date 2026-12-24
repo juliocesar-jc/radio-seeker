@@ -238,6 +238,9 @@ export const en: Messages = {
   'tour.left': 'next in {n} min',
   'tour.none': 'No city with a station is waking up right now. Try again in a while.',
 
+  'library.citiesNow': 'Right now in your cities',
+  'search.found': 'stations in the world',
+
   'station.notFound': 'Station not found',
   'station.notFoundHint': 'It may have left the catalog since this link was created.',
   'station.source': 'Source',

@@ -237,6 +237,9 @@ export const pt = {
   'tour.left': 'próxima em {n} min',
   'tour.none': 'Nenhuma cidade com rádio está amanhecendo agora. Tente daqui a pouco.',
 
+  'library.citiesNow': 'Agora nas suas cidades',
+  'search.found': 'rádios no mundo',
+
   'station.notFound': 'Rádio não encontrada',
   'station.notFoundHint': 'Ela pode ter saído do catálogo desde que o link foi criado.',
   'station.source': 'Fonte',

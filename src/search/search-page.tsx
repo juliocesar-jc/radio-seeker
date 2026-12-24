@@ -11,6 +11,7 @@ import { Dialog, Select } from 'radix-ui';
 import { useCallback, useEffect, useMemo } from 'react';
 import { catalog } from '@/catalog/client';
 import { countFilters, type Filters, SORTS, type Sort } from '@/catalog/filters';
+import type { Place } from '@/catalog/format';
 import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { type I18n, useI18n } from '@/i18n';
 import { useIsDesktop } from '@/lib/use-media';
@@ -19,10 +20,13 @@ import { StationList } from '@/station/station-list';
 import { StationRowSkeleton } from '@/station/station-row';
 import { Button, buttonStyles, Chip, IconButton } from '@/ui/button';
 import { CatalogError } from '@/ui/catalog-error';
+import { CountUp } from '@/ui/count-up';
 import { Empty } from '@/ui/empty';
+import { Atlas } from './atlas';
 import { FilterPanel, SOURCE_NAMES, toggled } from './filter-panel';
 import { SearchBox } from './search-box';
 
+const NOWHERE: Place[] = [];
 const SKELETONS = Array.from({ length: 12 }, (_, i) => i);
 
 interface ActiveChip {
@@ -95,6 +99,9 @@ export function SearchPage() {
     catalog.search(filters, position),
   );
   const { data } = result;
+  const world = useQuery(`world ${JSON.stringify([filters, position])}`, () =>
+    catalog.placeCounts(filters, position),
+  );
 
   const change = useCallback(
     (patch: Partial<Filters>) =>
@@ -141,10 +148,26 @@ export function SearchPage() {
           </aside>
         )}
         <section className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="wide mr-auto text-2xl max-sm:w-full" aria-live="polite">
-              {data ? i18n.count('stations', data.rows.length) : t('common.loading')}
+          <div className="mb-5 flex items-end gap-6 max-sm:items-center max-sm:gap-4">
+            <p className="sm:flex-1" aria-live="polite">
+              <span className="sr-only">
+                {data ? i18n.count('stations', data.rows.length) : t('common.loading')}
+              </span>
+              <span aria-hidden="true">
+                <span className="wide block text-[clamp(1.8rem,6vw,4.6rem)] leading-none">
+                  {data ? <CountUp value={data.rows.length} /> : '…'}
+                </span>
+                <span className="mt-1.5 block text-muted max-sm:text-sm">{t('search.found')}</span>
+              </span>
             </p>
+            <Atlas
+              places={info.data?.places ?? NOWHERE}
+              counts={world.data?.counts ?? null}
+              onCountry={(code) => change({ country: [code] })}
+              className="min-w-0 flex-1 sm:max-w-[540px] sm:grow-0 sm:basis-[58%]"
+            />
+          </div>
+          <div className="flex items-center gap-2 sm:justify-end">
             {!isDesktop && (
               <FilterSheet
                 count={countFilters(filters)}
@@ -255,9 +278,11 @@ function SortSelect({
     >
       <Select.Trigger
         aria-label={`${t('sort.label')}: ${t(`sort.${value}`)}`}
-        className={buttonStyles()}
+        className={`${buttonStyles()} max-sm:min-w-0 max-sm:flex-1 max-sm:px-4`}
       >
-        <Select.Value>{t(`sort.${value}`)}</Select.Value>
+        <span className="truncate">
+          <Select.Value>{t(`sort.${value}`)}</Select.Value>
+        </span>
         <Select.Icon>
           <CaretDown weight="bold" className="text-sm text-muted" />
         </Select.Icon>
