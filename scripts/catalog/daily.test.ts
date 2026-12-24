@@ -10,6 +10,7 @@ import {
   HIDDEN_AT,
   listen,
   NO_HEALTH,
+  pointsInside,
   update,
   visit,
 } from './health.ts';
@@ -111,6 +112,14 @@ describe('which stations are on air', () => {
     expect(update(health, day('refused'))).toEqual(health);
     health = update(health, day('alive'));
     expect(applyHealth([bad], health)).toHaveLength(1);
+  });
+
+  it('spots a public name that leads into a private network', async () => {
+    const to = (address: string, family = 4) =>
+      pointsInside('https://radio.example/live', (async () => [{ address, family }]) as never);
+    expect(await to('192.168.0.10')).toBe(true);
+    expect(await to('fd00::1', 6)).toBe(true);
+    expect(await to('93.184.216.34')).toBe(false);
   });
 
   it('blames our own network when everything fails', () => {

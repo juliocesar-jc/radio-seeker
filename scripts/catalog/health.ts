@@ -5,9 +5,12 @@
  * Points add up while a station keeps failing and vanish on the first good answer.
  */
 import { createHash } from 'node:crypto';
+import { lookup } from 'node:dns/promises';
+import { isPrivateHost } from '../../src/catalog/urls.ts';
 import type { RawStation } from './types.ts';
 
-export type Answer = 'alive' | 'gone' | 'unsure' | 'refused';
+/** `inside`: its name leads to a private network, which no honest station does. */
+export type Answer = 'alive' | 'gone' | 'unsure' | 'refused' | 'inside';
 
 export interface Health {
   /** Points of the stations that failed last time they were tried. */
@@ -20,7 +23,13 @@ export const NO_HEALTH: Health = { suspects: {}, upgraded: [] };
 
 /** Two clear failures, or four days without an answer. */
 export const HIDDEN_AT = 4;
-const POINTS: Record<Answer, number> = { gone: 2, unsure: 1, refused: 0, alive: 0 };
+const POINTS: Record<Answer, number> = {
+  inside: HIDDEN_AT,
+  gone: 2,
+  unsure: 1,
+  refused: 0,
+  alive: 0,
+};
 
 const TIMEOUT = 9000;
 const AT_ONCE = 240;
@@ -55,6 +64,22 @@ export async function listen(url: string, timeout = TIMEOUT): Promise<Answer> {
   } finally {
     clearTimeout(timer);
     controller.abort();
+  }
+}
+
+/** A public name can still lead into the listener's own network. Only the build can look it up. */
+export async function pointsInside(url: string, find = lookup): Promise<boolean> {
+  try {
+    const addresses = await find(new URL(url).hostname, { all: true });
+    return addresses.some(({ address, family }) =>
+      family === 6
+        ? /^(::1?$|f[cd]|fe[89ab]|::ffff:(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))\.)/i.test(
+            address,
+          )
+        : isPrivateHost(address),
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -119,7 +144,7 @@ export function update(known: Health, answers: Map<RawStation, Answer>): Health 
   for (const [station, answer] of answers) {
     if (isPlain(station)) {
       if (answer === 'alive') upgraded.add(station.id);
-      else if (answer === 'gone') upgraded.delete(station.id);
+      else if (answer === 'gone' || answer === 'inside') upgraded.delete(station.id);
       continue;
     }
     if (answer === 'refused') continue;
@@ -133,7 +158,10 @@ export function update(known: Health, answers: Map<RawStation, Answer>): Health 
 export async function checkHealth(stations: RawStation[], known: Health): Promise<Health> {
   const list = due(stations, known, Math.floor(Date.now() / 86_400_000));
   const started = performance.now();
-  const answers = await visit(list, (s) => listen(overHttps(s.stream)));
+  const answers = await visit(list, async (s): Promise<Answer> => {
+    const url = overHttps(s.stream);
+    return (await pointsInside(url)) ? 'inside' : listen(url);
+  });
   const health = update(known, answers);
   const count = (answer: Answer) => [...answers.values()].filter((a) => a === answer).length;
   console.log(

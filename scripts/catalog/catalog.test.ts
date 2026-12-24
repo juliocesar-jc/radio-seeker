@@ -123,6 +123,8 @@ describe('addresses', () => {
       'app.localhost',
       '100.64.0.1',
       '2130706433',
+      '10.0.0.1.nip.io',
+      'radio.192-168-1-1.sslip.io',
     ])
       expect(httpUrl(`http://${host}/live`)).toBe('');
     expect(httpUrl('https://10.stmip.net:8794/')).toBe('https://10.stmip.net:8794/');
