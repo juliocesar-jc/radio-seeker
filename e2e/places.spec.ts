@@ -49,7 +49,7 @@ test('places that do not exist say so', async ({ page }) => {
   await page.goto('/country/zz');
   await expect(page.getByText('Lugar não encontrado')).toBeVisible();
   await page.goto('/genre/nothing');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByText('Nada nesta frequência')).toBeVisible();
 });
 
 test('an empty library offers radios to keep', async ({ page }) => {

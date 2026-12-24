@@ -33,7 +33,7 @@ export function Segmented<T extends string>({
             aria-pressed={active}
             onClick={(event) => onChange(option.value, event)}
             className={clsx(
-              'relative flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-medium whitespace-nowrap transition-colors',
+              'relative flex h-10 flex-1 pointer-coarse:h-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-medium whitespace-nowrap transition-colors',
               active ? 'text-text' : 'text-muted hover:text-text',
             )}
           >

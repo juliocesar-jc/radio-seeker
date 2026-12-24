@@ -32,6 +32,7 @@ import { Tooltips } from '@/ui/tooltip';
 import { Logo } from './logo';
 import { useTabTitle } from './use-page';
 import { useShortcuts } from './use-shortcuts';
+import { useUpdateNote } from './use-update-note';
 
 /** Without a network, or after a new version went live, the piece may be gone. The radio plays on. */
 const missing = () => {
@@ -90,6 +91,7 @@ export function Shell() {
   useTouch();
   useKeptAlarm();
   usePrivacyNote();
+  useUpdateNote();
   const { t } = useI18n();
   const { pathname } = useLocation();
   const station = usePlayer((s) => s.station);
@@ -131,7 +133,7 @@ export function Shell() {
           to="/"
           aria-label="Radio Seeker"
           className={clsx(
-            'rounded-full',
+            'inline-flex min-h-11 min-w-11 items-center rounded-full',
             onGlobe && 'glass p-0.5 min-[1000px]:pr-4 flat:invisible',
           )}
         >

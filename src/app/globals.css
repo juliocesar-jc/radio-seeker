@@ -1122,3 +1122,37 @@ body:has([role="dialog"]) .toaster {
 .quiet-title {
   mask-image: radial-gradient(ellipse 48% 42% at 50% 24%, rgb(0 0 0 / 0.2) 62%, #000);
 }
+
+/* Shows the gesture it asks for. */
+.guide-icon[data-step="0"] {
+  animation: guide-spin 2.6s ease-in-out infinite;
+}
+
+.guide-icon[data-step="1"] {
+  animation: guide-press 1.8s ease-in-out infinite;
+}
+
+.guide-icon[data-step="2"] {
+  animation: guide-slide 2s ease-in-out infinite;
+}
+
+@keyframes guide-spin {
+  50% {
+    transform: rotate(-32deg);
+  }
+}
+
+@keyframes guide-press {
+  45% {
+    transform: scale(0.78);
+  }
+}
+
+@keyframes guide-slide {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
