@@ -14,6 +14,8 @@ import { PresetRow } from './preset-row';
 import { Songs } from './songs';
 import { Starters } from './starters';
 import { useLibrary } from './store';
+import { TapeShelf } from './tape-shelf';
+import { stationsOf, useTapes } from './tapes';
 
 type Tab = 'favorites' | 'recents' | 'songs';
 
@@ -26,7 +28,10 @@ export function LibraryPage() {
   const songs = useDiary((s) => s.songs);
   const clearSongs = useDiary((s) => s.clear);
   const [tab, setTab] = useState<Tab>('favorites');
-  const stations = tab === 'favorites' ? favorites : recents;
+  const tapes = useTapes((s) => s.tapes);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const tape = tapes.find((one) => one.id === chosen) ?? null;
+  const stations = tab === 'recents' ? recents : tape ? stationsOf(tape, favorites) : favorites;
 
   const shuffle = () => {
     const queue = [...stations].sort(() => Math.random() - 0.5);
@@ -87,14 +92,20 @@ export function LibraryPage() {
         <>
           <PresetRow />
           <CitiesNow />
+          {(favorites.length > 0 || tapes.length > 0) && (
+            <TapeShelf chosen={tape} onChoose={setChosen} />
+          )}
         </>
       )}
       {tab === 'songs' ? (
         <Songs />
       ) : stations.length > 0 ? (
         <>
-          <p className="mt-7 text-sm text-muted">{i18n.count('stations', stations.length)}</p>
-          <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(145px,1fr))] gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(175px,1fr))] sm:gap-x-6">
+          <p className="mt-7 text-sm text-muted">
+            {tab === 'favorites' && tape && <strong className="text-text">{tape.name} · </strong>}
+            {i18n.count('stations', stations.length)}
+          </p>
+          <div className="station-grid mt-4">
             {stations.map((station) => (
               <StationCard
                 key={station.id}
@@ -105,6 +116,8 @@ export function LibraryPage() {
             ))}
           </div>
         </>
+      ) : tab === 'favorites' && tape ? (
+        <p className="mt-7 text-pretty text-muted">{t('tape.empty')}</p>
       ) : (
         <Starters
           title={t(tab === 'favorites' ? 'library.empty' : 'library.recentsEmpty')}

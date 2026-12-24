@@ -22,6 +22,7 @@ import { useIsDesktop } from '@/lib/use-media';
 import { markBroken, reportUrl, useBroken, useIsBroken } from '@/library/broken';
 import { downloadPlaylist } from '@/library/m3u';
 import { useLibrary } from '@/library/store';
+import { TapeButton } from '@/library/tape-button';
 import { openOutside } from '@/player/open-outside';
 import { usePlayer } from '@/player/store';
 import { SOURCE_NAMES } from '@/search/filter-panel';
@@ -212,6 +213,11 @@ function Details({ station }: { station: Station }) {
                   station={station}
                   size="lg"
                   className="border border-line-strong max-[360px]:size-11!"
+                />
+                <TapeButton
+                  station={station}
+                  size="lg"
+                  className="border border-line-strong text-text! max-[360px]:size-11!"
                 />
                 <Button
                   className="h-13 max-sm:w-13 max-sm:px-0 max-[360px]:size-11!"

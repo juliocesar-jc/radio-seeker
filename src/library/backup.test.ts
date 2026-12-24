@@ -15,10 +15,16 @@ const station = (id: string, stream = 'https://a.example/live') =>
     languages: [],
   }) as unknown as Station;
 const song = { title: 't', artist: 'a', stationId: 'x', station: 'X', at: 5, kept: true };
-const empty = { favorites: [], presets: Array(9).fill(null), songs: [] };
+const empty = { favorites: [], presets: Array(9).fill(null), songs: [], tapes: [] };
 
 describe('backup', () => {
-  const full = { favorites: [station('a'), station('b')], presets: ['b', 'a'], songs: [song] };
+  const tapes = [{ id: 't', name: 'Jazz', stations: ['a'] }];
+  const full = {
+    favorites: [station('a'), station('b')],
+    presets: ['b', 'a'],
+    songs: [song],
+    tapes,
+  };
 
   it('comes back as it went', () => {
     const back = readBackup(toBackup(full, new Date(0)));
@@ -49,6 +55,7 @@ describe('backup', () => {
       favorites: [station('c'), station('a')],
       presets: ['c', ...Array(8).fill(null)],
       songs: [song],
+      tapes: [],
     };
     const next = merged(here, full);
     expect(next.favorites.map((s) => s.id)).toEqual(['c', 'a', 'b']);

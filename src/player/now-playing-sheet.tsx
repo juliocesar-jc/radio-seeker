@@ -21,6 +21,7 @@ import { SPRINGS } from '@/lib/motion';
 import { titleSize } from '@/lib/title-size';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useEasedHeight } from '@/lib/use-eased-height';
+import { TapeButton } from '@/library/tape-button';
 import { openShare } from '@/share/store';
 import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
@@ -240,6 +241,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
             <Transport large />
             <div className="flex items-center gap-1 max-lg:w-full max-lg:justify-center flat:w-auto!">
               <FavoriteButton station={station} />
+              <TapeButton station={station} />
               <IconButton label={t('player.share')} onClick={() => openShare(station)}>
                 <ShareNetwork />
               </IconButton>

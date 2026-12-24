@@ -9,8 +9,13 @@ import { MAX_BACKUP_BYTES, merged, readBackup, toBackup } from './backup';
 import { useDiary } from './diary';
 import { downloadFile, toM3u } from './m3u';
 import { useLibrary } from './store';
+import { useTapes } from './tapes';
 
-const current = () => ({ ...useLibrary.getState(), songs: useDiary.getState().songs });
+const current = () => ({
+  ...useLibrary.getState(),
+  songs: useDiary.getState().songs,
+  tapes: useTapes.getState().tapes,
+});
 
 /** Moving to another browser or device without an account: the library travels as a file. */
 export function BackupButtons() {
@@ -24,9 +29,10 @@ export function BackupButtons() {
     const backup = file.size <= MAX_BACKUP_BYTES ? readBackup(await file.text()) : null;
     if (!backup) return showToast(t('backup.invalid'));
     const before = useLibrary.getState().favorites.length;
-    const { favorites, presets, songs } = merged(current(), backup);
+    const { favorites, presets, songs, tapes } = merged(current(), backup);
     useLibrary.setState({ favorites, presets });
     useDiary.setState({ songs });
+    useTapes.setState({ tapes });
     showToast(
       t('backup.restored', { stations: i18n.count('stations', favorites.length - before) }),
     );

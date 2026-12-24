@@ -838,6 +838,98 @@ html:active-view-transition-type(station, station-back) {
   }
 }
 
+.cassette-shell {
+  fill: oklch(0.3 0.045 var(--hue));
+}
+.cassette-foot {
+  fill: oklch(0.25 0.04 var(--hue));
+}
+.cassette-label {
+  fill: oklch(0.95 0.018 var(--hue));
+}
+.cassette-band {
+  fill: oklch(0.68 0.16 var(--hue));
+}
+.cassette-line {
+  stroke: oklch(0.3 0.045 var(--hue) / 0.35);
+  stroke-width: 0.8;
+}
+.cassette-window {
+  fill: oklch(0.2 0.03 var(--hue));
+}
+.cassette-tape {
+  fill: oklch(0.42 0.05 50);
+}
+.cassette-hub {
+  fill: oklch(0.95 0.018 var(--hue));
+}
+.cassette-tooth {
+  fill: oklch(0.2 0.03 var(--hue));
+}
+.cassette-screw,
+.cassette-hole {
+  fill: oklch(0.16 0.03 var(--hue));
+}
+.cassette-name {
+  fill: oklch(0.24 0.045 var(--hue));
+  font-size: 11.5px;
+  font-weight: 700;
+  font-stretch: 112%;
+}
+
+/* Turning all the time and only held still, so a paused tape does not jump back. */
+.cassette-reel {
+  animation: reel 2.6s linear infinite paused;
+}
+
+.is-playing .cassette-reel {
+  animation-play-state: running;
+}
+
+@keyframes reel {
+  to {
+    rotate: -360deg;
+  }
+}
+
+/* Tapes stand low on the shelf; the chosen one is pulled out of it. */
+.tape-shelf {
+  padding-block: 14px 4px;
+}
+
+.tape {
+  transition: translate 0.35s var(--ease-out-soft);
+}
+
+.tape:hover {
+  translate: 0 -4px;
+}
+
+.tape.is-out {
+  translate: 0 -10px;
+}
+
+.tape .cassette {
+  transition: opacity 0.25s;
+}
+
+.tape-shelf:has(.is-out) .tape:not(.is-out, :hover, :focus-visible) .cassette {
+  opacity: 0.45;
+}
+
+.station-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 2rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .station-grid {
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    column-gap: 1.5rem;
+  }
+}
+
 /* Takes over from a card already dimmed, so the shelf is never empty. */
 @keyframes arrive {
   from {
