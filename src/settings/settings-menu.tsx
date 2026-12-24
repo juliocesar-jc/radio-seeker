@@ -8,6 +8,7 @@ import {
   Export,
   GearSix,
   GlobeHemisphereWest,
+  Lamp,
   Monitor,
   Moon,
   SquaresFour,
@@ -28,11 +29,12 @@ import { canVibrate, feel } from '@/lib/haptics';
 import { useMedia } from '@/lib/use-media';
 import { goFull } from '@/modes/screens';
 import { usePlayer } from '@/player/store';
+import { enterStandby } from '@/standby/store';
 import { Button, IconButton } from '@/ui/button';
 import { Segmented } from '@/ui/segmented';
 import { useSettings } from './store';
 import { SwitchRow } from './switch-row';
-import { changeTheme } from './theme';
+import { changeTheme, useCalm } from './theme';
 
 const SHORTCUTS = [
   ['play', ['Space']],
@@ -42,6 +44,7 @@ const SHORTCUTS = [
   ['preset', ['1–9']],
   ['mute', ['M']],
   ['room', ['Z']],
+  ['standby', ['B']],
   ['surprise', ['S']],
 ] as const;
 
@@ -78,6 +81,7 @@ export default function SettingsMenu({
   const i18n = useI18n();
   const { t } = i18n;
   const { theme, locale, start, tuningNoise, touch, update } = useSettings();
+  const calm = useCalm();
   const info = useCatalogInfo().data;
   const way = useInstall((s) => s.way);
   const newer = useUpdate((s) => s.apply);
@@ -166,6 +170,11 @@ export default function SettingsMenu({
             checked={tuningNoise}
             onChange={(value) => update({ tuningNoise: value })}
           />
+          <SwitchRow
+            label={t('settings.calm')}
+            checked={calm}
+            onChange={(value) => update({ calm: value })}
+          />
           {canVibrate() && (
             <Row label={t('settings.touch')}>
               <Segmented
@@ -184,7 +193,7 @@ export default function SettingsMenu({
             </Row>
           )}
           <Row label={t('settings.screens')}>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <Popover.Close asChild>
                 <button
                   type="button"
@@ -193,6 +202,16 @@ export default function SettingsMenu({
                   onClick={enterRoom}
                 >
                   <CornersOut /> {t('settings.room')}
+                </button>
+              </Popover.Close>
+              <Popover.Close asChild>
+                <button
+                  type="button"
+                  disabled={!playing}
+                  className={screenButton}
+                  onClick={enterStandby}
+                >
+                  <Lamp /> {t('standby.title')}
                 </button>
               </Popover.Close>
               <Popover.Close asChild>

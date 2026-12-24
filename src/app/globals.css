@@ -312,13 +312,7 @@
   animation-direction: reverse;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tuning > .tear {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
+:where(:root[data-calm]) {
   *,
   ::before,
   ::after {
@@ -330,6 +324,10 @@
     scroll-behavior: auto !important;
     /* biome-ignore-end lint/complexity/noImportantStyles: up to here. */
   }
+}
+
+:root[data-calm] .tuning > .tear {
+  display: none;
 }
 
 /* Globe markers live outside React, inside MapLibre's own DOM. */
@@ -1952,7 +1950,7 @@ body:has(.globe-tools) .update-card {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-calm] {
   .tuning-static,
   .tuning-band {
     display: none;
@@ -2026,7 +2024,7 @@ body:has(.globe-tools) .update-card {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-calm] {
   .shooting-star {
     display: none;
   }
@@ -2044,7 +2042,7 @@ body:has(.globe-tools) .update-card {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-calm] {
   .poster-in {
     animation: none;
   }
@@ -2119,5 +2117,421 @@ body:has(.globe-tools) .update-card {
   }
   75% {
     transform: translateX(4px);
+  }
+}
+
+/* The song on air, and the two places to find it. */
+.song-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.4rem 0.5rem 0.5rem;
+  border-radius: 1.4rem;
+  background: color-mix(in oklab, var(--ridge) 14%, transparent);
+}
+
+.song-cover {
+  position: relative;
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: none;
+  overflow: hidden;
+  border-radius: 0.95rem;
+  background: color-mix(in oklab, var(--ridge) 26%, transparent);
+  color: var(--ridge);
+  font-size: 1.35rem;
+}
+
+.service {
+  position: relative;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  isolation: isolate;
+  transition: transform 0.35s var(--ease-out-soft);
+}
+
+.service::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--brand);
+  opacity: 0;
+  transition:
+    transform 0.45s var(--ease-out-soft),
+    opacity 0.45s;
+}
+
+.service > svg {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+}
+
+/* The mark is a hole in a green disc: what shows through it is black, on any background. */
+.service > svg:not(:has(circle)) {
+  width: 2.35rem;
+  height: 2.35rem;
+  background: radial-gradient(#000 58%, transparent 59%);
+}
+
+.service.is-small > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.service.is-small > svg:not(:has(circle)) {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.service:is(:hover, :focus-visible) {
+  transform: scale(1.1);
+}
+
+.service:is(:hover, :focus-visible)::before {
+  opacity: 0.28;
+  transform: scale(1.2);
+}
+
+.service:active {
+  transform: scale(0.94);
+}
+
+/* The player as an object on the table: always on, almost black, and never still in one place. */
+.standby {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #000;
+  color: oklch(0.93 0.03 var(--hue));
+  cursor: none;
+  outline: none;
+  user-select: none;
+}
+
+.standby-room {
+  --step: clamp(0.7rem, 1.15vw, 2rem);
+  --lit: oklch(0.8 0.13 var(--hue));
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.standby-stage,
+.time-scale {
+  transition:
+    transform 4s ease-in-out,
+    opacity 6s,
+    color 6s;
+}
+
+.standby-glow {
+  position: absolute;
+  inset: 0;
+  transition: opacity 6s;
+}
+
+.standby-glow i {
+  position: absolute;
+  top: 50%;
+  left: 27%;
+  width: 120vmax;
+  aspect-ratio: 1;
+  margin: -60vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, oklch(0.42 0.12 var(--hue) / 0.62), transparent);
+  animation: standby-breathe 19s ease-in-out infinite alternate;
+}
+
+.standby-glow i:last-child {
+  top: 104%;
+  left: 82%;
+  width: 96vmax;
+  margin: -48vmax;
+  background: radial-gradient(
+    closest-side,
+    oklch(0.4 0.11 calc(var(--hue) + 46) / 0.5),
+    transparent
+  );
+  animation-duration: 27s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes standby-breathe {
+  from {
+    opacity: 0.45;
+    transform: translate(-7vw, 5vh) scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: translate(6vw, -4vh) scale(1.06);
+  }
+}
+
+.standby-stage {
+  position: absolute;
+  inset: 0 0 clamp(4.5rem, 15dvh, 9rem);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 7rem);
+  padding: 5dvh clamp(2rem, 8vw, 10rem) 0;
+}
+
+.standby-art {
+  position: relative;
+  width: min(30vw, 52dvh);
+  aspect-ratio: 1;
+  border-radius: 14%;
+  transition: filter 6s;
+}
+
+/* The signal leaving the station, one wave after the other. */
+.standby-art > i {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--lit);
+  border-radius: inherit;
+  opacity: 0;
+}
+
+.standby-room[data-playing] .standby-art > i {
+  animation: standby-wave 7.5s cubic-bezier(0.2, 0.55, 0.35, 1) infinite backwards;
+}
+
+@keyframes standby-wave {
+  from {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
+.standby-words {
+  min-width: 0;
+}
+
+.standby-clock {
+  font-size: min(23vw, 40dvh);
+  line-height: 0.8;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.standby-figure {
+  position: relative;
+  display: block;
+  /* Room for the figures to turn without cutting their edges. */
+  margin: -0.12em 0;
+  padding: 0.12em 0;
+  overflow: hidden;
+}
+
+.standby-figure[data-colon] {
+  color: var(--lit);
+  translate: 0 -0.06em;
+}
+
+.standby-clock small {
+  align-self: flex-end;
+  margin-left: 0.3em;
+  font-size: 0.24em;
+  line-height: 1.1;
+  color: var(--lit);
+}
+
+.standby-day {
+  margin-top: 1.1em;
+  color: var(--lit);
+  font-size: clamp(1rem, 1.6vw, 1.75rem);
+  font-weight: 600;
+}
+
+.standby-name {
+  margin-top: 0.7em;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: clamp(1.35rem, 2.7vw, 3rem);
+  line-height: 1.12;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+:is(.standby-city, .standby-song) {
+  margin-top: 0.35em;
+  font-size: clamp(1rem, 1.45vw, 1.6rem);
+  opacity: 0.72;
+}
+
+.standby-song {
+  min-height: 1.5em;
+  opacity: 1;
+}
+
+.standby-hint {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top) + 1.5rem) 0 auto;
+  text-align: center;
+  font-size: 0.95rem;
+  opacity: 0;
+  animation: standby-hint 5s 0.8s;
+}
+
+@keyframes standby-hint {
+  15%,
+  70% {
+    opacity: 0.7;
+  }
+}
+
+:root[data-calm] .standby-hint {
+  /* biome-ignore lint/complexity/noImportantStyles: words need their time, moving or not. */
+  animation-duration: 5s !important;
+}
+
+/* The hours going by under a needle that stands still. */
+.time-scale {
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(4.5rem, 15dvh, 9rem);
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 18% 82%, transparent);
+}
+
+.time-marks {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  transition: transform 1.4s var(--ease-out-soft);
+}
+
+.time-marks > i {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 0.9rem);
+  width: 2px;
+  height: 18%;
+  margin-left: -1px;
+  background: currentcolor;
+  opacity: 0.42;
+}
+
+.time-marks > i[data-kind="half"] {
+  height: 26%;
+}
+
+.time-marks > i[data-kind="hour"] {
+  height: 36%;
+  opacity: 0.9;
+}
+
+.time-marks > i[data-past] {
+  opacity: 0.18;
+}
+
+.time-marks b {
+  position: absolute;
+  bottom: calc(100% + 0.3rem);
+  left: 50%;
+  translate: -50%;
+  font-size: clamp(1rem, 1.5vw, 1.6rem);
+  font-stretch: 75%;
+  font-style: normal;
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.time-event {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 0.6rem);
+  translate: -50%;
+  color: var(--tuned);
+  font-size: clamp(1.2rem, 1.8vw, 2rem);
+}
+
+.time-needle {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+  left: 50%;
+  width: 4px;
+  height: calc(36% + 0.55rem);
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--needle);
+}
+
+.standby-room[data-dim] :is(.standby-stage, .time-scale) {
+  opacity: 0.5;
+}
+
+.standby-room[data-dim] .standby-glow {
+  opacity: 0.35;
+}
+
+/* Red is what wakes the eyes the least. */
+.standby-room[data-night] {
+  --lit: oklch(0.62 0.17 32);
+  color: oklch(0.62 0.17 32);
+}
+
+.standby-room[data-night] .standby-art {
+  filter: grayscale(1) brightness(0.55) sepia(1) hue-rotate(-32deg) saturate(2.4);
+}
+
+.standby-room[data-playing] .standby-art > i:nth-child(2) {
+  animation-delay: 2.5s;
+}
+
+.standby-room[data-playing] .standby-art > i:nth-child(3) {
+  animation-delay: 5s;
+}
+
+@media (orientation: portrait) {
+  .standby-stage {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    gap: clamp(2rem, 6dvh, 4.5rem);
+    padding: 0 1.5rem;
+    text-align: center;
+  }
+
+  .standby-words {
+    display: contents;
+  }
+
+  .standby-clock {
+    order: -2;
+    font-size: min(40vw, 26dvh);
+  }
+
+  .standby-day {
+    order: -1;
+    margin-top: calc(clamp(2rem, 6dvh, 4.5rem) * -0.72);
+  }
+
+  .standby-art {
+    width: min(48vw, 30dvh);
+  }
+
+  .standby-glow i {
+    top: 46%;
+    left: 50%;
+  }
+
+  .standby-name {
+    margin-top: 0;
+    font-size: clamp(1.4rem, 6.4vw, 2.8rem);
+  }
+
+  :is(.standby-city, .standby-song) {
+    margin-top: calc(clamp(2rem, 6dvh, 4.5rem) * -0.8);
+    font-size: clamp(1.05rem, 4vw, 1.6rem);
   }
 }

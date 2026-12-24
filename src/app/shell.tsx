@@ -25,7 +25,7 @@ import { useKeptAlarm } from '@/player/use-kept-alarm';
 import { useMediaSession } from '@/player/use-media-session';
 import { useTouch } from '@/player/use-touch';
 import { SettingsButton } from '@/settings/settings-button';
-import { useDocumentPreferences } from '@/settings/theme';
+import { useCalm, useDocumentPreferences } from '@/settings/theme';
 import { usePrivacyNote } from '@/settings/use-privacy-note';
 import { closeShare, useSharing } from '@/share/store';
 import { useTogether } from '@/together/store';
@@ -50,6 +50,7 @@ const Room = lazy<ComponentType<{ track: Track | null }>>(() =>
 );
 
 const TogetherPanel = lazyPiece(() => import('@/together/together-panel'));
+const Standby = lazyPiece(() => import('@/standby/standby'));
 const NowPlayingSheet = lazyPiece(() => import('@/player/now-playing-sheet'));
 
 function Missing() {
@@ -122,7 +123,7 @@ export function Shell() {
   useBootOver(true);
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={useCalm() ? 'always' : 'never'}>
       <a
         href="#main"
         className="fixed top-3 left-3 z-80 -translate-y-20 rounded-full bg-text px-5 py-3 font-semibold text-bg focus:translate-y-0"
@@ -168,6 +169,7 @@ export function Shell() {
       <Suspense>
         {sharing && <ShareSheet />}
         {inRoom && <Room track={track} />}
+        {inPlayer && <Standby track={track} />}
         {together && <TogetherPanel />}
       </Suspense>
       {!bare && <UpdateCard />}

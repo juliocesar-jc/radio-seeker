@@ -5,6 +5,7 @@ import { presetStations } from '@/library/presets';
 import { useLibrary } from '@/library/store';
 import { usePlayer } from '@/player/store';
 import { focusSearch } from '@/search/focus';
+import { enterStandby, leaveStandby, useStandby } from '@/standby/store';
 import { useSurprise } from '@/station/use-surprise';
 
 const isTyping = (target: EventTarget | null) =>
@@ -66,6 +67,10 @@ export function useShortcuts() {
           if (useRoom.getState().open) leaveRoom();
           // Never behind a dialog. The player is one too, but the room is part of it.
           else if (!covered || onlyPlayer()) enterRoom();
+          break;
+        case 'b':
+          if (useStandby.getState().open) leaveStandby();
+          else if (!covered || onlyPlayer()) enterStandby();
           break;
         case 'm':
           player.toggleMute();

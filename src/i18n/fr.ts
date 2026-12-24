@@ -219,6 +219,13 @@ export const fr: Messages = {
   'room.enter': 'Mode concentration',
   'room.leave': 'Quitter le mode concentration',
   'settings.shortcut.room': 'Mode concentration',
+  'settings.shortcut.standby': 'En veille',
+  'standby.title': 'En veille',
+  'standby.hint': 'Touchez pour revenir',
+  'standby.auto': 'Veille automatique',
+  'settings.calm': 'Réduire les animations',
+  'player.screens': 'Écrans et animations',
+  'songs.hearOn': 'Écouter sur {name}',
 
   'library.songs': 'Morceaux',
   'songs.empty': 'Aucun morceau pour l’instant',

@@ -1,7 +1,6 @@
 import {
   ArrowSquareOut,
   CaretDown,
-  CornersOut,
   GlobeHemisphereWest,
   Info,
   ShareNetwork,
@@ -19,7 +18,6 @@ import { Dialog } from 'radix-ui';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { Station } from '@/catalog/format';
 import { Dial } from '@/dial/dial';
-import { enterRoom } from '@/focus/store';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
 import { feel } from '@/lib/haptics';
@@ -27,7 +25,6 @@ import { SPRINGS } from '@/lib/motion';
 import { titleSize } from '@/lib/title-size';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useEasedHeight } from '@/lib/use-eased-height';
-import { Lookup } from '@/library/lookup';
 import { TapeButton } from '@/library/tape-button';
 import { openShare } from '@/share/store';
 import { ArtSwitch } from '@/station/art-switch';
@@ -42,7 +39,9 @@ import { Horizon } from './horizon';
 import type { Track } from './now-playing';
 import { PulseWave, type SoundListener } from './pulse-wave';
 import { riseTop, useRise } from './rise';
+import { ScreenMenu } from './screen-menu';
 import { SleepButton } from './sleep-button';
+import { SongCard } from './song-card';
 import { SoundButton } from './sound-button';
 import { usePlayer } from './store';
 import { Transport, Volume } from './transport';
@@ -207,9 +206,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
           {statusText}
         </p>
         <div className="flex items-center justify-end gap-1">
-          <IconButton label={t('room.enter')} shortcut="Z" onClick={enterRoom}>
-            <CornersOut />
-          </IconButton>
+          <ScreenMenu />
           <SleepButton />
         </div>
       </header>
@@ -250,20 +247,8 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
               station={station}
               className="retuned mt-2.5 justify-center text-base text-muted lg:justify-start flat:justify-start!"
             />
-            <div aria-live="polite">
-              {track && (
-                <p className="mt-4 text-lg leading-snug">
-                  <span className="line-clamp-1 font-semibold">{track.title}</span>
-                  <span className="line-clamp-1 text-muted">{track.artist}</span>
-                  {track.title && (
-                    <span className="flex justify-center gap-5 text-[13px] text-muted lg:justify-start flat:justify-start!">
-                      <Lookup song={track} />
-                    </span>
-                  )}
-                </p>
-              )}
-            </div>
           </div>
+          <SongCard track={track} />
 
           <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:-ml-3 lg:justify-start flat:-ml-3 flat:gap-x-3 flat:justify-start!">
             <Transport large />
