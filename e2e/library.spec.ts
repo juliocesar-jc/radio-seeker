@@ -35,3 +35,13 @@ test('moves a memory to another number without dragging', async ({ page }) => {
   await expect(memories.getByRole('button', { name: `5: ${name}` })).toBeVisible();
   await expect(memories.getByRole('link', { name: '1: Adicionar' })).toBeVisible();
 });
+
+test('opens a window over the city of a favorite and plays it', async ({ page }) => {
+  await page.goto('/search?q=radio&country=PT');
+  await page.getByRole('button', { name: 'Adicionar às favoritas' }).first().click();
+  await page.goto('/library');
+  const cities = page.getByRole('region', { name: 'Agora nas suas cidades' });
+  await expect(cities.getByText(/^\d\d:\d\d$/)).toBeVisible();
+  await cities.getByRole('button', { name: /^Tocar / }).click();
+  await expect(cities.getByRole('button', { name: 'Pausar' })).toBeVisible();
+});

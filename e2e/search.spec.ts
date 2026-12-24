@@ -29,3 +29,14 @@ test('picks a city from the suggestions with the keyboard', async ({ page }) => 
   await expect(page).toHaveURL(/place=pt-/);
   await expect(page.locator('article').first()).toContainText('Lisboa');
 });
+
+test('the dotted world lights up the results and filters by country', async ({ page }) => {
+  await page.goto('/search?q=jazz');
+  await expect(page.locator('article').first()).toBeVisible();
+  const world = page.locator('main canvas').first();
+  const bounds = await world.boundingBox();
+  if (!bounds) throw new Error('Not on screen');
+  // Around São Paulo.
+  await world.click({ position: { x: bounds.width * 0.37, y: bounds.height * 0.75 } });
+  await expect(page).toHaveURL(/country=BR/);
+});
