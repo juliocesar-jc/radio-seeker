@@ -34,7 +34,9 @@ describe('what stations say is on air', () => {
     expect(safeTrack(null)).toBeNull();
     for (const title of ['www.radioswissjazz.ch', 'https://a.example/x', 'jazz24.org'])
       expect(safeTrack({ title, artist: '' })).toBeNull();
+    expect(safeTrack({ title: 'www.radioswissjazz.ch', artist: 'Radio Swiss Jazz' })).toBeNull();
     expect(safeTrack({ title: 'Mr.Brightside', artist: '' })).not.toBeNull();
+    expect(safeTrack({ title: 'Amor.com', artist: 'Banda' })).not.toBeNull();
     expect(safeTrack({ title: ' 1999 ', artist: { name: 'x' } })).toMatchObject({
       title: '1999',
       artist: '',

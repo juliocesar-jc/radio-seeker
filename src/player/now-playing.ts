@@ -16,13 +16,15 @@ const text = (value: unknown) =>
     : '';
 
 /** Many stations announce their own site between songs. */
-const isAddress = (title: string) =>
-  /^(https?:\/\/|www\.)\S+$/i.test(title) || /^[\w-]+(\.[\w-]+)*\.(com|net|org|fm)$/i.test(title);
+const isAddress = (title: string, artist: string) =>
+  /^(https?:\/\/|www\.)\S+$/i.test(title) ||
+  // With an artist, it may well be a song.
+  (!artist && /^[\w-]+(\.[\w-]+)*\.(com|net|org|fm)$/i.test(title));
 
 /** Anyone can run a station, and this comes straight from their server: only plain text gets in. */
 export function safeTrack(value: unknown): Track | null {
   const { title, artist, cover } = (value ?? {}) as Record<string, unknown>;
-  if (!text(title) || (!text(artist) && isAddress(text(title)))) return null;
+  if (!text(title) || isAddress(text(title), text(artist))) return null;
   const image = typeof cover === 'string' ? httpUrl(cover) : '';
   return {
     title: text(title),
