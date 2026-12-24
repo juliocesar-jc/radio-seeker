@@ -1,5 +1,6 @@
 import type { Station } from '@/catalog/format';
 import { httpUrl } from '@/catalog/urls';
+import { readStorage } from '@/lib/storage';
 
 /** Shape saved by the first version of the app under `favorites`. */
 interface LegacyStation {
@@ -50,5 +51,4 @@ export function convertLegacyFavorites(json: string | null | undefined): Station
   }
 }
 
-export const readLegacyFavorites = () =>
-  convertLegacyFavorites(globalThis.localStorage?.getItem('favorites'));
+export const readLegacyFavorites = () => convertLegacyFavorites(readStorage('favorites'));
