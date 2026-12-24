@@ -83,7 +83,7 @@ export function SunBand({
   // The sun follows the hand; the hour is where the sun stands.
   const position = useMotionValue(hour + 0.5);
   const sunX = useTransform(position, (at) => at / 24);
-  const pillX = useTransform(position, (at) => `clamp(2.8rem, ${(at / 24) * 100}%, 100% - 2.8rem)`);
+  const pillX = useTransform(position, (at) => `clamp(3.3rem, ${(at / 24) * 100}%, 100% - 3.3rem)`);
   const [held, setHeld] = useState(false);
   useEffect(() => {
     if (held) return;
@@ -178,7 +178,9 @@ export function SunBand({
               className={clsx(
                 'narrow absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-[13px] whitespace-nowrap',
                 h === here ? 'z-10 rounded-full bg-[#ffb65c] px-2 text-[#221200]' : 'text-white/70',
-                (Math.abs(h - here) < 3 || Math.abs(h - hour) < 3) && h !== here && 'max-sm:hidden',
+                h !== here &&
+                  (h % 6 !== 0 || Math.abs(h - here) < 3 || Math.abs(h - hour) < 3) &&
+                  'max-sm:hidden',
               )}
               style={{ left: `clamp(1rem, ${((h + 0.5) / 24) * 100}%, calc(100% - 1rem))` }}
             >

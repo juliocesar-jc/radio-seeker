@@ -1,8 +1,10 @@
-import { Link, Outlet, useLocation } from '@tanstack/react-router';
+import { Link, Outlet, useLocation, useRouterState } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { MotionConfig } from 'motion/react';
+import { type RefObject, useLayoutEffect, useRef } from 'react';
 import { Dock } from '@/dock/dock';
 import { useI18n } from '@/i18n';
+import { EASE_OUT_CSS, isCalm } from '@/lib/motion';
 import { useNowPlaying } from '@/player/now-playing';
 import { NowPlayingSheet } from '@/player/now-playing-sheet';
 import { isActive, usePlayer } from '@/player/store';
@@ -13,6 +15,28 @@ import { useDocumentPreferences } from '@/settings/theme';
 import { Toaster } from '@/ui/toast';
 import { Logo } from './logo';
 import { useShortcuts } from './use-shortcuts';
+
+/** In the order they stand in the dock. */
+const PAGES = ['/', '/discover', '/search', '/library'];
+
+/** A tab brings its page in from the side it is on. Flights to a station move by themselves. */
+function usePageArrival(ref: RefObject<HTMLElement | null>) {
+  // The page on screen, not the address: that one changes before the page is ready.
+  const page = useRouterState({ select: (s) => s.matches.at(-1)?.routeId as string | undefined });
+  const last = useRef(page);
+  useLayoutEffect(() => {
+    const from = PAGES.indexOf(last.current ?? '');
+    const to = PAGES.indexOf(page ?? '');
+    last.current = page;
+    // The globe makes an entrance of its own.
+    if (from < 0 || to < 1 || from === to) return;
+    const shift = isCalm() ? 0 : Math.sign(to - from) * 24;
+    ref.current?.animate(
+      { opacity: [0, 1], transform: [`translateX(${shift}px)`, 'none'] },
+      { duration: isCalm() ? 120 : 260, easing: EASE_OUT_CSS },
+    );
+  }, [page, ref]);
+}
 
 export function Shell() {
   useDocumentPreferences();
@@ -25,6 +49,8 @@ export function Shell() {
   const track = useNowPlaying(station, active);
   useMediaSession(track);
   const onGlobe = pathname === '/';
+  const main = useRef<HTMLElement>(null);
+  usePageArrival(main);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -55,9 +81,15 @@ export function Shell() {
         </Link>
         <SettingsMenu className={onGlobe ? 'glass' : undefined} />
       </header>
-      <main id="main" tabIndex={-1} className={clsx('outline-none', !onGlobe && 'rail-clear')}>
+      <main
+        ref={main}
+        id="main"
+        tabIndex={-1}
+        className={clsx('outline-none', !onGlobe && 'rail-clear')}
+      >
         <Outlet />
       </main>
+      {!onGlobe && <div aria-hidden="true" className="dock-fade" />}
       <Dock track={track} />
       <NowPlayingSheet track={track} />
       <Toaster />

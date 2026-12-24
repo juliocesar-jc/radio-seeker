@@ -41,7 +41,14 @@ export function Dial({ stations, index, onTune, onPass, offAir = false, classNam
   const first = Math.max(0, passing - REACH);
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const move = { ArrowLeft: -1, ArrowRight: 1, PageUp: -5, PageDown: 5 }[event.key];
+    const move = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      PageUp: -5,
+      PageDown: 5,
+      Home: -stations.length,
+      End: stations.length,
+    }[event.key];
     if (!move) return;
     event.preventDefault();
     event.stopPropagation();

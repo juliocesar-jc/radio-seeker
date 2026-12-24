@@ -16,6 +16,7 @@ import { Transport, Volume } from '@/dock/dock';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
 import { SPRINGS } from '@/lib/motion';
+import { titleSize } from '@/lib/title-size';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop } from '@/lib/use-media';
 import { ArtSwitch } from '@/station/art-switch';
@@ -30,14 +31,6 @@ import { TuningText } from './tuning-text';
 import { useShare } from './use-share';
 
 const EXIT_MS = 750;
-
-/** Long names get smaller instead of losing their end. */
-const titleSize = (name: string) =>
-  name.length <= 18
-    ? 'text-[clamp(1.6rem,5.2vw,3.4rem)]'
-    : name.length <= 34
-      ? 'text-[clamp(1.5rem,4.4vw,2.75rem)]'
-      : 'text-[clamp(1.3rem,3.6vw,2.25rem)]';
 
 export function NowPlayingSheet({ track }: { track: Track | null }) {
   const { t } = useI18n();

@@ -1,5 +1,12 @@
-import { ArrowSquareOut, GlobeHemisphereWest, Question, ShareNetwork } from '@phosphor-icons/react';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import {
+  ArrowLeft,
+  ArrowSquareOut,
+  GlobeHemisphereWest,
+  Question,
+  ShareNetwork,
+} from '@phosphor-icons/react';
+import { Link, useCanGoBack, useNavigate, useParams, useRouter } from '@tanstack/react-router';
+import clsx from 'clsx';
 import type { CSSProperties, ReactNode } from 'react';
 import { catalog } from '@/catalog/client';
 import type { Station } from '@/catalog/format';
@@ -7,14 +14,16 @@ import { genresOf } from '@/catalog/genres';
 import { useQuery } from '@/catalog/use-catalog';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
-import { useNow } from '@/lib/use-now';
+import { titleSize } from '@/lib/title-size';
+import { useIsDesktop } from '@/lib/use-media';
 import { useLibrary } from '@/library/store';
 import { usePlayer } from '@/player/store';
 import { useShare } from '@/player/use-share';
 import { SOURCE_NAMES } from '@/search/filter-panel';
-import { Button, buttonStyles } from '@/ui/button';
+import { Button, buttonStyles, IconButton } from '@/ui/button';
 import { Empty } from '@/ui/empty';
 import { StationArt, stationHue } from '@/ui/station-art';
+import { CityWindow } from './city-window';
 import { knownStation } from './flight';
 import { Shelf } from './shelf';
 import { FavoriteButton, PlayGlyph, StationOrigin, usePlayLabel } from './station-bits';
@@ -57,7 +66,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 function Details({ station }: { station: Station }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const now = useNow();
+  const isDesktop = useIsDesktop();
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
   const navigate = useNavigate();
   const share = useShare();
   const toggle = usePlayer((s) => s.toggle);
@@ -73,19 +84,36 @@ function Details({ station }: { station: Station }) {
         className="station-field -mt-24 pt-24"
         style={{ '--hue': stationHue(station) } as CSSProperties}
       >
-        <div className="mx-auto max-w-[1400px] px-5 pt-8 pb-9 sm:px-8 sm:pt-12 sm:pb-10">
+        <div className="mx-auto max-w-[1400px] px-5 pt-4 pb-9 sm:px-8 sm:pt-6 sm:pb-10">
+          <IconButton
+            label={t('common.back')}
+            className="mb-4 -ml-2.5 text-text!"
+            onClick={() => (canGoBack ? router.history.back() : void navigate({ to: '/discover' }))}
+          >
+            <ArrowLeft weight="bold" />
+          </IconButton>
           <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:gap-12">
             <StationArt
               station={station}
               large
               className="[view-transition-name:station-art] aspect-square w-52 shrink-0 rounded-4xl sm:-mb-24 sm:w-[min(32vw,320px)]"
             />
-            <div className="min-w-0">
-              <h1 className="wide text-[clamp(2rem,5.5vw,4.4rem)] leading-[1.02] text-balance [overflow-wrap:anywhere]">
+            <div className="min-w-0 flex-1">
+              <h1
+                className={clsx(
+                  'rise wide leading-[1.02] text-balance [overflow-wrap:anywhere]',
+                  titleSize(station.name, true),
+                )}
+              >
                 {station.name}
               </h1>
-              <StationOrigin station={station} className="mt-4 text-lg text-muted" />
-              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              <div className="rise" style={{ '--step': 1 } as CSSProperties}>
+                <StationOrigin station={station} className="mt-4 text-lg text-muted" />
+              </div>
+              <div
+                className="rise mt-6 flex flex-wrap items-center gap-2.5"
+                style={{ '--step': 2 } as CSSProperties}
+              >
                 <Button
                   kind="solid"
                   className="h-13 px-7 text-base"
@@ -96,30 +124,41 @@ function Details({ station }: { station: Station }) {
                   {t(active ? 'player.pause' : 'player.play')}
                 </Button>
                 <FavoriteButton station={station} size="lg" className="border border-line-strong" />
-                <Button className="h-13" onClick={() => void share(station)}>
-                  <ShareNetwork className="text-xl" /> {t('player.share')}
+                <Button
+                  className="h-13 max-sm:w-13 max-sm:px-0"
+                  aria-label={t('player.share')}
+                  onClick={() => void share(station)}
+                >
+                  <ShareNetwork className="text-xl" />
+                  <span className="max-sm:hidden">{t('player.share')}</span>
                 </Button>
                 {place && (
                   <Button
-                    className="h-13"
+                    className="h-13 max-sm:w-13 max-sm:px-0"
+                    aria-label={t('player.showOnGlobe')}
                     onClick={() =>
                       void navigate({ to: '/', search: {} }).then(() => flyTo(station))
                     }
                   >
-                    <GlobeHemisphereWest className="text-xl" /> {t('player.showOnGlobe')}
+                    <GlobeHemisphereWest className="text-xl" />
+                    <span className="max-sm:hidden">{t('player.showOnGlobe')}</span>
                   </Button>
                 )}
               </div>
             </div>
+            {place && isDesktop && (
+              <CityWindow place={place} className="rise h-64 w-72 shrink-0 max-xl:hidden" />
+            )}
           </div>
         </div>
       </div>
       <div className="mx-auto max-w-[1400px] space-y-16 px-5 pt-9 sm:px-8 sm:pt-28">
         <div>
+          {place && <CityWindow place={place} className="mb-9 h-44 sm:mt-4 xl:hidden" />}
           <dl className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
             {place && (
               <Fact label={t('station.location')}>
-                {i18n.time(now, place.tz)} · {i18n.place(place)}
+                {[i18n.place(place), place.region].filter(Boolean).join(', ')}
                 {station.approxPlace && (
                   <span className="block text-[13px] font-normal text-faint">
                     {t('player.approx')}

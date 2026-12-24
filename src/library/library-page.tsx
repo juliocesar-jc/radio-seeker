@@ -67,7 +67,8 @@ export function LibraryPage() {
           </div>
         )}
       </div>
-      {tab === 'favorites' && favorites.length > 0 && <PresetRow />}
+      {/* Empty, it is still the front of a radio waiting for its stations. */}
+      {tab === 'favorites' && <PresetRow />}
       {stations.length > 0 ? (
         <>
           <p className="mt-7 text-sm text-muted">{i18n.count('stations', stations.length)}</p>

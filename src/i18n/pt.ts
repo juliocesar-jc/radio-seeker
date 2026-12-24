@@ -41,7 +41,7 @@ export const pt = {
   'globe.locate': 'Ir para onde estou',
   'globe.north': 'Voltar à visão do planeta',
   'globe.label': 'Globo com a origem das rádios',
-  'globe.live': '{n} rádios no ar',
+  'globe.live': 'rádios no ar',
   'globe.countryHub': 'Cidade não informada',
   'globe.countryHubHint': 'Estas rádios só informam o país.',
   'globe.noWebgl': 'Este navegador não consegue desenhar o globo.',

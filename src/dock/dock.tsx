@@ -1,10 +1,10 @@
 import {
   Books,
   CaretUp,
+  DiceFive,
   GlobeHemisphereWest,
   type Icon,
   MagnifyingGlass,
-  Shuffle,
   SkipBack,
   SkipForward,
   SpeakerHigh,
@@ -20,7 +20,7 @@ import { type RefObject, useLayoutEffect, useRef } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import type { MessageKey } from '@/i18n/pt';
-import { SPRINGS } from '@/lib/motion';
+import { EASE_OUT_CSS, isCalm, SPRINGS } from '@/lib/motion';
 import { useIsDesktop, useIsFlat } from '@/lib/use-media';
 import type { Track } from '@/player/now-playing';
 import { SleepButton } from '@/player/sleep-button';
@@ -218,14 +218,21 @@ function Tabs() {
       {TABS.slice(0, 2).map(tab)}
       <button
         type="button"
-        onClick={() => void surprise()}
+        onClick={(event) => {
+          if (!isCalm())
+            event.currentTarget.firstElementChild?.animate(
+              { rotate: ['0deg', '360deg'], scale: [1, 1.2, 1] },
+              { duration: 620, easing: EASE_OUT_CSS },
+            );
+          void surprise();
+        }}
         aria-label={t('nav.surpriseHint')}
         title={t('nav.surpriseHint')}
         className="group mx-1 grid size-13 shrink-0 flat:mx-0 flat:my-0.5 flat:size-11 place-items-center rounded-full bg-glow text-[23px] text-on-glow transition-transform hover:scale-105 active:scale-96"
       >
-        <Shuffle
-          weight="bold"
-          className="transition-transform duration-500 ease-out-soft group-hover:rotate-180"
+        <DiceFive
+          weight="fill"
+          className="text-[27px] transition-transform duration-500 ease-out-soft group-hover:rotate-90"
         />
       </button>
       {TABS.slice(2).map(tab)}

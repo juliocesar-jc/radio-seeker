@@ -42,7 +42,7 @@ export const en: Messages = {
   'globe.locate': 'Go to where I am',
   'globe.north': 'Back to the whole planet',
   'globe.label': 'Globe showing where stations broadcast from',
-  'globe.live': '{n} stations on air',
+  'globe.live': 'stations on air',
   'globe.countryHub': 'City not published',
   'globe.countryHubHint': 'These stations only tell us their country.',
   'globe.noWebgl': 'This browser cannot draw the globe.',

@@ -14,6 +14,7 @@ import { useI18n } from '@/i18n';
 import { sunAltitude, sunPosition } from '@/lib/sun';
 import { useNow } from '@/lib/use-now';
 import { useTheme } from '@/settings/theme';
+import type { GlobeHover } from './hover';
 import { darkness, nightTiles, registerNight } from './night';
 import { landOutline } from './outline';
 import { PALETTES } from './palette';
@@ -37,13 +38,6 @@ export interface GlobeHandle {
   reset: () => void;
 }
 
-export interface GlobeHover {
-  place: Place;
-  count: number;
-  x: number;
-  y: number;
-}
-
 interface GlobeMapProps {
   ref: RefObject<GlobeHandle | null>;
   places: Place[];
@@ -51,6 +45,12 @@ interface GlobeMapProps {
   start: { lat: number; lon: number };
   /** Place of the station on air: gets the broadcast rings. */
   playing: Place | null;
+  /** What the marker of that place shows. */
+  signal: 'on' | 'seeking' | 'off';
+  /** Something is open over the map: it must not turn away. */
+  still: boolean;
+  /** Nothing of the map can be seen. */
+  covered: boolean;
   /** Place under the dial's needle or open in the panel. */
   highlighted: Place | null;
   /** Pixels covered by panels, so targets land in the visible part. */
@@ -73,6 +73,11 @@ const IGNITION_MS = 2200;
 const WHIRL_MS = 1100;
 const NIGHT_REFRESH_MINUTES = 5;
 const HIT_PX = 12;
+/** Left alone for this long, the planet starts turning again. */
+const REST_MS = 20_000;
+const DRIFT_DEGREES_PER_SECOND = 0.6;
+const DRIFT_EASE_MS = 3000;
+const PING_MS = 1700;
 
 function toFeatures(
   places: Place[],
@@ -147,7 +152,7 @@ function rings(className: string): HTMLElement {
 }
 
 export function GlobeMap(props: GlobeMapProps) {
-  const { ref, places, counts, playing, highlighted } = props;
+  const { ref, places, counts, playing, signal, highlighted } = props;
   const container = useRef<HTMLDivElement>(null);
   const limb = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
@@ -250,24 +255,42 @@ export function GlobeMap(props: GlobeMapProps) {
     let begun = 0;
     let frame = 0;
     let last = performance.now();
+    let drifting = false;
+    let resting: ReturnType<typeof setTimeout> | undefined;
     const spin = (time: number) => {
       if (!spinning) return;
       frame = requestAnimationFrame(spin);
       const dt = Math.min(64, time - last) / 1000;
       last = time;
-      if (document.hidden) return;
+      if (document.hidden || latest.current.covered) return;
       const centre = instance.getCenter();
       const flick =
         (FLICK_DEGREES / FLICK_SECONDS) * Math.exp(-(time - begun) / 1000 / FLICK_SECONDS);
-      instance.jumpTo({
-        center: [centre.lng + (SPIN_DEGREES_PER_SECOND + flick) * dt, centre.lat],
-      });
+      const speed = drifting
+        ? DRIFT_DEGREES_PER_SECOND * Math.min(1, (time - begun) / DRIFT_EASE_MS)
+        : SPIN_DEGREES_PER_SECOND + flick;
+      instance.jumpTo({ center: [centre.lng + speed * dt, centre.lat] });
+    };
+    // Only when seen from space: a listener who went down to a city wants to stay there.
+    const rest = () => {
+      clearTimeout(resting);
+      if (calm) return;
+      resting = setTimeout(() => {
+        const busy = latest.current.still || latest.current.covered || document.hidden;
+        const near = instance.getZoom() > planetZoom(element) + 0.8;
+        if (busy || near || whirling.current || instance.isMoving()) return rest();
+        spinning = true;
+        drifting = true;
+        begun = last = performance.now();
+        frame = requestAnimationFrame(spin);
+      }, REST_MS);
     };
     const stopSpinning = () => {
       cancelAnimationFrame(whirling.current);
       whirling.current = 0;
       spinning = false;
       cancelAnimationFrame(frame);
+      rest();
     };
     instance.once('load', () => {
       last = performance.now();
@@ -285,6 +308,22 @@ export function GlobeMap(props: GlobeMapProps) {
     for (const type of ['pointerdown', 'wheel', 'keydown'] as const) {
       element.addEventListener(type, stopSpinning, { passive: true });
     }
+
+    // Now and then one of the lights in sight sends a ring out: somebody is on air there.
+    const ping = new Marker({ element: rings('globe-ping') });
+    const pinging = setInterval(() => {
+      if (calm || document.hidden || latest.current.covered) return;
+      const { lat, lng } = instance.getCenter();
+      for (let tries = 0; tries < 30; tries++) {
+        const { places, counts } = latest.current;
+        const place = places[Math.floor(Math.random() * places.length)];
+        if (!place || place.isCountryHub || (counts[place.index] ?? 0) < 4) continue;
+        if (cosAngle(place, { lat, lon: lng }) < 0.5) continue;
+        ping.remove();
+        ping.setLngLat([place.lon, place.lat]).addTo(instance);
+        return;
+      }
+    }, PING_MS * 4);
 
     /** The biggest place close to the pointer: dots are small and fingers are not. */
     const placeNear = (x: number, y: number, reach: number) => {
@@ -338,6 +377,8 @@ export function GlobeMap(props: GlobeMapProps) {
 
     return () => {
       stopSpinning();
+      clearTimeout(resting);
+      clearInterval(pinging);
       map.current = null;
       markers.current = null;
       instance.remove();
@@ -448,6 +489,11 @@ export function GlobeMap(props: GlobeMapProps) {
   useEffect(() => {
     const element = markers.current?.playing.getElement();
     if (!playing || !element) return;
+    element.dataset.state = signal;
+    if (signal !== 'on') {
+      element.style.removeProperty('--level');
+      return;
+    }
     const data = new Uint8Array(1024);
     let frame = 0;
     let level = 0;
@@ -461,7 +507,7 @@ export function GlobeMap(props: GlobeMapProps) {
     };
     frame = requestAnimationFrame(beat);
     return () => cancelAnimationFrame(frame);
-  }, [playing]);
+  }, [playing, signal]);
 
   // MapLibre's own stylesheet makes its container `position: relative`, hence the wrapper.
   return (
@@ -470,7 +516,7 @@ export function GlobeMap(props: GlobeMapProps) {
       <div
         ref={limb}
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border"
+        className="globe-limb pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border"
         style={{ borderColor: PALETTES[theme].limb ?? 'transparent' }}
       />
     </div>

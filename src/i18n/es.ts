@@ -42,7 +42,7 @@ export const es: Messages = {
   'globe.locate': 'Ir a donde estoy',
   'globe.north': 'Volver a ver el planeta',
   'globe.label': 'Globo con el origen de las radios',
-  'globe.live': '{n} radios en el aire',
+  'globe.live': 'radios en el aire',
   'globe.countryHub': 'Ciudad no informada',
   'globe.countryHubHint': 'Estas radios solo informan su país.',
   'globe.noWebgl': 'Este navegador no puede dibujar el globo.',

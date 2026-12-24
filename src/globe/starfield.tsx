@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { seeded } from '@/lib/hash';
+import { Twinkles } from '@/ui/sky';
 
 /** Deep space at night, a blank page by day. */
 export function Backdrop() {
@@ -35,6 +36,9 @@ export function Backdrop() {
           />
         ))}
       </svg>
+      <div className="hidden dark:contents">
+        <Twinkles count={12} seed={21} />
+      </div>
     </div>
   );
 }

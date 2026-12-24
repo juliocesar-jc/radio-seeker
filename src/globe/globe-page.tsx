@@ -19,13 +19,15 @@ import { useI18n } from '@/i18n';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop, useIsFlat, useMedia } from '@/lib/use-media';
 import { usePosition } from '@/lib/use-position';
-import { audio, usePlayer } from '@/player/store';
+import { audio, isActive, usePlayer } from '@/player/store';
 import { buttonStyles, Chip, IconButton } from '@/ui/button';
 import { CatalogError } from '@/ui/catalog-error';
+import { CountUp } from '@/ui/count-up';
 import { Empty } from '@/ui/empty';
 import { showToast } from '@/ui/toast';
 import { useFocus } from './focus';
-import { type GlobeHandle, type GlobeHover, GlobeMap } from './globe-map';
+import { type GlobeHandle, GlobeMap } from './globe-map';
+import { HoverLabel, setHover } from './hover';
 import { MapCredits } from './map-credits';
 import { PANEL_WIDTH, PlacePanel } from './place-panel';
 import { Backdrop } from './starfield';
@@ -76,11 +78,11 @@ export function GlobePage() {
   const [broken, setBroken] = useState(false);
   const [open, setOpen] = useState<Place | null>(null);
   const [passing, setPassing] = useState<Station | null>(null);
-  const [hover, setHover] = useState<GlobeHover | null>(null);
   useBackToClose(open !== null, () => setOpen(null));
   const station = usePlayer((s) => s.station);
   const status = usePlayer((s) => s.status);
   const play = usePlayer((s) => s.play);
+  const expanded = usePlayer((s) => s.expanded);
 
   const filterKey = JSON.stringify([filters, position]);
   const view = useQuery(filterKey, () => catalog.placeCounts(filters, position));
@@ -171,6 +173,9 @@ export function GlobePage() {
             counts={view.data.counts}
             start={home}
             playing={status === 'idle' ? null : (station?.place ?? null)}
+            signal={status === 'playing' ? 'on' : isActive(status) ? 'seeking' : 'off'}
+            still={open !== null}
+            covered={expanded}
             highlighted={passing?.place ?? open}
             offsetX={covered}
             sheet={open !== null && !isDesktop}
@@ -183,17 +188,7 @@ export function GlobePage() {
         </motion.div>
       )}
 
-      {hover && (
-        <div
-          className="glass pointer-events-none absolute z-20 -translate-x-1/2 rounded-2xl px-3.5 py-2 text-center whitespace-nowrap"
-          style={{ left: hover.x, top: hover.y - 64 }}
-        >
-          <p className="text-[15px] leading-tight font-semibold">{i18n.place(hover.place)}</p>
-          <p className="text-[13px] leading-tight text-muted">
-            {i18n.count('stations', hover.count)}
-          </p>
-        </div>
-      )}
+      <HoverLabel />
 
       <div
         style={isFlat ? { paddingLeft: covered + railed + 16 } : undefined}
@@ -282,7 +277,7 @@ export function GlobePage() {
           {view.data && (
             <p className="mb-2 text-center flat:hidden" aria-live="polite">
               <span className="glass inline-block rounded-full px-3 py-1 text-[13px] font-medium text-muted">
-                {t('globe.live', { n: i18n.number(view.data.total) })}
+                <CountUp value={view.data.total} /> {t('globe.live')}
               </span>
             </p>
           )}
