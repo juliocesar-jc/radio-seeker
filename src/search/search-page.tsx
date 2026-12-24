@@ -1,4 +1,5 @@
 import {
+  BookmarkSimple,
   CaretDown,
   Check,
   GlobeHemisphereWest,
@@ -25,15 +26,25 @@ import { CountUp } from '@/ui/count-up';
 import { Empty } from '@/ui/empty';
 import { Atlas } from './atlas';
 import { FilterPanel, SOURCE_NAMES, toggled } from './filter-panel';
+import { KeptSearches } from './kept-searches';
 import { SearchBox } from './search-box';
+import { isSearch, searchKey, useSearches } from './searches';
 
 const NOWHERE: Place[] = [];
+const STAYED = 2500;
 const SKELETONS = Array.from({ length: 12 }, (_, i) => i);
 
 interface ActiveChip {
   key: string;
   label: string;
   remove: Partial<Filters>;
+}
+
+/** What a kept search is called: the words and filters it is made of. */
+function nameOf(filters: Filters, places: readonly Place[], slugs: string[], i18n: I18n): string {
+  const place = filters.place && places[slugs.indexOf(filters.place)];
+  const chips = activeChips(filters, place ? i18n.place(place) : undefined, i18n);
+  return [filters.q && `“${filters.q}”`, ...chips.map((c) => c.label)].filter(Boolean).join(', ');
 }
 
 function activeChips(filters: Filters, placeName: string | undefined, i18n: I18n): ActiveChip[] {
@@ -125,6 +136,16 @@ export function SearchPage() {
     return place ? i18n.place(place) : '';
   }, [filters.place, info.data, i18n]);
 
+  const searching = isSearch(filters);
+  const found = Boolean(data?.rows.length);
+  // Kept once the listener stays with it, not for every letter.
+  useEffect(() => {
+    if (!searching || !found) return;
+    const timer = setTimeout(() => useSearches.getState().note(filters), STAYED);
+    return () => clearTimeout(timer);
+  }, [filters, searching, found]);
+  const saved = useSearches((s) => s.saved.some((f) => searchKey(f) === searchKey(filters)));
+
   if (info.error || result.error) return <CatalogError />;
 
   const chips = activeChips(filters, placeName, i18n);
@@ -141,6 +162,12 @@ export function SearchPage() {
           onPick={(patch) => change({ ...patch, q: undefined })}
         />
       </div>
+      {!searching && (
+        <KeptSearches
+          name={(f) => nameOf(f, info.data?.places ?? NOWHERE, info.data?.slugs ?? [], i18n)}
+          onPick={(f) => void navigate({ search: f })}
+        />
+      )}
 
       <div className="mt-6 flex gap-10 lg:mt-9">
         {isDesktop && !(data?.rows.length === 0 && chips.length === 0) && (
@@ -182,6 +209,16 @@ export function SearchPage() {
                 {panel}
               </FilterSheet>
             )}
+            {searching && (
+              <IconButton
+                label={t(saved ? 'search.unsave' : 'search.save')}
+                aria-pressed={saved}
+                className="border border-line-strong aria-pressed:text-tuned"
+                onClick={() => useSearches.getState().toggle(filters)}
+              >
+                <BookmarkSimple weight={saved ? 'fill' : 'regular'} />
+              </IconButton>
+            )}
             <SortSelect value={filters.sort ?? 'best'} onChange={(sort) => change({ sort })} />
             <Link
               to="/"
@@ -210,7 +247,7 @@ export function SearchPage() {
                 <button
                   type="button"
                   onClick={clear}
-                  className="h-9 px-2 text-sm font-semibold text-muted hover:text-text hover:underline"
+                  className="min-h-10 px-2 text-sm font-semibold text-muted hover:text-text hover:underline pointer-coarse:min-h-11"
                 >
                   {t('search.clearFilters')}
                 </button>
