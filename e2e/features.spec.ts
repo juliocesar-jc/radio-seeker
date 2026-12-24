@@ -130,3 +130,47 @@ test('follows the sunrise until told to stop', async ({ page }) => {
   await page.getByRole('button', { name: 'Parar a viagem' }).first().click();
   await expect(page.getByText(/O sol está nascendo em /)).toBeHidden();
 });
+
+for (const [name, width, height] of [
+  ['small', 320, 568],
+  ['lying down', 844, 390],
+] as const) {
+  test(`focus mode fits a phone, ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await playSong(page);
+    await page.keyboard.press('z');
+    const room = page.getByRole('dialog', { name: 'Modo foco' });
+    await expect(room.getByText('Toquinho · Aquarela')).toBeVisible();
+    await page.mouse.move(50, 50);
+    const boxes = [];
+    for (const piece of [...(await room.getByRole('button').all()), room.locator('h2.wide')].slice(1)) {
+      const box = await piece.boundingBox();
+      if (!box) continue;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+      boxes.push(box);
+    }
+    expect(boxes.length).toBeGreaterThan(3);
+  });
+}
+
+test('keeps the heart on the artwork and dialogs on top of each other', async ({ page }) => {
+  await page.goto('/discover');
+  const card = page.locator('article').first();
+  await expect(card).toBeVisible();
+  const art = await card.getByRole('button', { name: /^Tocar / }).boundingBox();
+  const heart = await card.getByRole('button', { name: /favoritas/ }).boundingBox();
+  if (!art || !heart) throw new Error('Not on screen');
+  expect(heart.x).toBeGreaterThan(art.x + art.width / 2);
+  expect(heart.y).toBeGreaterThanOrEqual(art.y);
+  expect(heart.y + heart.height).toBeLessThan(art.y + art.height / 2);
+
+  await card.getByRole('button', { name: /^Tocar / }).click();
+  await openPlayer(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Compartilhar' }).click();
+  await expect(page.getByRole('dialog', { name: 'Leve esta rádio com você' })).toBeVisible();
+  await page.keyboard.press('z');
+  await expect(page.getByRole('dialog', { name: 'Modo foco' })).toHaveCount(0);
+});

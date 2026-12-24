@@ -110,3 +110,63 @@ test('focus mode that cannot be loaded leaves everything else working', async ({
   await expect(page.getByText('Verifique sua conexão e tente de novo.')).toBeVisible();
   await expect(page.locator('article').first()).toBeVisible();
 });
+
+test('works in a browser that forbids storage', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get: () => {
+        throw new DOMException('Denied', 'SecurityError');
+      },
+    });
+  });
+  await page.goto('/search?q=jazz');
+  await expect(page.locator('article').first()).toBeVisible();
+  await page.goto('/discover');
+  await expect(page.locator('article').first()).toBeVisible();
+  await page.goto('/library');
+  await expect(page.getByText('Suas rádios favoritas ficam aqui')).toBeVisible();
+});
+
+test('a backup written with bad intentions cannot take the library down', async ({ page }) => {
+  const odd = { toString: null };
+  const station = {
+    id: 'x',
+    name: 'Odd FM',
+    stream: 'https://x.example/live',
+    tags: odd,
+    codec: odd,
+    place: { name: odd, region: odd, country: odd, lat: 1, lon: 1, tz: 'UTC' },
+  };
+  await page.goto('/library');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        kind: 'radio-seeker-backup',
+        favorites: [station, { ...station, id: 'y', stream: 'javascript:alert(1)' }],
+        presets: [odd, 'x'],
+        songs: [{ title: odd }],
+      }),
+    ),
+  });
+  await expect(page.locator('article')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('article')).toContainText('Odd FM');
+});
+
+test('nothing keeps moving for those who asked for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/discover');
+  await expect(page.locator('article').first()).toBeVisible();
+  await page.locator('article button').first().click();
+  await page.waitForTimeout(800);
+  const endless = await page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations === Number.POSITIVE_INFINITY)
+        .length,
+  );
+  expect(endless).toBe(0);
+});
