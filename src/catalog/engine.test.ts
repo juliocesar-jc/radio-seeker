@@ -77,6 +77,22 @@ describe('text search', () => {
   it('returns nothing for nonsense', () => expect(found({ q: 'zzqqxx' })).toEqual([]));
 });
 
+describe('stations of no genre', () => {
+  const plain = createEngine({ ...core, genres: core.genres.map((g, i) => (i === 1 ? 0 : g)) });
+  const names = (filters: Parameters<Engine['search']>[0]) =>
+    [...plain.search(filters).rows].map((r) => rows[r]?.[0]);
+
+  it('are found on their own, or next to a genre', () => {
+    expect(names({ unstyled: true })).toEqual(['Rádio São João']);
+    expect(names({ genre: ['jazz'], unstyled: true })).toEqual(['Jazz de Paris', 'Rádio São João']);
+    expect(names({ genre: ['jazz'] })).toEqual(['Jazz de Paris']);
+  });
+  it('are counted even while a genre hides them', () => {
+    expect(plain.search({ genre: ['jazz'] }).facets.unstyled).toBe(1);
+    expect(plain.search({ genre: ['jazz'], country: ['FR'] }).facets.unstyled).toBe(0);
+  });
+});
+
 describe('filters', () => {
   it('hides insecure streams by default and reports them', () => {
     const result = engine.search({ genre: ['rock'] });

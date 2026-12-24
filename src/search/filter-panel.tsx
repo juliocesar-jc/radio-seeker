@@ -171,6 +171,15 @@ export function FilterPanel({
             count: facets?.genre[id] ?? 0,
           }))}
         />
+        <div className="mt-2 border-t border-line pt-2">
+          <OptionList
+            selected={filters.unstyled ? ['unstyled'] : undefined}
+            onToggle={() => onChange({ unstyled: !filters.unstyled || undefined })}
+            options={[
+              { value: 'unstyled', label: t('filter.unstyled'), count: facets?.unstyled ?? 0 },
+            ]}
+          />
+        </div>
       </Group>
       <Group title={t('filter.country')}>
         <OptionList

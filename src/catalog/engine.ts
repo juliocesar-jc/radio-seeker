@@ -19,6 +19,8 @@ export interface Facets {
   lang: Record<string, number>;
   codec: Partial<Record<Codec, number>>;
   source: Partial<Record<Source, number>>;
+  /** Stations of no genre that every other filter lets through. */
+  unstyled: number;
 }
 
 export interface SearchResult {
@@ -279,6 +281,7 @@ export function createEngine(core: CatalogCore, outlook?: Outlook) {
     const codecCount = new Int32Array(CODECS.length);
     const sourceCount = new Int32Array(SOURCES.length);
     let hiddenInsecure = 0;
+    let unstyled = 0;
 
     const matched = new Int32Array(total);
     const scores = new Float32Array(total);
@@ -296,7 +299,8 @@ export function createEngine(core: CatalogCore, outlook?: Outlook) {
       if (filters.exact && flags & Flag.ApproxPlace) continue;
 
       let fail = 0;
-      if (genreMask && !(mask & genreMask)) fail |= Fail.Genre;
+      if ((genreMask || filters.unstyled) && !(mask & genreMask || (filters.unstyled && !mask)))
+        fail |= Fail.Genre;
       if (countries && !countries.has(country)) fail |= Fail.Country;
       if (languages && !core.languagesOf[row]?.some((l) => languages.has(l))) fail |= Fail.Lang;
       if (codecs && !codecs.has(core.codec[row] ?? -1)) fail |= Fail.Codec;
@@ -317,6 +321,7 @@ export function createEngine(core: CatalogCore, outlook?: Outlook) {
       } else if (fail === Fail.Secure) hiddenInsecure++;
 
       if (fail === 0 || fail === Fail.Genre) {
+        if (!mask) unstyled++;
         for (let m = mask; m; m &= m - 1) {
           const bit = 31 - Math.clz32(m & -m);
           genreCount[bit] = (genreCount[bit] ?? 0) + 1;
@@ -361,6 +366,7 @@ export function createEngine(core: CatalogCore, outlook?: Outlook) {
         lang: facet(languageCount, core.languages),
         codec: facet(codecCount, CODECS),
         source: facet(sourceCount, SOURCES),
+        unstyled,
       } satisfies Facets,
     };
   }

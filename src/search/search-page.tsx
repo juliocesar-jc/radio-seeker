@@ -42,6 +42,8 @@ function activeChips(filters: Filters, placeName: string | undefined, i18n: I18n
     chips.push({ key: 'place', label: placeName ?? filters.place, remove: { place: undefined } });
   for (const id of filters.genre ?? [])
     chips.push({ key: id, label: t(`genre.${id}`), remove: { genre: toggled(filters.genre, id) } });
+  if (filters.unstyled)
+    chips.push({ key: 'unstyled', label: t('filter.unstyled'), remove: { unstyled: undefined } });
   for (const code of filters.country ?? [])
     chips.push({
       key: code,
@@ -215,6 +217,19 @@ export function SearchPage() {
 
           {data?.corrected && (
             <p className="mt-4 text-muted">{t('search.corrected', { q: data.corrected })}</p>
+          )}
+
+          {data && filters.genre && !filters.unstyled && data.facets.unstyled > 0 && (
+            <p className="mt-4 text-sm text-pretty text-muted">
+              {i18n.count('search.unstyled', data.facets.unstyled)}{' '}
+              <button
+                type="button"
+                onClick={() => change({ unstyled: true })}
+                className="py-1 font-semibold underline hover:text-text"
+              >
+                {t('search.includeUnstyled')}
+              </button>
+            </p>
           )}
 
           <div className="mt-4 -mx-2">

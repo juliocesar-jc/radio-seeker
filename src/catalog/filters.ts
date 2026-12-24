@@ -22,6 +22,8 @@ export interface Filters {
   bitrate?: number;
   codec?: Codec[];
   source?: Source[];
+  /** Stations that do not say what they play: only them, or besides the chosen genres. */
+  unstyled?: boolean;
   /** Include plain-HTTP streams, which browsers refuse to play inside a secure page. */
   insecure?: boolean;
   /** Only stations that published their own coordinates. */
@@ -68,6 +70,7 @@ export function parseFilters(input: Record<string, unknown>): Filters {
     bitrate: integer(input.bitrate, 1, 2000),
     codec: list(input.codec, isOneOf(CODECS)),
     source: list(input.source, isOneOf(SOURCES)),
+    unstyled: input.unstyled === true || input.unstyled === 'true' || undefined,
     insecure: input.insecure === true || input.insecure === 'true' || undefined,
     exact: input.exact === true || input.exact === 'true' || undefined,
     sort: isOneOf(SORTS)(input.sort) && input.sort !== 'best' ? input.sort : undefined,
