@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { openCatalog } from './client';
+import { openCatalog, useCatalogAge } from './client';
 
 export interface Query<T> {
   data: T | null;
@@ -28,6 +28,8 @@ export function useQuery<T>(
     return { data, error: null, loading: data === null, key: data === null ? null : key };
   });
 
+  const revision = useCatalogAge((s) => s.revision);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for everything `load` uses.
   useEffect(() => {
     if (key === null) return;
@@ -48,7 +50,7 @@ export function useQuery<T>(
     return () => {
       current = false;
     };
-  }, [key]);
+  }, [key, revision]);
 
   return state;
 }

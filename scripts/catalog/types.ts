@@ -5,6 +5,8 @@ export interface RawStation {
   id: string;
   source: Source;
   name: string;
+  /** What was cut from a crowded name. */
+  note?: string;
   stream: string;
   homepage: string;
   logo: string;

@@ -94,16 +94,18 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html}', 'icon.svg', 'assets/archivo-latin-*.woff2'],
         // Only a few stations need HLS, so it is cached when first used.
         globIgnores: ['**/hls-*.js', 'old/**'],
-        navigateFallbackDenylist: [/^\/catalog\//, /^\/old(\/|$)/],
+        navigateFallbackDenylist: [/^\/(catalog|daily|\.well-known)\//, /^\/old(\/|$)/],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname === '/catalog/manifest.json',
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && /^\/(catalog|daily)\/manifest\.json$/.test(url.pathname),
             handler: 'NetworkFirst',
             options: { cacheName: 'catalog-manifest', networkTimeoutSeconds: 4 },
           },
           {
             // Versioned by content, so a cached file is never stale.
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/catalog/'),
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && /^\/(catalog|daily)\//.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'catalog',

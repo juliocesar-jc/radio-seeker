@@ -18,6 +18,8 @@ export const SOURCE_NAMES: Record<Source, string> = {
   lautfm: 'laut.fm',
   somafm: 'SomaFM',
   radioking: 'RadioKing',
+  xiph: 'Xiph Icecast',
+  radioparadise: 'Radio Paradise',
 };
 
 export function toggled<T>(list: T[] | undefined, value: T): T[] | undefined {

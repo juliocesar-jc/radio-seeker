@@ -1,4 +1,8 @@
-import type { CatalogApi, CatalogInfo, Method, Request, Response } from './protocol';
+import { create } from 'zustand';
+import type { CatalogApi, CatalogInfo, Method, News, Request, Response } from './protocol';
+
+/** `revision` changes with every new answer to expect, `edition` when the row numbers changed too. */
+export const useCatalogAge = create(() => ({ revision: 0, edition: 0 }));
 
 let worker: Worker | null = null;
 let nextId = 0;
@@ -9,7 +13,16 @@ const pending = new Map<number, { resolve: (value: never) => void; reject: (e: E
 function getWorker(): Worker {
   if (worker) return worker;
   worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-  worker.onmessage = ({ data }: MessageEvent<Response>) => {
+  worker.onmessage = ({ data }: MessageEvent<Response | News>) => {
+    if ('news' in data) {
+      if (data.news === 'replaced') opening = Promise.resolve(data.info);
+      const { revision, edition } = useCatalogAge.getState();
+      useCatalogAge.setState({
+        revision: revision + 1,
+        edition: edition + (data.news === 'replaced' ? 1 : 0),
+      });
+      return;
+    }
     const call = pending.get(data.id);
     pending.delete(data.id);
     if (data.ok) call?.resolve(data.value as never);
@@ -41,8 +54,12 @@ function call<M extends Method>(
 
 /** Safe to call from anywhere, any number of times: the catalog is downloaded once. */
 export function openCatalog(): Promise<CatalogInfo> {
+  // The one that came with the app, and the one refreshed every day without a new version of it.
   const open = () =>
-    call('open', new URL(`${import.meta.env.BASE_URL}catalog`, location.href).href);
+    call(
+      'open',
+      ['catalog', 'daily'].map((folder) => new URL(`/${folder}`, location.href).href),
+    );
   // One stumble of the network is not worth an error on the screen.
   opening ??= open()
     .catch(open)

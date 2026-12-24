@@ -114,7 +114,13 @@ const Fail = {
   Other: 64,
 } as const;
 
-export function createEngine(core: CatalogCore) {
+/** What is already known about a catalog that is still arriving. */
+export interface Outlook {
+  placeTotals: ArrayLike<number>;
+  playable: number;
+}
+
+export function createEngine(core: CatalogCore, outlook?: Outlook) {
   const total = core.name.length;
 
   const places: Place[] = core.places.name.map((name, index) => ({
@@ -147,9 +153,12 @@ export function createEngine(core: CatalogCore) {
 
   const placeTotals = new Int32Array(places.length);
   // Counts what a search would show, so suggestions never promise more than they deliver.
-  core.place.forEach((p, row) => {
-    if (p >= 0 && (core.flags[row] ?? 0) & Flag.Secure) placeTotals[p] = (placeTotals[p] ?? 0) + 1;
-  });
+  if (outlook) placeTotals.set(outlook.placeTotals);
+  else
+    core.place.forEach((p, row) => {
+      if (p >= 0 && (core.flags[row] ?? 0) & Flag.Secure)
+        placeTotals[p] = (placeTotals[p] ?? 0) + 1;
+    });
 
   let vocabulary: Map<string, number> | null = null;
   function correct(term: string): string | null {
@@ -474,6 +483,9 @@ export function createEngine(core: CatalogCore) {
 
   /** Stations per place for the current filters: what the globe draws. */
   function placeCounts(filters: Filters, position: Position | null = null) {
+    if (outlook && !Object.keys(filters).length) {
+      return { counts: placeTotals.slice(), total: outlook.playable };
+    }
     const { rows } = search(filters, position);
     const counts = new Int32Array(places.length);
     for (const row of rows) {
