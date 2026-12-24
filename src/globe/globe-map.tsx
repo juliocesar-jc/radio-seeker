@@ -29,8 +29,13 @@ import {
   OUTLINE,
   STATIONS,
 } from './style';
+import { registerWorld } from './world';
 
 setWorkerUrl(workerUrl);
+
+const NOTHING: FeatureCollection = { type: 'FeatureCollection', features: [] };
+/** Asked for together with the map, to be there when it first shows. */
+const coasts: Promise<FeatureCollection> = landOutline().catch(() => NOTHING);
 
 export interface GlobeHandle {
   flyTo: (at: { lat: number; lon: number }, zoom?: number, whirl?: boolean) => void;
@@ -72,8 +77,6 @@ interface GlobeMapProps {
 const SPIN_DEGREES_PER_SECOND = 2.2;
 /** The planet arrives spinning and settles, like a globe someone just flicked. */
 const FLICK_DEGREES = 70;
-/** From this zoom on, the rough coasts would show. */
-const CLOSE_UP = 2;
 const FLICK_SECONDS = 0.75;
 const IGNITION_MS = 2200;
 const WHIRL_MS = 1100;
@@ -170,6 +173,7 @@ export function GlobeMap(props: GlobeMapProps) {
   const theme = useTheme();
   const { locale, t } = useI18n();
   const styled = useRef({ theme, locale });
+  const drawn = useRef(NOTHING);
   const now = useNow();
 
   // Created once. Everything that changes later goes through the effects below.
@@ -178,13 +182,20 @@ export function GlobeMap(props: GlobeMapProps) {
     const element = container.current;
     if (!element) return;
     registerNight();
+    registerWorld();
     const { start } = latest.current;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let instance: MapLibre;
     try {
       instance = new MapLibre({
         container: element,
-        style: buildStyle(PALETTES[theme], locale, toFeatures(places, counts, start), new Date()),
+        style: buildStyle(
+          PALETTES[theme],
+          locale,
+          toFeatures(places, counts, start),
+          drawn.current,
+          new Date(),
+        ),
         center: [
           start.lon - (calm ? 0 : FLICK_DEGREES),
           Math.max(-28, Math.min(38, start.lat * 0.7)),
@@ -221,30 +232,9 @@ export function GlobeMap(props: GlobeMapProps) {
     };
     if (!calm) instance.once('style.load', () => light(0));
 
-    // The rough land gives way as soon as the detailed one is on screen, but only from close: with
-    // the whole planet in view it stays underneath, for the quarters that are late when the globe
-    // is spun. After a change of theme the tiles are already here, so it happens at once.
-    let detailed = false;
-    const dress = () => {
-      if (!instance.getLayer(OUTLINE)) return;
-      const { land, water } = PALETTES[styled.current.theme];
-      instance.setPaintProperty(
-        'land',
-        'background-color',
-        detailed ? ['step', ['zoom'], water, CLOSE_UP, land] : water,
-      );
-      instance.setLayerZoomRange(OUTLINE, 0, detailed ? CLOSE_UP : 24);
-    };
-    const outline = landOutline().catch(() => null);
-    instance.on('style.load', async () => {
-      dress();
-      const shape = await outline;
-      if (shape) instance.getSource<GeoJSONSource>(OUTLINE)?.setData(shape);
-    });
-    instance.on('sourcedata', ({ sourceId, isSourceLoaded, tile }) => {
-      if (detailed || sourceId !== 'world' || !tile || !isSourceLoaded) return;
-      detailed = true;
-      dress();
+    void coasts.then((shape) => {
+      drawn.current = shape;
+      if (map.current) instance.getSource<GeoJSONSource>(OUTLINE)?.setData(shape);
     });
     // Tiles, fonts and logos that do not arrive are expected without a connection.
     instance.on('error', () => {});
@@ -455,7 +445,13 @@ export function GlobeMap(props: GlobeMapProps) {
     styled.current = { theme, locale };
     const { places, counts, start } = latest.current;
     map.current?.setStyle(
-      buildStyle(PALETTES[theme], locale, toFeatures(places, counts, start), new Date()),
+      buildStyle(
+        PALETTES[theme],
+        locale,
+        toFeatures(places, counts, start),
+        drawn.current,
+        new Date(),
+      ),
     );
   }, [theme, locale]);
 

@@ -4,6 +4,7 @@ import type { Locale } from '@/i18n';
 import { NIGHT_MAX_ZOOM, nightShape, nightTiles } from './night';
 import type { GlobePalette } from './palette';
 import { SIGNAL } from './signal';
+import { GROUND } from './world';
 
 export const STATIONS = 'stations';
 export const OUTLINE = 'outline';
@@ -56,6 +57,7 @@ export function buildStyle(
   palette: GlobePalette,
   locale: Locale,
   stations: FeatureCollection,
+  coasts: FeatureCollection,
   now: Date,
 ): StyleSpecification {
   const name: ExpressionSpecification = [
@@ -98,7 +100,7 @@ export function buildStyle(
       ],
     },
     sources: {
-      world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+      world: { type: 'vector', url: 'world://tiles.openfreemap.org/planet' },
       night: {
         type: 'raster',
         tiles: [nightTiles(palette.night, now)],
@@ -106,7 +108,7 @@ export function buildStyle(
         maxzoom: NIGHT_MAX_ZOOM,
       },
       [STATIONS]: { type: 'geojson', data: stations, promoteId: 'i' },
-      [OUTLINE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      [OUTLINE]: { type: 'geojson', data: coasts },
       [SIGNAL]: {
         type: 'geojson',
         lineMetrics: true,
@@ -115,12 +117,20 @@ export function buildStyle(
     },
     layers: [
       // Until the detailed map arrives, or without a connection: sea, and a rough drawing of the land.
-      { id: 'land', type: 'background', paint: { 'background-color': palette.water } },
+      { id: 'sea', type: 'background', paint: { 'background-color': palette.water } },
       {
         id: OUTLINE,
         type: 'fill',
         source: OUTLINE,
         paint: { 'fill-color': palette.land, 'fill-antialias': true },
+      },
+      // Each tile brings its own land and covers the rough drawing with it.
+      {
+        id: GROUND,
+        type: 'fill',
+        source: 'world',
+        'source-layer': GROUND,
+        paint: { 'fill-color': palette.land, 'fill-antialias': false },
       },
       {
         id: 'green',
