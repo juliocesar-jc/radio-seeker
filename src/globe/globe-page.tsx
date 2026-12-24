@@ -122,8 +122,8 @@ export function GlobePage() {
 
   const counts = view.data?.counts;
   const target = useFocus((s) => s.target);
-  // Arriving from another page, the map is only there once its places are known.
-  const ready = Boolean(places && counts);
+  // Arriving from another page, nobody would see a trip that started before the planet was drawn.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!target?.station.place || !ready) return;
     setOpen(null);
@@ -145,14 +145,14 @@ export function GlobePage() {
   // changes leave the camera alone: by then the listener is looking at some place.
   const arrived = useRef(false);
   useEffect(() => {
-    if (arrived.current || !places || !counts) return;
+    if (arrived.current || !ready || !places || !counts) return;
     arrived.current = true;
     if (!Object.keys(filters).length || useFocus.getState().target) return;
     const at = resultsView(places, counts);
     if (!at) return;
     if (at.zoom) globe.current?.flyTo(at, at.zoom);
     else globe.current?.turnTo(at);
-  }, [places, counts, filters]);
+  }, [ready, places, counts, filters]);
 
   const setFilters = (next: Filters) => void navigate({ to: '/', search: next, replace: true });
 
@@ -210,7 +210,7 @@ export function GlobePage() {
           className="absolute inset-0"
           initial={{ opacity: 0, scale: 0.94 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.1, ease: EASE_OUT }}
+          transition={{ duration: 0.7, ease: EASE_OUT }}
         >
           <GlobeMap
             ref={globe}
@@ -233,6 +233,7 @@ export function GlobePage() {
             onHover={setHover}
             onSettle={setSettled}
             onError={() => setBroken(true)}
+            onDrawn={() => setReady(true)}
           />
         </motion.div>
       )}

@@ -33,6 +33,13 @@ export function groundLayer(): Uint8Array {
   return new Uint8Array(field(3, layer));
 }
 
+/**
+ * The few tiles that cover the whole planet. Past the date line the map takes the same ones for new
+ * and asks again, and they have to be there at once.
+ */
+const PLANET = /\/[0-2]\/\d+\/\d+\.\w+$/;
+const kept = new Map<string, ArrayBuffer>();
+
 let registered = false;
 
 /**
@@ -45,6 +52,9 @@ export function registerWorld() {
   registered = true;
   const ground = groundLayer();
   addProtocol('world', async ({ url, type }, { signal }) => {
+    const known = kept.get(url);
+    // What is handed over is gone from here, hence the copies.
+    if (known) return { data: known.slice(0) };
     const response = await fetch(url.replace('world:', 'https:'), { signal });
     if (!response.ok) throw new Error(`${response.status} ${url}`);
     if (type === 'json') {
@@ -57,6 +67,7 @@ export function registerWorld() {
     const data = new Uint8Array(tile.length + ground.length);
     data.set(tile);
     data.set(ground, tile.length);
+    if (PLANET.test(url)) kept.set(url, data.buffer.slice(0));
     return { data: data.buffer };
   });
 }

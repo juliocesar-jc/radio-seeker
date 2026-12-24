@@ -8,7 +8,14 @@ import {
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { type RefObject, useEffect, useImperativeHandle, useRef } from 'react';
+import {
+  type RefObject,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { Place } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { sunAltitude, sunPosition } from '@/lib/sun';
@@ -22,6 +29,7 @@ import { PALETTES } from './palette';
 import { sendSignal } from './signal';
 import {
   buildStyle,
+  CORE_OPACITY,
   glowOpacity,
   HIT_LAYERS,
   lit,
@@ -29,6 +37,7 @@ import {
   nameColors,
   OUTLINE,
   STATIONS,
+  STATIONS_FAR,
 } from './style';
 import { registerWorld } from './world';
 
@@ -37,6 +46,10 @@ setWorkerUrl(workerUrl);
 const NOTHING: FeatureCollection = { type: 'FeatureCollection', features: [] };
 /** Asked for together with the map, to be there when it first shows. */
 const coasts: Promise<FeatureCollection> = landOutline().catch(() => NOTHING);
+let drawnCoasts: FeatureCollection | null = null;
+void coasts.then((shape) => {
+  drawnCoasts = shape;
+});
 
 export interface GlobeHandle {
   flyTo: (at: { lat: number; lon: number }, zoom?: number, whirl?: boolean) => void;
@@ -73,6 +86,8 @@ interface GlobeMapProps {
   onHover: (hover: GlobeHover | null) => void;
   onSettle: (centre: { lat: number; lon: number }) => void;
   onError: () => void;
+  /** The planet has its land and lights: it can be shown. */
+  onDrawn: () => void;
   /** Fills the array with the frequencies on air. False when the station does not allow it. */
   spectrum: (data: Uint8Array<ArrayBuffer>) => boolean;
 }
@@ -94,6 +109,14 @@ const REST_MS = 20_000;
 const DRIFT_DEGREES_PER_SECOND = 0.6;
 const DRIFT_EASE_MS = 3000;
 const PING_MS = 1700;
+/** Shown by then even if something is still missing. */
+const DRAWN_MS = 1500;
+/** As long as the fade in the markup below. */
+const SHOW_MS = 400;
+/** Which names are behind the planet is only checked now and then. Faster than this it shows. */
+const NAMELESS_DEGREES_PER_SECOND = 60;
+/** Sources drawn as a single picture of the whole planet. */
+const IN_ONE_PIECE = ['night', OUTLINE, STATIONS_FAR];
 
 function toFeatures(
   places: Place[],
@@ -140,13 +163,18 @@ const lean = (zoom: number) => {
   return LEAN_DEGREES * t * t * (3 - 2 * t);
 };
 
+/** MapLibre's own. */
+const FIELD_OF_VIEW = 36.87;
+
 /** Radius on screen of the edge of the planet, seen from MapLibre's camera. */
-function limbRadius(map: MapLibre): number {
-  const radius = (512 * 2 ** map.getZoom()) / (2 * Math.PI) / Math.cos(map.getCenter().lat * RAD);
-  const camera =
-    map.getContainer().clientHeight / 2 / Math.tan((map.getVerticalFieldOfView() * RAD) / 2);
+function limbRadius(element: HTMLElement, zoom: number, lat: number): number {
+  const radius = (512 * 2 ** zoom) / (2 * Math.PI) / Math.cos(lat * RAD);
+  const camera = element.clientHeight / 2 / Math.tan((FIELD_OF_VIEW * RAD) / 2);
   return (camera * radius) / Math.sqrt((radius + camera) ** 2 - radius ** 2);
 }
+
+/** The whole planet is looked at from close to the equator. */
+const openingLat = (start: { lat: number }) => Math.max(-28, Math.min(38, start.lat * 0.7));
 
 /** Distance from the canvas centre to the middle of what panels and dock leave visible. */
 const visualOffset = (
@@ -172,6 +200,25 @@ function rings(className: string): HTMLElement {
   return element;
 }
 
+/**
+ * Crossing the date line, MapLibre renames every tile to the next copy of the world. A globe has no
+ * other copy of a tile that covers it all, so it threw that one away and loaded it again, and for
+ * a moment the planet had no lights, land or night.
+ */
+function keepAcrossDateLine(map: MapLibre) {
+  const { tileManagers } = map.style as unknown as {
+    tileManagers?: Record<string, { handleWrapJump?: (lng: number) => void }>;
+  };
+  for (const id of IN_ONE_PIECE) {
+    const manager = tileManagers?.[id];
+    if (manager?.handleWrapJump) manager.handleWrapJump = () => {};
+  }
+}
+
+function setStations(map: MapLibre, stations: FeatureCollection) {
+  for (const id of [STATIONS_FAR, STATIONS]) map.getSource<GeoJSONSource>(id)?.setData(stations);
+}
+
 function beaconCanvas(): HTMLElement {
   const canvas = document.createElement('canvas');
   const ratio = Math.min(3, devicePixelRatio);
@@ -181,8 +228,45 @@ function beaconCanvas(): HTMLElement {
   return canvas;
 }
 
+/**
+ * The sea is there at once, before the browser gets busy with the map. Land, night and lights come
+ * in over it, all together.
+ */
 export function GlobeMap(props: GlobeMapProps) {
-  const { ref, places, counts, playing, signal, highlighted, highlightedName = '' } = props;
+  const sea = useRef<HTMLDivElement>(null);
+  const opening = useRef(props.start);
+  const [painted, setPainted] = useState(false);
+  const theme = useTheme();
+  useLayoutEffect(() => {
+    const element = sea.current;
+    if (!element?.parentElement) return;
+    const zoom = planetZoom(element.parentElement);
+    const size = limbRadius(element.parentElement, zoom, openingLat(opening.current)) * 2 - 2;
+    element.style.width = element.style.height = `${size}px`;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => setPainted(true));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, []);
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      <div
+        ref={sea}
+        aria-hidden="true"
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+        style={{ background: PALETTES[theme].water }}
+      />
+      {painted && <Planet {...props} sea={sea} />}
+    </div>
+  );
+}
+
+function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }) {
+  const { ref, sea, places, counts, playing, signal, highlighted, highlightedName = '' } = props;
   const container = useRef<HTMLDivElement>(null);
   const limb = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
@@ -194,7 +278,6 @@ export function GlobeMap(props: GlobeMapProps) {
   const theme = useTheme();
   const { locale, t } = useI18n();
   const styled = useRef({ theme, locale });
-  const drawn = useRef(NOTHING);
   const now = useNow();
 
   // Created once. Everything that changes later goes through the effects below.
@@ -204,6 +287,7 @@ export function GlobeMap(props: GlobeMapProps) {
     if (!element) return;
     registerNight();
     registerWorld();
+    element.style.opacity = '0';
     const { start, settled } = latest.current;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let instance: MapLibre;
@@ -214,13 +298,10 @@ export function GlobeMap(props: GlobeMapProps) {
           PALETTES[theme],
           locale,
           toFeatures(places, counts, start),
-          drawn.current,
+          drawnCoasts ?? NOTHING,
           new Date(),
         ),
-        center: [
-          start.lon - (calm || settled ? 0 : FLICK_DEGREES),
-          Math.max(-28, Math.min(38, start.lat * 0.7)),
-        ],
+        center: [start.lon - (calm || settled ? 0 : FLICK_DEGREES), openingLat(start)],
         zoom: planetZoom(element),
         minZoom: 0.4,
         maxZoom: 11.5,
@@ -242,38 +323,74 @@ export function GlobeMap(props: GlobeMapProps) {
     instance.keyboard.disableRotation();
 
     markers.current = {
-      playing: new Marker({ element: beaconCanvas() }),
-      highlighted: new Marker({ element: rings('globe-target'), pitchAlignment: 'map' }),
+      playing: new Marker({ element: beaconCanvas(), opacityWhenCovered: '0' }),
+      highlighted: new Marker({
+        element: rings('globe-target'),
+        pitchAlignment: 'map',
+        opacityWhenCovered: '0',
+      }),
     };
 
     const light = (reach: number) => {
       const { glow } = PALETTES[styled.current.theme];
       if (!instance.getLayer('station-core')) return;
-      instance.setPaintProperty('station-core', 'circle-opacity', lit(reach, 0.95));
+      for (const opacity of ['circle-opacity', 'circle-stroke-opacity'] as const)
+        instance.setPaintProperty('station-core', opacity, lit(reach, CORE_OPACITY));
       instance.setPaintProperty('station-glow', 'circle-opacity', lit(reach, glowOpacity(glow)));
       instance.setPaintProperty('station-hub', 'circle-stroke-opacity', lit(reach, 0.75));
     };
-    if (!calm) instance.once('style.load', () => light(0));
+    if (!calm) instance.once('style.load', () => light(ignited ? 1 : 0));
+    instance.on('styledata', () => keepAcrossDateLine(instance));
 
-    void coasts.then((shape) => {
-      drawn.current = shape;
-      if (map.current) instance.getSource<GeoJSONSource>(OUTLINE)?.setData(shape);
-    });
+    let hasCoasts = drawnCoasts !== null;
+    if (!hasCoasts)
+      void coasts.then((shape) => {
+        if (map.current) instance.getSource<GeoJSONSource>(OUTLINE)?.setData(shape);
+        hasCoasts = true;
+      });
     // Tiles, fonts and logos that do not arrive are expected without a connection.
     instance.on('error', () => {});
 
     const trace = () => {
       if (!limb.current) return;
-      const size = limbRadius(instance) * 2;
+      const size = limbRadius(element, instance.getZoom(), instance.getCenter().lat) * 2;
       // A leaning camera does not see a circle, but by then the edge is out of sight.
       const seen =
         !instance.getPitch() && size < 2.2 * Math.max(element.clientWidth, element.clientHeight);
       limb.current.style.display = seen ? '' : 'none';
-      limb.current.style.width = `${size}px`;
-      limb.current.style.height = `${size}px`;
+      limb.current.style.width = limb.current.style.height = `${size}px`;
+      if (!sea.current) return;
+      sea.current.style.display = instance.getPitch() ? 'none' : '';
+      sea.current.style.width = sea.current.style.height = `${size - 2}px`;
     };
     trace();
     instance.on('move', trace);
+
+    let nameless = false;
+    let naming: ReturnType<typeof setTimeout> | undefined;
+    let before = { ...instance.getCenter(), time: performance.now() };
+    const showNames = (shown: boolean) => {
+      if (nameless !== shown) return;
+      nameless = !shown;
+      for (const layer of NAME_LAYERS)
+        if (instance.getLayer(layer))
+          instance.setPaintProperty(layer, 'text-opacity', shown ? 1 : 0);
+    };
+    instance.on('move', () => {
+      const { lat, lng } = instance.getCenter();
+      const time = performance.now();
+      if (time - before.time < 8) return;
+      const turned = Math.acos(
+        Math.min(1, cosAngle({ lat, lon: lng }, { ...before, lon: before.lng })),
+      );
+      const speed = turned / RAD / ((time - before.time) / 1000);
+      before = { lat, lng, time };
+      // Up close nothing is behind the planet, however fast the ground goes by.
+      if (speed > NAMELESS_DEGREES_PER_SECOND && instance.getZoom() < LEAN_TO) showNames(false);
+      else if (speed < NAMELESS_DEGREES_PER_SECOND / 2) showNames(true);
+      clearTimeout(naming);
+      naming = setTimeout(() => showNames(true), 200);
+    });
     instance.on('resize', trace);
 
     let spinning = !calm && !settled;
@@ -318,7 +435,16 @@ export function GlobeMap(props: GlobeMapProps) {
       cancelAnimationFrame(frame);
       rest();
     };
-    instance.once('load', () => {
+    let drawn = false;
+    // Not at `load`, which waits for the whole network.
+    const arrive = () => {
+      if (drawn || !map.current) return;
+      drawn = true;
+      clearTimeout(waiting);
+      instance.off('render', look);
+      element.style.opacity = '';
+      setTimeout(() => sea.current?.style.setProperty('opacity', '0'), SHOW_MS);
+      latest.current.onDrawn();
       last = performance.now();
       begun = last;
       frame = requestAnimationFrame(spin);
@@ -330,13 +456,24 @@ export function GlobeMap(props: GlobeMapProps) {
         requestAnimationFrame(ignite);
       };
       requestAnimationFrame(ignite);
-    });
+    };
+    const waiting = setTimeout(arrive, DRAWN_MS);
+    const look = () => {
+      if (!hasCoasts || !instance.getLayer('station-core')) return;
+      if (IN_ONE_PIECE.every((id) => instance.isSourceLoaded(id))) arrive();
+      else instance.triggerRepaint();
+    };
+    instance.on('render', look);
     for (const type of ['pointerdown', 'wheel', 'keydown'] as const) {
       element.addEventListener(type, stopSpinning, { passive: true });
     }
 
     // Now and then one of the lights in sight sends a ring out: somebody is on air there.
-    const ping = new Marker({ element: rings('globe-ping'), pitchAlignment: 'map' });
+    const ping = new Marker({
+      element: rings('globe-ping'),
+      pitchAlignment: 'map',
+      opacityWhenCovered: '0',
+    });
     const pinging = setInterval(() => {
       if (calm || document.hidden || latest.current.covered) return;
       const { lat, lng } = instance.getCenter();
@@ -404,6 +541,8 @@ export function GlobeMap(props: GlobeMapProps) {
     return () => {
       stopSpinning();
       clearTimeout(resting);
+      clearTimeout(waiting);
+      clearTimeout(naming);
       clearInterval(pinging);
       map.current = null;
       markers.current = null;
@@ -474,16 +613,14 @@ export function GlobeMap(props: GlobeMapProps) {
         PALETTES[theme],
         locale,
         toFeatures(places, counts, start),
-        drawn.current,
+        drawnCoasts ?? NOTHING,
         new Date(),
       ),
     );
   }, [theme, locale]);
 
   useEffect(() => {
-    map.current
-      ?.getSource<GeoJSONSource>(STATIONS)
-      ?.setData(toFeatures(places, counts, latest.current.start));
+    if (map.current) setStations(map.current, toFeatures(places, counts, latest.current.start));
   }, [places, counts]);
 
   const period = Math.floor(now.getTime() / 60_000 / NIGHT_REFRESH_MINUTES);
@@ -499,7 +636,7 @@ export function GlobeMap(props: GlobeMapProps) {
       map.current.setPaintProperty(layer, 'text-halo-color', names.halo);
     }
     const { places, counts, start } = latest.current;
-    map.current?.getSource<GeoJSONSource>(STATIONS)?.setData(toFeatures(places, counts, start));
+    if (map.current) setStations(map.current, toFeatures(places, counts, start));
   }, [period]);
 
   useEffect(() => {
@@ -584,7 +721,12 @@ export function GlobeMap(props: GlobeMapProps) {
   // MapLibre's own stylesheet makes its container `position: relative`, hence the wrapper.
   return (
     <div className="absolute inset-0">
-      <div ref={container} role="application" aria-label={t('globe.label')} className="size-full" />
+      <div
+        ref={container}
+        role="application"
+        aria-label={t('globe.label')}
+        className="size-full transition-opacity duration-400"
+      />
       <div
         ref={limb}
         aria-hidden="true"
