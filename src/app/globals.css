@@ -2495,6 +2495,7 @@ body:has(.globe-tools) .update-card {
 /* No room above the clock: the note goes to the corner. */
 @media (orientation: landscape) and (max-height: 480px) {
   .standby-hint {
+    top: calc(env(safe-area-inset-top) + 0.6rem);
     right: calc(env(safe-area-inset-right) + 1.25rem);
     left: auto;
     translate: none;

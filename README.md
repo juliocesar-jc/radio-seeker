@@ -5,7 +5,7 @@
 # Radio Seeker
 
 **Rádio ao vivo do mundo inteiro.** Gire o globo, mexa no dial ou busque por cidade, país, estilo e idioma.<br />
-Sem cadastro, sem anúncios, sem cookies e sem backend.
+Sem cadastro, sem anúncios e sem cookies. O app roda inteiro no navegador.
 
 [**Abrir o Radio Seeker**](https://radio-seeker.vercel.app) · [Antes e depois](https://radio-seeker.vercel.app/evolution) · [Privacidade](https://radio-seeker.vercel.app/privacy)
 
@@ -38,7 +38,7 @@ São cerca de 80 mil rádios de 235 países, reunidas de seis diretórios aberto
 - **Player:** a tela toma a cor da rádio, e o som desenha o horizonte. Mostra a música no ar quando a rádio informa, com links para procurá-la no Spotify e no YouTube Music.
 - **Som:** graves, médios e agudos em botões giratórios, volume igual em todas as rádios e gravação de trechos de até 30 segundos.
 - **Ouvir junto:** abra uma sala e mande o link. Todos ouvem a mesma rádio e reagem ao vivo. Os navegadores se conectam direto uns aos outros, com mensagens cifradas.
-- **Telas:** foco, com o céu real da cidade; carro, com botões enormes e uma escala que troca de rádio com o dedo; e TV, que funciona só com as setas do controle.
+- **Telas:** foco, com o céu real da cidade; stand-by, com o relógio e a rádio sempre à vista; carro, com botões enormes e uma escala que troca de rádio com o dedo; e TV, que funciona só com as setas do controle.
 - **Despertador e timer:** o despertador repete nos dias que você escolher e aumenta o volume aos poucos.
 - **Outros aparelhos:** Chromecast e AirPlay, nos navegadores que oferecem.
 
@@ -96,7 +96,7 @@ flowchart LR
 
 - **Catálogo:** a tarefa [`catalog.yml`](.github/workflows/catalog.yml) junta os diretórios, remove repetidas, encurta nomes poluídos, localiza cada rádio no mapa e testa um terço delas por dia. As que falham em testes seguidos saem da lista. O site lê o resultado sem precisar de uma versão nova. Se um diretório falhar e o catálogo encolher demais, a tarefa para e o anterior continua valendo.
 - **Busca:** o navegador baixa um arquivo compacto, e toda a busca roda nele, em um Web Worker.
-- **Buscadores e prévias de link:** o build gera páginas prontas para rádios, cidades, países e estilos, com `sitemap.xml` e dados estruturados.
+- **Buscadores e prévias de link:** o build gera páginas prontas para rádios, cidades, países e estilos, com `sitemap.xml` e dados estruturados. Ao compartilhar uma rádio, uma função na Vercel desenha a imagem dela na hora, e a CDN guarda o resultado.
 
 | Pasta                                                                  | Conteúdo                                                   |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -106,7 +106,8 @@ flowchart LR
 | `src/discover`, `src/search`, `src/places`, `src/station`              | Descobrir, busca e páginas de cidade, país, estilo e rádio |
 | `src/player`                                                           | Áudio, som, gravação, despertador, transmissão e player    |
 | `src/library`, `src/passport`, `src/together`, `src/share`             | Biblioteca, passaporte, salas e pôster                     |
-| `src/focus`, `src/modes`                                               | Telas de foco, carro e TV                                  |
+| `src/focus`, `src/standby`, `src/modes`                                | Telas de foco, stand-by, carro e TV                        |
+| `server`, `api`                                                        | Prévia de cada rádio compartilhada (roda no servidor)      |
 | `src/app`, `src/dock`, `src/ui`, `src/lib`, `src/i18n`, `src/settings` | Estrutura, peças compartilhadas, idiomas e preferências    |
 
 **Para adicionar uma fonte de rádios,** crie em `scripts/catalog/providers` um arquivo que devolva `RawStation[]` e registre-o em `scripts/catalog/build.ts`.
@@ -122,6 +123,8 @@ flowchart LR
 ## Privacidade e segurança
 
 O site não tem cookies, cadastro nem estatísticas de uso. Quando você toca uma rádio, o servidor dela vê o seu IP, como em qualquer página. A página [`/privacy`](https://radio-seeker.vercel.app/privacy) explica o resto e apaga tudo em um toque.
+
+A única parte que roda em servidor é a função que desenha a prévia de um link de rádio. Ela só lê o catálogo público, não guarda nada e não recebe dados de quem ouve.
 
 O [`vercel.json`](vercel.json) envia uma política de conteúdo que só deixa rodar scripts do próprio site. Endereços de rádio são conferidos na geração do catálogo e de novo no navegador, inclusive os que vêm de backups e links.
 
