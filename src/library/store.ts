@@ -14,6 +14,8 @@ interface Library {
   presets: (string | null)[];
   recents: Station[];
   toggleFavorite: (station: Station) => void;
+  /** Puts a removed station back in its place, on its own memory button. */
+  bringBack: (station: Station, at: number, preset: number) => void;
   movePreset: (from: number, to: number) => void;
   remember: (station: Station) => void;
   clearRecents: () => void;
@@ -31,6 +33,15 @@ export const useLibrary = create<Library>()(
             ? favorites.filter((s) => s.id !== station.id)
             : [station, ...favorites];
           return { favorites: next, presets: assignPresets(presets, next) };
+        }),
+      bringBack: (station, at, preset) =>
+        set(({ favorites, presets }) => {
+          if (favorites.some((s) => s.id === station.id)) return {};
+          const next = favorites.toSpliced(at, 0, station);
+          // Someone may have moved in meanwhile: it finds another place by itself.
+          const slots = [...presets];
+          if (slots[preset] !== undefined) slots[preset] = station.id;
+          return { favorites: next, presets: assignPresets(slots, next) };
         }),
       movePreset: (from, to) =>
         set(({ presets }) => {

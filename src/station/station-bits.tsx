@@ -7,6 +7,7 @@ import { useIsFavorite, useLibrary } from '@/library/store';
 import { isActive, usePlayer } from '@/player/store';
 import { IconButton } from '@/ui/button';
 import { Flag } from '@/ui/flag';
+import { showToast } from '@/ui/toast';
 
 export const useStationStatus = (id: string) =>
   usePlayer((s) => (s.station?.id === id ? s.status : null));
@@ -50,7 +51,14 @@ export function FavoriteButton({
       className={clsx('aria-pressed:text-needle!', className)}
       onClick={() => {
         setBeat(!favorite);
+        const { favorites, presets, bringBack } = useLibrary.getState();
         toggle(station);
+        if (!favorite) return;
+        const at = favorites.findIndex((s) => s.id === station.id);
+        const slot = presets.indexOf(station.id);
+        showToast(t('library.removed', { name: station.name }), [
+          { label: t('common.undo'), onClick: () => bringBack(station, at, slot) },
+        ]);
       }}
     >
       {/* The ring hangs from this span, so whoever uses the button may place it anywhere. */}

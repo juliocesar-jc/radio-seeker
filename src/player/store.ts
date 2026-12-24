@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Station } from '@/catalog/format';
 import { safeStorage } from '@/lib/storage';
+import { useBroken } from '@/library/broken';
 import { savedStation } from '@/library/saved';
 import { useLibrary } from '@/library/store';
 import { useSettings } from '@/settings/store';
@@ -212,8 +213,13 @@ export const usePlayer = create<PlayerState>()(
         const { station, queue, play } = get();
         if (!queue.length) return;
         const at = queue.findIndex((s) => s.id === station?.id);
-        const next = queue[(at + step + queue.length) % queue.length];
-        if (next) play(next);
+        const { ids } = useBroken.getState();
+        for (let i = 1; i <= queue.length; i++) {
+          const next = queue[(at + step * i + queue.length * 2) % queue.length];
+          if (!next || (ids.includes(next.id) && i < queue.length)) continue;
+          play(next);
+          break;
+        }
         // Going round from the last to the first is still going forward.
         set({ heading: step });
       },

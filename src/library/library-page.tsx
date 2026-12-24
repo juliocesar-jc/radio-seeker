@@ -7,6 +7,7 @@ import { StationCard } from '@/station/station-card';
 import { Button, buttonStyles } from '@/ui/button';
 import { Empty } from '@/ui/empty';
 import { Segmented } from '@/ui/segmented';
+import { showToast } from '@/ui/toast';
 import { BackupButtons } from './backup-buttons';
 import { CitiesNow } from './cities-now';
 import { useDiary } from './diary';
@@ -54,12 +55,26 @@ export function LibraryPage() {
             </Button>
           )}
           {tab === 'recents' && recents.length > 0 && (
-            <Button onClick={clearRecents}>
+            <Button
+              onClick={() => {
+                clearRecents();
+                showToast(t('library.recentsCleared'), [
+                  { label: t('common.undo'), onClick: () => useLibrary.setState({ recents }) },
+                ]);
+              }}
+            >
               <Trash weight="bold" /> {t('library.clearRecents')}
             </Button>
           )}
           {tab === 'songs' && songs.some((s) => !s.kept) && (
-            <Button onClick={clearSongs}>
+            <Button
+              onClick={() => {
+                clearSongs();
+                showToast(t('songs.cleared'), [
+                  { label: t('common.undo'), onClick: () => useDiary.setState({ songs }) },
+                ]);
+              }}
+            >
               <Trash weight="bold" /> {t('songs.clear')}
             </Button>
           )}

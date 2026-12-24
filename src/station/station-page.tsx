@@ -1,9 +1,11 @@
 import {
   ArrowLeft,
   ArrowSquareOut,
+  DownloadSimple,
   GlobeHemisphereWest,
   Question,
   ShareNetwork,
+  WarningCircle,
 } from '@phosphor-icons/react';
 import { Link, useCanGoBack, useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import clsx from 'clsx';
@@ -16,7 +18,10 @@ import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
 import { titleSize } from '@/lib/title-size';
 import { useIsDesktop } from '@/lib/use-media';
+import { markBroken, reportUrl, useBroken, useIsBroken } from '@/library/broken';
+import { downloadPlaylist } from '@/library/m3u';
 import { useLibrary } from '@/library/store';
+import { openOutside } from '@/player/open-outside';
 import { usePlayer } from '@/player/store';
 import { SOURCE_NAMES } from '@/search/filter-panel';
 import { openShare } from '@/share/store';
@@ -60,6 +65,53 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
       <dt className="text-[13px] text-muted">{label}</dt>
       <dd className="mt-0.5 font-semibold [overflow-wrap:anywhere]">{children}</dd>
     </div>
+  );
+}
+
+/** For streams the browser refuses to play inside a secure page. */
+function Outside({ station }: { station: Station }) {
+  const { t } = useI18n();
+  return (
+    <div className="mt-5 max-w-xl text-[15px]">
+      <p className="text-pretty text-muted">{t('station.outsideHint')}</p>
+      <div className="mt-3 flex flex-wrap gap-2.5">
+        <Button onClick={() => openOutside(station)}>
+          <ArrowSquareOut className="text-xl" /> {t('station.outside')}
+        </Button>
+        <Button onClick={() => downloadPlaylist([station])}>
+          <DownloadSimple className="text-xl" /> {t('station.playlist')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Broken({ station }: { station: Station }) {
+  const { t } = useI18n();
+  const broken = useIsBroken(station.id);
+  const style =
+    'inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-text hover:underline';
+  if (!broken) {
+    return (
+      <button type="button" className={`${style} mt-5`} onClick={() => markBroken(station, t)}>
+        <WarningCircle className="text-lg" /> {t('station.broken')}
+      </button>
+    );
+  }
+  return (
+    <p className="mt-5 flex flex-wrap items-center gap-x-5 text-sm">
+      <span className="text-needle">{t('station.brokenMark')}</span>
+      <button
+        type="button"
+        className={style}
+        onClick={() => useBroken.getState().restore(station.id)}
+      >
+        {t('station.restore')}
+      </button>
+      <a href={reportUrl(station)} target="_blank" rel="noreferrer noopener" className={style}>
+        {t('station.tell')} <ArrowSquareOut />
+      </a>
+    </p>
   );
 }
 
@@ -107,6 +159,7 @@ function Details({ station }: { station: Station }) {
                 {station.name}
               </h1>
               <div className="rise" style={{ '--step': 1 } as CSSProperties}>
+                {station.note && <p className="mt-2 text-pretty text-muted">{station.note}</p>}
                 <StationOrigin station={station} className="mt-4 text-lg text-muted" />
               </div>
               <div
@@ -148,6 +201,7 @@ function Details({ station }: { station: Station }) {
                   </Button>
                 )}
               </div>
+              {!station.secure && <Outside station={station} />}
             </div>
             {place && isDesktop && (
               <CityWindow place={place} className="rise h-64 w-72 shrink-0 max-xl:hidden" />
@@ -169,22 +223,21 @@ function Details({ station }: { station: Station }) {
                 )}
               </Fact>
             )}
-            {genres.length > 0 && (
-              <Fact label={t('filter.genre')}>
-                {genres.map((g, i) => (
-                  <span key={g}>
-                    {i > 0 && ', '}
-                    <Link
-                      to="/search"
-                      search={{ genre: [g] }}
-                      className="-my-1 inline-block py-1 hover:underline"
-                    >
-                      {t(`genre.${g}`)}
-                    </Link>
-                  </span>
-                ))}
-              </Fact>
-            )}
+            <Fact label={t('filter.genre')}>
+              {!genres.length && <span className="text-muted">{t('station.unstyled')}</span>}
+              {genres.map((g, i) => (
+                <span key={g}>
+                  {i > 0 && ', '}
+                  <Link
+                    to="/search"
+                    search={{ genre: [g] }}
+                    className="-my-1 inline-block py-1 hover:underline"
+                  >
+                    {t(`genre.${g}`)}
+                  </Link>
+                </span>
+              ))}
+            </Fact>
             {station.languages.length > 0 && (
               <Fact label={t('station.languages')}>
                 {station.languages.map(i18n.language).join(', ')}
@@ -219,6 +272,7 @@ function Details({ station }: { station: Station }) {
               </Fact>
             )}
           </dl>
+          <Broken station={station} />
           {station.tags.length > 0 && (
             <ul className="mt-7 flex flex-wrap gap-2">
               {station.tags.map((tag) => (
