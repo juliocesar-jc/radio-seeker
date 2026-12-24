@@ -39,6 +39,8 @@ interface PlayerState {
   heading: -1 | 0 | 1;
   /** How many silent stations may still be skipped without asking. */
   detours: number;
+  /** The station lets browsers touch its sound: tone, level and recording work. */
+  readable: boolean;
 
   play: (station: Station, queue?: Station[]) => void;
   toggle: (station?: Station, queue?: Station[]) => void;
@@ -63,7 +65,11 @@ export function audio(): AudioEngine {
   engine ??= createAudio({
     onPlaying: () => {
       const { status, station } = usePlayer.getState();
-      usePlayer.setState({ status: 'playing', failure: null });
+      usePlayer.setState({
+        status: 'playing',
+        failure: null,
+        readable: engine?.readable() ?? false,
+      });
       stopWaking();
       if (status === 'connecting' && station) onListening(station);
     },
@@ -186,6 +192,7 @@ export const usePlayer = create<PlayerState>()(
       expanded: false,
       heading: 0,
       detours: 0,
+      readable: false,
 
       play(station, queue) {
         stopWaking();

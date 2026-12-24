@@ -930,6 +930,102 @@ html:active-view-transition-type(station, station-back) {
   }
 }
 
+/* A knob of an amplifier, with its marks around. */
+.knob {
+  position: relative;
+  width: 5.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.knob:active {
+  cursor: grabbing;
+}
+
+.knob[aria-disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.knob svg {
+  position: absolute;
+  inset: 0;
+}
+
+.knob-mark,
+.knob-lit {
+  stroke: var(--line-strong);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.knob-lit {
+  stroke: var(--tuned);
+}
+
+.knob-cap {
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--raised), var(--text) 9%);
+  border: 1px solid var(--line-strong);
+  rotate: var(--turn);
+  transition: rotate 0.12s linear;
+}
+
+.knob-line {
+  position: absolute;
+  top: 9%;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 27%;
+  border-radius: 2px;
+  background: var(--text);
+}
+
+.record-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--needle) calc(var(--done) * 1turn), var(--line-strong) 0);
+}
+
+.record-button::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.record-dot {
+  position: relative;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 1rem;
+  background: var(--needle);
+  transition:
+    width 0.25s var(--ease-out-soft),
+    height 0.25s var(--ease-out-soft),
+    border-radius 0.25s;
+}
+
+.record-button[aria-pressed="true"] .record-dot {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.3rem;
+}
+
+.record-button:disabled {
+  opacity: 0.4;
+}
+
 .orbit {
   position: relative;
   width: min(17rem, 60vw, 38dvh);

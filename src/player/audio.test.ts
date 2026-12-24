@@ -35,11 +35,26 @@ class FakeAudio extends EventTarget {
   }
 }
 
+const param = () => ({ value: 0, setTargetAtTime: () => {} });
+const fakeNode = () => ({
+  connect: (node: unknown) => node,
+  getFloatTimeDomainData: () => {},
+  ...Object.fromEntries(
+    ['frequency', 'Q', 'gain', 'threshold', 'knee', 'ratio', 'attack', 'release'].map((name) => [
+      name,
+      param(),
+    ]),
+  ),
+});
+
 class FakeContext {
   state = 'running';
   destination = {};
-  createAnalyser = () => ({ connect: () => ({}) });
-  createMediaElementSource = () => ({ connect: (node: unknown) => node });
+  createAnalyser = () => fakeNode();
+  createMediaElementSource = () => fakeNode();
+  createBiquadFilter = () => fakeNode();
+  createGain = () => fakeNode();
+  createDynamicsCompressor = () => fakeNode();
 }
 
 /** hls.js arrives when the test says so, like a file on a slow network. */

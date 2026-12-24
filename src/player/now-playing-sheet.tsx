@@ -30,10 +30,12 @@ import { IconButton } from '@/ui/button';
 import { stationHue } from '@/ui/station-art';
 import { Tilt } from '@/ui/tilt';
 import { tip } from '@/ui/tooltip';
+import { CastButton } from './cast-button';
 import { Horizon } from './horizon';
 import type { Track } from './now-playing';
 import { PulseWave, type SoundListener } from './pulse-wave';
 import { SleepButton } from './sleep-button';
+import { SoundButton } from './sound-button';
 import { usePlayer } from './store';
 import { Transport, Volume } from './transport';
 import { TuningText } from './tuning-text';
@@ -243,9 +245,11 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
 
           <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:-ml-3 lg:justify-start flat:-ml-3 flat:flex-nowrap flat:justify-start!">
             <Transport large />
-            <div className="flex items-center gap-1 max-lg:w-full max-lg:justify-center flat:w-auto!">
+            <div className="flex items-center gap-1 max-sm:gap-0 max-lg:w-full max-lg:justify-center flat:w-auto!">
               <FavoriteButton station={station} />
               <TapeButton station={station} />
+              <SoundButton />
+              <CastButton />
               <IconButton label={t('player.share')} onClick={() => openShare(station)}>
                 <ShareNetwork />
               </IconButton>
