@@ -11,7 +11,7 @@ import { Link } from '@tanstack/react-router';
 import { Popover, Switch } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { useCatalogInfo } from '@/catalog/use-catalog';
-import { LOCALES, useI18n } from '@/i18n';
+import { changeLocale, LOCALES, useI18n } from '@/i18n';
 import { canVibrate, feel } from '@/lib/haptics';
 import { useMedia } from '@/lib/use-media';
 import { IconButton } from '@/ui/button';
@@ -91,7 +91,7 @@ export function SettingsMenu({ className }: { className?: string }) {
             <Segmented
               label={t('settings.language')}
               value={locale}
-              onChange={(value) => update({ locale: value })}
+              onChange={(value) => void changeLocale(value)}
               options={LOCALES.map((l) => ({ value: l.id, label: l.label }))}
             />
           </Row>
@@ -163,6 +163,14 @@ export function SettingsMenu({ className }: { className?: string }) {
               className="flex items-center justify-between text-[15px] hover:underline"
             >
               {t('settings.evolution')} <ArrowRight className="text-muted" />
+            </Link>
+          </Popover.Close>
+          <Popover.Close asChild>
+            <Link
+              to="/privacy"
+              className="flex items-center justify-between text-[15px] hover:underline"
+            >
+              {t('settings.privacy')} <ArrowRight className="text-muted" />
             </Link>
           </Popover.Close>
           {info && (

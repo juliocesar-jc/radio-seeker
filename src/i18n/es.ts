@@ -265,6 +265,11 @@ export const es: Messages = {
   'station.languages': 'Idiomas',
   'station.location': 'Lugar',
 
+  'privacy.note': 'Sin cookies ni registro. Al reproducir una radio, su servidor ve tu IP.',
+  'privacy.more': 'Saber más',
+  'privacy.ok': 'Entendido',
+  'settings.privacy': 'Privacidad',
+
   'genre.news': 'Noticias',
   'genre.talk': 'Conversación',
   'genre.sports': 'Deportes',

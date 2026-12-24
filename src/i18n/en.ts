@@ -262,6 +262,11 @@ export const en: Messages = {
   'station.languages': 'Languages',
   'station.location': 'Location',
 
+  'privacy.note': 'No cookies, no sign-up. When you play a station, its server sees your IP.',
+  'privacy.more': 'Learn more',
+  'privacy.ok': 'Got it',
+  'settings.privacy': 'Privacy',
+
   'genre.news': 'News',
   'genre.talk': 'Talk',
   'genre.sports': 'Sports',

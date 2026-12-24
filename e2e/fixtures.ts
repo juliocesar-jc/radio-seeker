@@ -20,7 +20,8 @@ function silence(): Buffer {
   return wav;
 }
 
-export const test = base.extend<{ errors: string[] }>({
+export const test = base.extend<{ errors: string[]; firstVisit: boolean }>({
+  firstVisit: [false, { option: true }],
   // Every test fails on an uncaught exception, whatever it was checking.
   errors: [
     async ({ page }, use) => {
@@ -31,8 +32,15 @@ export const test = base.extend<{ errors: string[] }>({
     },
     { auto: true },
   ],
-  page: async ({ page }, use) => {
+  page: async ({ page, firstVisit }, use) => {
     const body = silence();
+    // The privacy note has a test of its own.
+    if (!firstVisit) {
+      await page.addInitScript(() => {
+        if (localStorage.getItem('seeker:settings')) return;
+        localStorage.setItem('seeker:settings', '{"state":{"informed":true},"version":1}');
+      });
+    }
     await page.route(
       (url) => url.hostname !== '127.0.0.1',
       (route) => {

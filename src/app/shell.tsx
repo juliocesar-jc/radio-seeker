@@ -25,6 +25,7 @@ import { useMediaSession } from '@/player/use-media-session';
 import { useTouch } from '@/player/use-touch';
 import { SettingsMenu } from '@/settings/settings-menu';
 import { useDocumentPreferences } from '@/settings/theme';
+import { usePrivacyNote } from '@/settings/use-privacy-note';
 import { closeShare, useSharing } from '@/share/store';
 import { showToast, Toaster } from '@/ui/toast';
 import { Tooltips } from '@/ui/tooltip';
@@ -87,6 +88,7 @@ export function Shell() {
   useFailureToast();
   useTouch();
   useKeptAlarm();
+  usePrivacyNote();
   const { t } = useI18n();
   const { pathname } = useLocation();
   const station = usePlayer((s) => s.station);

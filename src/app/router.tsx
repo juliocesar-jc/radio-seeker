@@ -66,8 +66,14 @@ const evolution = createRoute({
   component: lazyRouteComponent(() => import('@/evolution/evolution-page'), 'EvolutionPage'),
 });
 
+const privacy = createRoute({
+  getParentRoute: () => root,
+  path: '/privacy',
+  component: lazyRouteComponent(() => import('@/settings/privacy-page'), 'PrivacyPage'),
+});
+
 export const router = createRouter({
-  routeTree: root.addChildren([globe, discover, search, library, station, evolution]),
+  routeTree: root.addChildren([globe, discover, search, library, station, evolution, privacy]),
   defaultPreload: 'intent',
   defaultErrorComponent: Failure,
   scrollRestoration: true,

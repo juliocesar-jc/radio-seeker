@@ -262,6 +262,11 @@ export const pt = {
   'station.languages': 'Idiomas',
   'station.location': 'Local',
 
+  'privacy.note': 'Sem cookies e sem cadastro. Ao tocar uma rádio, o servidor dela vê seu IP.',
+  'privacy.more': 'Saiba mais',
+  'privacy.ok': 'Certo',
+  'settings.privacy': 'Privacidade',
+
   'genre.news': 'Notícias',
   'genre.talk': 'Conversa',
   'genre.sports': 'Esportes',

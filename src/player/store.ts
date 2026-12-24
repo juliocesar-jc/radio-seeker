@@ -4,6 +4,7 @@ import type { Station } from '@/catalog/format';
 import { safeStorage } from '@/lib/storage';
 import { savedStation } from '@/library/saved';
 import { useLibrary } from '@/library/store';
+import { useSettings } from '@/settings/store';
 import { type Alarm, alarmDue, claimAlarm, keepAlarm } from './alarm';
 import { type AudioEngine, type AudioFailure, createAudio } from './audio';
 
@@ -141,8 +142,10 @@ function onListening(station: Station) {
     setTimeout(() => useLibrary.getState().remember(station), RECENT_AFTER),
     setTimeout(() => {
       // Radio Browser ranks stations by these reports; giving back keeps the directory useful.
-      if (station.source !== 'radio-browser') return;
-      fetch(`https://all.api.radio-browser.info/json/url/${station.id}`).catch(() => {});
+      if (station.source !== 'radio-browser' || !useSettings.getState().reports) return;
+      fetch(`https://all.api.radio-browser.info/json/url/${encodeURIComponent(station.id)}`, {
+        referrerPolicy: 'no-referrer',
+      }).catch(() => {});
     }, COUNT_CLICK_AFTER),
   ];
 }
