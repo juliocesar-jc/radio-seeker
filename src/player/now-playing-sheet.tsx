@@ -26,6 +26,7 @@ import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
 import { IconButton } from '@/ui/button';
 import { stationHue } from '@/ui/station-art';
+import { Tilt } from '@/ui/tilt';
 import { tip } from '@/ui/tooltip';
 import { Horizon } from './horizon';
 import type { Track } from './now-playing';
@@ -195,15 +196,17 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
         <div className="grid min-h-0 w-full flex-1 place-items-center max-lg:[container-type:size] lg:w-auto lg:flex-none flat:w-auto flat:flex-none flat:pl-6 flat:[container-type:normal]">
           <div className="relative aspect-square w-[min(72vw,100cqh)] lg:w-[min(34vw,50dvh)] flat:w-[52dvh]">
             <PulseWave listener={pulse} hue={hue} corner={ART_CORNER} />
-            <motion.div
-              layoutId="now-art"
-              className="relative size-full overflow-hidden"
-              // Different from the dock's, or it would not fly between the two.
-              layoutDependency="player"
-              style={{ borderRadius: ART_CORNER }}
-            >
-              <ArtSwitch station={station} className="size-full" large />
-            </motion.div>
+            <Tilt corner={ART_CORNER} className="size-full">
+              <motion.div
+                layoutId="now-art"
+                className="relative size-full overflow-hidden"
+                // Different from the dock's, or it would not fly between the two.
+                layoutDependency="player"
+                style={{ borderRadius: ART_CORNER }}
+              >
+                <ArtSwitch station={station} className="size-full" large />
+              </motion.div>
+            </Tilt>
           </div>
         </div>
 
