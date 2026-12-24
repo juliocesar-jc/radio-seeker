@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Explore live radio from all over the planet: a globe, a dial and a search that actually works.",
   "author": "Júlio César",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "engines": {
     "node": ">=22.18"
   },

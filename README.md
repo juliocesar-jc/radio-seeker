@@ -1,42 +1,62 @@
+<div align="center">
+
+<img src="public/icon.svg" alt="" width="72" />
+
 # Radio Seeker
 
-Rádio ao vivo do mundo inteiro: gire o globo, mexa no dial ou busque por cidade, país, estilo e idioma. Sem cadastro e sem backend.
+**Rádio ao vivo do mundo inteiro.** Gire o globo, mexa no dial ou busque por cidade, país, estilo e idioma.<br />
+Sem cadastro, sem anúncios, sem cookies e sem backend.
 
-![O globo à noite, com cada rádio como uma luz de cidade](docs/globe-dark.jpg)
+[**Abrir o Radio Seeker**](https://radio-seeker.vercel.app) · [Antes e depois](https://radio-seeker.vercel.app/evolution) · [Privacidade](https://radio-seeker.vercel.app/privacy)
+
+[![CI](https://github.com/juliocesar-jc/radio-seeker/actions/workflows/ci.yml/badge.svg)](https://github.com/juliocesar-jc/radio-seeker/actions/workflows/ci.yml)
+[![Catálogo diário](https://github.com/juliocesar-jc/radio-seeker/actions/workflows/catalog.yml/badge.svg)](https://github.com/juliocesar-jc/radio-seeker/actions/workflows/catalog.yml)
+
+</div>
+
+![O globo à noite, com cada cidade com rádio acesa como uma luz](docs/globe-dark.jpg)
+
+São cerca de 80 mil rádios de 235 países, reunidas de seis diretórios abertos e atualizadas todo dia.
+
+## Encontrar
 
 | Descobrir                                                                 | Buscar                                                 |
 | ------------------------------------------------------------------------- | ------------------------------------------------------ |
 | ![Faixa do dia, para escolher a que horas ouvir](docs/discover-light.jpg) | ![Busca com filtros e contagens](docs/search-dark.jpg) |
 
+- **Globo:** cada luz é uma cidade com rádios, e a sombra é a noite real naquele instante. Ao chegar perto, uma torre 3D marca a rádio que está tocando.
+- **Dial:** arraste para sintonizar as rádios próximas, com chiado entre uma e outra.
+- **Que horas você quer ouvir?** Escolha uma hora e ouça os lugares onde é essa hora agora.
+- **Viagens guiadas:** oito roteiros, como "Seguir o nascer do sol", "Jazz pelo mundo" e "Cidades à beira-mar". O globo voa para uma cidade nova a cada cinco minutos.
+- **Busca:** entende erro de digitação, cidades em outros idiomas e filtros combinados, com contagem. Dá para salvar buscas.
+- **Surpresa:** o globo gira e para em uma rádio qualquer. Se ela estiver fora do ar, entra outra.
+
+## Ouvir
+
+![Modo TV, com o céu da cidade da rádio e fileiras para o controle remoto](docs/tv.jpg)
+
+- **Player:** a tela toma a cor da rádio, e o som desenha o horizonte. Mostra a música no ar quando a rádio informa, com links para procurá-la no Spotify e no YouTube Music.
+- **Som:** graves, médios e agudos em botões giratórios, volume igual em todas as rádios e gravação de trechos de até 30 segundos.
+- **Ouvir junto:** abra uma sala e mande o link. Todos ouvem a mesma rádio e reagem ao vivo. Os navegadores se conectam direto uns aos outros, com mensagens cifradas.
+- **Telas:** foco, com o céu real da cidade; carro, com poucos botões, todos enormes; e TV, que funciona só com as setas do controle.
+- **Despertador e timer:** o despertador repete nos dias que você escolher e aumenta o volume aos poucos.
+- **Outros aparelhos:** Chromecast e AirPlay, nos navegadores que oferecem.
+
+## Guardar
+
 <p>
-  <img src="docs/mobile-globe.jpg" alt="Globo no celular, tema claro" width="260" />
-  <img src="docs/mobile-player.jpg" alt="Tela de reprodução no celular" width="260" />
+  <img src="docs/mobile-globe.jpg" alt="Globo no celular" width="24%" />
+  <img src="docs/mobile-player.jpg" alt="Player no celular" width="24%" />
+  <img src="docs/mobile-passport.jpg" alt="Passaporte com os carimbos dos países ouvidos" width="24%" />
+  <img src="docs/mobile-car.jpg" alt="Modo carro no celular" width="24%" />
 </p>
 
-## O que tem
+- **Biblioteca:** favoritas, nove memórias nas teclas 1 a 9, diário das músicas que tocaram e o céu de agora em cada cidade.
+- **Coleções:** fitas com as suas rádios, que viram um link para mandar a alguém.
+- **Passaporte:** um carimbo para cada país ouvido e o resumo do seu ano no rádio.
+- **Compartilhar:** um pôster da rádio naquele instante, com a hora, o céu da cidade e um QR code.
 
-- **Globo**: cada ponto é um lugar com rádios, e a sombra é a noite real naquele instante. Toque em uma cidade para ver as rádios dela.
-- **Dial**: arraste para sintonizar as rádios próximas, do oeste para o leste, com chiado entre uma e outra.
-- **Que horas você quer ouvir?**: escolha uma hora e ouça os lugares onde é essa hora agora.
-- **Busca**: tolera erro de digitação e acento, entende cidades em outros idiomas e combina filtros com contagem. Um mundo de pontos acende onde estão os resultados. O endereço da página guarda a busca.
-- **Surpresa**: o globo gira e para em uma rádio qualquer do mundo. Se ela estiver fora do ar, a próxima entra sozinha.
-- **Seguir o nascer do sol**: uma viagem pelas cidades onde está amanhecendo naquele momento, uma a cada cinco minutos.
-- **Modo foco**: tela cheia com o céu e a hora da cidade da rádio, o som desenhando o horizonte e um timer de 25 ou 50 minutos. Os controles somem sozinhos. Tecla `Z`.
-- **Compartilhar**: um pôster da rádio naquele instante, com a hora e o céu da cidade, o som e um QR code, em formato story ou paisagem.
-- **Player**: a tela toma a cor da rádio e o som desenha o horizonte. Mostra a música no ar quando a rádio informa e tem timer para dormir, despertador, janela flutuante (Chrome e Edge no computador), reconexão automática e controles do sistema.
-- **Biblioteca**: nove memórias, tocadas com as teclas 1 a 9 e reorganizadas por toque ou teclado. Mostra o céu de cada cidade das suas favoritas e um diário das músicas que tocaram. Tudo fica no navegador, com backup em arquivo e exportação em `.m3u`. As favoritas da versão antiga são importadas.
-- Tema claro e escuro, português, inglês e espanhol, instalável como app. Depois da primeira visita, abre e busca sem internet.
-
-## Antes e depois
-
-A primeira versão continua funcionando em `/old`, com o código original. Em `/evolution` dá para comparar as duas arrastando uma agulha e rodar a mesma busca nos dois mecanismos.
-
-| 2024                                                                | 2026                                                              |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| ![Tela inicial da versão antiga](public/evolution/old-home.jpg)     | ![Tela inicial da versão nova](public/evolution/new-home.jpg)     |
-| ![Busca por jazz na versão antiga](public/evolution/old-search.jpg) | ![Busca por jazz na versão nova](public/evolution/new-search.jpg) |
-
-`public/old` é um site estático já compilado. Para gerá-lo de novo a partir do histórico do git, use `scripts/build-legacy.sh`.
+Tudo fica no navegador, com backup em arquivo. O app tem tema claro e escuro, fala português, inglês, espanhol, francês, alemão e italiano, e pode ser instalado. Depois da primeira visita, abre e busca sem internet.
 
 ## Rodar
 
@@ -52,54 +72,67 @@ npm run dev
 
 Na primeira vez, o `dev` baixa os diretórios de rádio e gera o catálogo.
 
-| Comando                              | O que faz                                                   |
-| ------------------------------------ | ----------------------------------------------------------- |
-| `npm run catalog`                    | Gera o catálogo de novo                                     |
-| `npm run build`                      | Gera o catálogo e a versão de produção em `dist`            |
-| `npm test`                           | Testes de unidade                                           |
-| `npm run test:e2e`                   | Testes de ponta a ponta sobre `dist` (rode o `build` antes) |
-| `npm run lint` / `npm run typecheck` | Biome e TypeScript                                          |
+| Comando                              | O que faz                                                      |
+| ------------------------------------ | -------------------------------------------------------------- |
+| `npm run build`                      | Gera em `dist` o site, as páginas para buscadores e o catálogo |
+| `npm run catalog`                    | Gera o catálogo de novo, a partir dos diretórios               |
+| `npm run catalog -- --listen`        | Também confere quais rádios estão no ar                        |
+| `npm test`                           | Testes de unidade                                              |
+| `npm run test:e2e`                   | Testes de ponta a ponta sobre `dist` (rode o `build` antes)    |
+| `npm run lint` / `npm run typecheck` | Biome e TypeScript                                             |
 
-Para usar um Chromium já instalado nos testes de ponta a ponta, defina `CHROMIUM_PATH`.
+Para usar um Chromium já instalado nos testes, defina `CHROMIUM_PATH`.
 
 ## Como funciona
 
+```mermaid
+flowchart LR
+  D[Seis diretórios de rádio] --> J[Tarefa diária no GitHub Actions]
+  J -->|junta, limpa, localiza e testa| B[Branch catalog]
+  B --> S[Arquivos estáticos na Vercel]
+  S --> W[Web Worker: busca no navegador]
+  W --> U[Interface]
 ```
-diretórios ──► scripts/catalog ──► public/catalog (JSON estático) ──► Web Worker ──► interface
-```
 
-`scripts/catalog` junta Radio Browser, laut.fm, SomaFM e RadioKing, remove repetidas, padroniza estilos e idiomas e localiza cada rádio. O navegador baixa um arquivo compacto (cerca de 1,6 MB comprimido) e toda a busca roda nele, dentro de um Web Worker.
+- **Catálogo:** a tarefa [`catalog.yml`](.github/workflows/catalog.yml) junta os diretórios, remove repetidas, encurta nomes poluídos, localiza cada rádio no mapa e testa um terço delas por dia. As que não respondem saem da lista. O site lê o resultado sem precisar de uma versão nova. Se um diretório falhar e o catálogo encolher demais, a tarefa para e o anterior continua valendo.
+- **Busca:** o navegador baixa um arquivo compacto, e toda a busca roda nele, em um Web Worker.
+- **Buscadores e prévias de link:** o build gera páginas prontas para rádios, cidades, países e estilos, com `sitemap.xml` e dados estruturados.
 
-O catálogo é um retrato do momento do build. **Para atualizar as rádios, publique de novo.**
+| Pasta                                                                  | Conteúdo                                                   |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `scripts/catalog`, `scripts/seo`                                       | Geração do catálogo e das páginas para buscadores          |
+| `src/catalog`                                                          | Formato do catálogo, motor de busca e worker               |
+| `src/globe`, `src/dial`, `src/journeys`, `src/weather`                 | Globo, dial, viagens guiadas e clima                       |
+| `src/discover`, `src/search`, `src/places`, `src/station`              | Descobrir, busca e páginas de cidade, país, estilo e rádio |
+| `src/player`                                                           | Áudio, som, gravação, despertador, transmissão e player    |
+| `src/library`, `src/passport`, `src/together`, `src/share`             | Biblioteca, passaporte, salas e pôster                     |
+| `src/focus`, `src/modes`                                               | Telas de foco, carro e TV                                  |
+| `src/app`, `src/dock`, `src/ui`, `src/lib`, `src/i18n`, `src/settings` | Estrutura, peças compartilhadas, idiomas e preferências    |
 
-| Pasta                                                                               | Conteúdo                                            |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `src/catalog`                                                                       | Formato do catálogo, motor de busca e worker        |
-| `src/globe`, `src/dial`, `src/discover`, `src/search`, `src/library`, `src/station` | Uma pasta por recurso                               |
-| `src/player`                                                                        | Áudio, reconexão, música no ar e tela de reprodução |
-| `src/share`, `src/focus`                                                            | Pôster para compartilhar e modo foco                |
-| `src/dock`, `src/app`                                                               | Dock, rotas e estrutura da página                   |
-| `src/ui`, `src/lib`, `src/i18n`, `src/settings`                                     | Peças compartilhadas                                |
-
-### Adicionar uma fonte de rádios
-
-Crie um arquivo em `scripts/catalog/providers` que devolva `RawStation[]` e registre-o em `scripts/catalog/build.ts`.
+**Para adicionar uma fonte de rádios,** crie em `scripts/catalog/providers` um arquivo que devolva `RawStation[]` e registre-o em `scripts/catalog/build.ts`.
 
 ## Limites conhecidos
 
-- Rádios que só transmitem em `http://` não tocam em um site `https://`. Elas ficam ocultas por padrão, com a opção de mostrar.
-- A localização é exata em cerca de 29% das rádios. Nas demais, o ponto fica na cidade, no estado ou no país, e a página da rádio avisa quando é aproximada.
-- O horizonte do player só acompanha o som quando a rádio permite. No iPhone e nas outras, ele é ilustrativo.
+- **Rádios só em `http://`:** o navegador não as deixa tocar dentro de um site `https://`. Elas abrem em uma janela à parte ou no player do aparelho.
+- **Localização:** é exata em cerca de 29% das rádios. Nas outras, o ponto fica na cidade, no estado ou no país, e a página da rádio avisa.
+- **Som protegido:** algumas rádios não deixam o navegador ler o áudio. Nelas, o horizonte fica parado, e os ajustes de som e a gravação não funcionam.
+- **Despertador e timer:** precisam da aba aberta. Celulares podem pausar a página com a tela apagada.
+- **Ouvir junto:** redes muito fechadas, como as de algumas empresas, podem impedir a conexão.
 
-- O despertador e o timer precisam da aba aberta. Celulares podem pausar a página com a tela apagada.
-- Quem recebe o link em um app de conversa vê a imagem padrão do site: o pôster vai como arquivo.
+## Privacidade e segurança
 
-## Segurança
+O site não tem cookies, cadastro nem estatísticas de uso. Quando você toca uma rádio, o servidor dela vê o seu IP, como em qualquer página. A página [`/privacy`](https://radio-seeker.vercel.app/privacy) explica o resto e apaga tudo em um toque.
 
-O `vercel.json` envia uma política de conteúdo (CSP) restrita: só roda script do próprio site. Ela autoriza o script de tema do `index.html` pelo hash, e `scripts/headers.test.ts` avisa se os dois divergirem. Endereços de rádio são validados no build e de novo no navegador, inclusive os que vêm das favoritas salvas e de um backup. O que a rádio diz que está tocando entra só como texto curto.
+O [`vercel.json`](vercel.json) envia uma política de conteúdo que só deixa rodar scripts do próprio site. Endereços de rádio são conferidos na geração do catálogo e de novo no navegador, inclusive os que vêm de backups e links.
+
+Achou um problema? Use "Relatar um problema" nas preferências ou [abra uma issue](https://github.com/juliocesar-jc/radio-seeker/issues/new).
+
+## A primeira versão
+
+A versão de 2024 continua em [`/old`](https://radio-seeker.vercel.app/old), e [`/evolution`](https://radio-seeker.vercel.app/evolution) compara as duas lado a lado. `public/old` é um site estático já compilado. Para gerá-lo de novo a partir do histórico do git, use `scripts/build-legacy.sh`.
 
 ## Créditos
 
-Dados de [Radio Browser](https://www.radio-browser.info), [laut.fm](https://laut.fm), [SomaFM](https://somafm.com) e [RadioKing](https://www.radioking.com). Mapa de [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, dados do [OpenStreetMap](https://www.openstreetmap.org/copyright).
+Rádios de [Radio Browser](https://www.radio-browser.info), [laut.fm](https://laut.fm), [SomaFM](https://somafm.com), [RadioKing](https://www.radioking.com), [Icecast](https://dir.xiph.org) e [Radio Paradise](https://radioparadise.com). Lugares do [GeoNames](https://www.geonames.org). Clima do [Open-Meteo](https://open-meteo.com). Mapa do [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, com dados do [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
-Licença [MIT](LICENSE).
+Licença [Apache 2.0](LICENSE).
