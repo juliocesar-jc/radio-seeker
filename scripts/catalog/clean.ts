@@ -11,6 +11,9 @@ const TRAILING_QUALITY =
 
 /** Names are padded with symbols to rank first in alphabetical lists. Undo that. */
 export function cleanName(name: string): string {
+  const { length: lost } = name.match(/\?/g) ?? [];
+  // Another alphabet, saved as question marks: nothing readable is left.
+  if (lost && lost > 3 && lost * 2 > name.replace(/\s/g, '').length) return '';
   return name
     .replace(/&(amp|quot|apos|lt|gt);/g, (_, entity: string) => ENTITIES[entity] ?? '')
     .replace(/&#0?39;/g, "'")

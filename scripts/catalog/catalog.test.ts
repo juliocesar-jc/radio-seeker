@@ -45,6 +45,8 @@ describe('cleanName', () => {
     ['.977 Hits', '977 Hits'],
     ['Radio 105', 'Radio 105'],
     ['4U Radio', '4U Radio'],
+    ['????? ????? (???????)', ''],
+    ['Quem é? Rádio?', 'Quem é? Rádio?'],
   ])('%j → %j', (input, expected) => expect(cleanName(input)).toBe(expected));
 });
 
