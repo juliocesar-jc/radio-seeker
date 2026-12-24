@@ -48,6 +48,8 @@ export function createI18n(locale: Locale) {
     return created;
   };
 
+  const hourOnly = new Intl.DateTimeFormat(format, { hour: 'numeric', timeZone: 'UTC' });
+
   const named = (names: Intl.DisplayNames, code: string) => {
     try {
       return names.of(code) ?? code;
@@ -76,6 +78,9 @@ export function createI18n(locale: Locale) {
       return name.charAt(0).toLocaleUpperCase(format) + name.slice(1);
     },
     time: (date: Date, timeZone?: string) => clock(timeZone).format(date),
+    /** For an axis: "18", or "6 PM" where the day has two halves. */
+    shortHour: (hour: number) =>
+      format === 'en' ? hourOnly.format(Date.UTC(2026, 0, 1, hour)) : String(hour).padStart(2, '0'),
     hour: (hour: number) => clock('UTC').format(Date.UTC(2026, 0, 1, hour)),
     date: (date: Date) => new Intl.DateTimeFormat(format, { dateStyle: 'medium' }).format(date),
   };

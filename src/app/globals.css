@@ -481,51 +481,67 @@ html:active-view-transition-type(station, station-back) {
   transform: scale(calc(1 + var(--level, 0) * var(--ring) * 0.035));
 }
 
-@property --zenith {
-  syntax: "<color>";
-  inherits: false;
-  initial-value: #050818;
+.sun-disc {
+  position: absolute;
+  border-radius: 50%;
+  translate: -50% -50%;
 }
 
-@property --horizon {
-  syntax: "<color>";
-  inherits: false;
-  initial-value: #141d46;
+.halo {
+  position: absolute;
+  width: 46rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
 }
 
-@property --halo {
-  syntax: "<color>";
-  inherits: false;
-  initial-value: transparent;
+.halo-day {
+  background: radial-gradient(circle, rgb(255 236 190 / 0.6), transparent 66%);
 }
 
-@property --sun-x {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 50%;
+.halo-night {
+  background: radial-gradient(circle, rgb(190 208 255 / 0.22), transparent 66%);
 }
 
-@property --sun-y {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 50%;
+/* Falls from the sun on the hour being listened to. */
+.beam {
+  position: absolute;
+  width: calc(100% / 24);
+  height: 100%;
+  translate: -50% 0;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.4) 48%);
 }
 
-.sky {
-  background:
-    radial-gradient(circle at var(--sun-x) var(--sun-y), var(--halo), transparent 34%),
-    linear-gradient(
-      to bottom in oklab,
-      var(--zenith) 30%,
-      color-mix(in oklab, var(--zenith) 45%, var(--horizon)) 62%,
-      var(--horizon) 88%
-    );
+.block-of-hour {
+  opacity: 0.62;
+  transform-box: fill-box;
+  transform-origin: bottom;
   transition:
-    --zenith 0.7s,
-    --horizon 0.7s,
-    --halo 0.7s,
-    --sun-x 0.45s var(--ease-out-soft),
-    --sun-y 0.45s var(--ease-out-soft);
+    opacity 0.3s,
+    transform 0.45s var(--ease-out-soft);
+}
+
+.block-of-hour.is-lit {
+  opacity: 1;
+  transform: scaleY(1.08);
+}
+
+.twinkle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff;
+  animation: twinkle 5s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 /* Push-buttons of a car stereo. */

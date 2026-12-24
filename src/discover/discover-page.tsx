@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { catalog } from '@/catalog/client';
 import type { Filters } from '@/catalog/filters';
 import type { Station } from '@/catalog/format';
@@ -8,6 +8,7 @@ import { localHour } from '@/catalog/local-hour';
 import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { useI18n } from '@/i18n';
 import { useNow } from '@/lib/use-now';
+import { useSettled } from '@/lib/use-settled';
 import { useLibrary } from '@/library/store';
 import { Shelf, ShelfHeader } from '@/station/shelf';
 import { CatalogError } from '@/ui/catalog-error';
@@ -67,7 +68,8 @@ export function DiscoverPage() {
   const here = now.getHours();
   const [picked, setPicked] = useState<number | null>(null);
   const hour = picked ?? here;
-  const deferredHour = useDeferredValue(hour);
+  // The shelf waits for the sun to rest: passing over ten hours must not load ten lists.
+  const deferredHour = useSettled(hour, 140);
   const homeCountry = useHomeCountry();
   const recents = useLibrary((s) => s.recents);
 
