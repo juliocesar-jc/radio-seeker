@@ -182,3 +182,15 @@ describe('places', () => {
     expect(row).toMatchObject({ approx: true, place: { name: 'Curitiba' } });
   });
 });
+describe('brackets about the signal', () => {
+  it.each([
+    ['Radio Swiss Jazz (AAC 192)', 'Radio Swiss Jazz'],
+    ['Radio Campus BXL 92.1 [Ogg HQ]', 'Radio Campus BXL 92.1'],
+    ['CBC Radio One - Halifax, NS (MP3 stream)', 'CBC Radio One - Halifax, NS'],
+    ['PBS FM (48kHz, 192kbps AAC-LC)', 'PBS FM'],
+    ['CRnet Hard Rock (128)', 'CRnet Hard Rock'],
+    ['Kiss FM (Berlin)', 'Kiss FM (Berlin)'],
+    ['Oldies (1960)', 'Oldies (1960)'],
+    ['Radio X (HD2)', 'Radio X (HD2)'],
+  ])('%s', (name, clean) => expect(cleanName(name)).toBe(clean));
+});

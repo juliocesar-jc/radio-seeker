@@ -9,6 +9,10 @@ const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '
 const TRAILING_QUALITY =
   /(?:\s*[-|([]\s*(?:(?:mp3|aac\+?|he-?aac|ogg|flac|hls|\d{2,4}\s?k(?:bps|b|bit\/s)?)[\s,/|]*)+[)\]]?\s*)+$/i;
 
+/** "Radio Swiss Jazz (AAC 192)", "P7 Klem [Ogg HQ]": brackets that only speak of the signal. */
+const QUALITY_IN_BRACKETS =
+  /(?:\s*[([](?:(?:mp3|m4a|aac(?:-lc|\+)?|he-?aac|ogg|opus|vorbis|flac|hls|hq|lq|hd|v2|official|streams?|\d{2,4}\s?k(?:bps|bits?|b|bit\/s|b\/s|hz)?|(?:24|32|48|56|64|96|112|128|160|192|224|256|320))[\s,/|+-]*)+[)\]])+\s*$/i;
+
 /** Names are padded with symbols to rank first in alphabetical lists. Undo that. */
 export function cleanName(name: string): string {
   const { length: lost } = name.match(/\?/g) ?? [];
@@ -21,6 +25,7 @@ export function cleanName(name: string): string {
     .replace(/\s+/g, ' ')
     .replace(/^[\s\-_.*!~|=+#@>«»"'“”/\\:;,]+(?=[\p{L}\p{N}])/u, '')
     .replace(TRAILING_QUALITY, '')
+    .replace(QUALITY_IN_BRACKETS, '')
     .trim()
     .slice(0, 90);
 }
