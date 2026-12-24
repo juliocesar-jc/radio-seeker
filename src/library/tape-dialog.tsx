@@ -76,47 +76,50 @@ export function TapeDialog({
                 className="mt-5 h-13 w-full rounded-2xl border border-line-strong bg-bg px-4 text-lg font-semibold"
               />
             </div>
-            <fieldset className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
-              <legend className="sr-only">{t('library.favorites')}</legend>
-              {favorites.length === 0 && (
-                <p className="px-2 text-[15px] text-pretty text-muted">{t('tape.noFavorites')}</p>
-              )}
-              {favorites.map((station) => {
-                const on = chosen.includes(station.id);
-                return (
-                  <label
-                    key={station.id}
-                    className="flex min-h-15 cursor-pointer items-center gap-3 rounded-2xl px-2 has-focus-visible:outline-2 hover:bg-line"
-                  >
-                    <input
-                      type="checkbox"
-                      className="sr-only"
-                      checked={on}
-                      onChange={() =>
-                        setChosen(
-                          on ? chosen.filter((id) => id !== station.id) : [...chosen, station.id],
-                        )
-                      }
-                    />
-                    <StationArt station={station} className="size-11 shrink-0 rounded-xl" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{station.name}</span>
-                      <StationOrigin station={station} className="text-[13px] text-muted" />
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={
-                        on
-                          ? 'grid size-6 place-items-center rounded-full bg-glow text-sm text-on-glow'
-                          : 'size-6 rounded-full border border-line-strong'
-                      }
+            {/* A fieldset cannot scroll by itself inside a flexible box. */}
+            <div className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+              <fieldset>
+                <legend className="sr-only">{t('library.favorites')}</legend>
+                {favorites.length === 0 && (
+                  <p className="px-2 text-[15px] text-pretty text-muted">{t('tape.noFavorites')}</p>
+                )}
+                {favorites.map((station) => {
+                  const on = chosen.includes(station.id);
+                  return (
+                    <label
+                      key={station.id}
+                      className="flex min-h-15 cursor-pointer items-center gap-3 rounded-2xl px-2 has-focus-visible:outline-2 hover:bg-line"
                     >
-                      {on && <Check weight="bold" />}
-                    </span>
-                  </label>
-                );
-              })}
-            </fieldset>
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        checked={on}
+                        onChange={() =>
+                          setChosen(
+                            on ? chosen.filter((id) => id !== station.id) : [...chosen, station.id],
+                          )
+                        }
+                      />
+                      <StationArt station={station} className="size-11 shrink-0 rounded-xl" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{station.name}</span>
+                        <StationOrigin station={station} className="text-[13px] text-muted" />
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={
+                          on
+                            ? 'grid size-6 place-items-center rounded-full bg-glow text-sm text-on-glow'
+                            : 'size-6 rounded-full border border-line-strong'
+                        }
+                      >
+                        {on && <Check weight="bold" />}
+                      </span>
+                    </label>
+                  );
+                })}
+              </fieldset>
+            </div>
             <div className="p-4 sm:px-6">
               <Button type="submit" kind="solid" className="h-13 w-full" disabled={!name.trim()}>
                 {t('tape.save')} · {i18n.count('stations', chosen.length)}
