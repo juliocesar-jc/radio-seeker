@@ -326,6 +326,7 @@ export const pt = {
   'search.saved': 'Salvas',
   'search.recent': 'Recentes',
   'update.ready': 'Há uma versão nova do Radio Seeker.',
+  'update.hint': 'A página recarrega em um segundo.',
   'update.apply': 'Atualizar',
   'update.later': 'Depois',
   'tape.title': 'Coleções',

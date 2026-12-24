@@ -329,6 +329,7 @@ export const it: Messages = {
   'search.saved': 'Salvate',
   'search.recent': 'Recenti',
   'update.ready': 'C’è una nuova versione di Radio Seeker.',
+  'update.hint': 'La pagina si ricarica in un secondo.',
   'update.apply': 'Aggiorna',
   'update.later': 'Più tardi',
   'tape.title': 'Raccolte',

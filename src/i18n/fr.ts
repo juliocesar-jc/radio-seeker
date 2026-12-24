@@ -333,6 +333,7 @@ export const fr: Messages = {
   'search.saved': 'Enregistrées',
   'search.recent': 'Récentes',
   'update.ready': 'Une nouvelle version de Radio Seeker est prête.',
+  'update.hint': 'La page se recharge en une seconde.',
   'update.apply': 'Mettre à jour',
   'update.later': 'Plus tard',
   'tape.title': 'Collections',

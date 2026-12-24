@@ -327,6 +327,7 @@ export const en: Messages = {
   'search.saved': 'Saved',
   'search.recent': 'Recent',
   'update.ready': 'There is a new version of Radio Seeker.',
+  'update.hint': 'The page reloads in a second.',
   'update.apply': 'Update',
   'update.later': 'Later',
   'tape.title': 'Collections',

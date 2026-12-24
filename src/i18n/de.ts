@@ -331,6 +331,7 @@ export const de: Messages = {
   'search.saved': 'Gespeichert',
   'search.recent': 'Zuletzt',
   'update.ready': 'Es gibt eine neue Version von Radio Seeker.',
+  'update.hint': 'Die Seite lädt in einer Sekunde neu.',
   'update.apply': 'Aktualisieren',
   'update.later': 'Später',
   'tape.title': 'Sammlungen',

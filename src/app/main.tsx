@@ -9,7 +9,7 @@ import { watchErrors } from './errors';
 import { watchInstall, watchLaunches } from './install';
 import { keepCatalogOffline } from './offline';
 import { router } from './router';
-import { watchUpdates } from './update';
+import { resumeAfterUpdate, watchUpdates } from './update';
 
 // Start the only large download before React even renders.
 openCatalog().catch(() => {});
@@ -29,7 +29,9 @@ const show = () =>
   );
 const language = loadLocaleOrEnglish(useSettings.getState().locale);
 // With its page at hand, the first thing React draws is already whole: nothing blinks in between.
-void Promise.all([language, router.load().catch(() => {})]).then(show);
+void Promise.all([language, router.load().catch(() => {})])
+  .then(show)
+  .then(resumeAfterUpdate);
 
 // The globe is the heaviest page. Once the first one has settled, it gets ready in the background.
 addEventListener('load', () => {

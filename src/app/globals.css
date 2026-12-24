@@ -1608,6 +1608,58 @@ body:has([role="dialog"]) .toaster {
   bottom: auto;
 }
 
+/* Under the settings button, where the offer goes on after "later". */
+.update-card {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 5rem);
+  right: 1.5rem;
+  z-index: 45;
+  display: flex;
+  gap: 0.875rem;
+  align-items: center;
+  max-width: 30rem;
+  padding: 0.75rem 0.625rem 0.75rem 0.875rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 1.5rem;
+  background: var(--surface);
+  transform-origin: 90% 0;
+}
+
+@media (max-width: 639px) {
+  .update-card {
+    right: 0.75rem;
+    left: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .update-card > button:first-of-type {
+    flex: 1;
+  }
+
+  /* On the globe, below the search and the genres. */
+  body:has(.globe-tools) .update-card {
+    top: calc(env(safe-area-inset-top) + 8rem);
+  }
+}
+
+.update-dot {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  width: 0.6rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--tuned);
+  animation: rise-dot 0.5s var(--ease-out-soft);
+}
+
+@keyframes rise-dot {
+  from {
+    scale: 0;
+  }
+}
+
 .play-glyph {
   fill: currentColor;
   stroke: currentColor;
