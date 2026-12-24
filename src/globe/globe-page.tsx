@@ -8,7 +8,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { catalog } from '@/catalog/client';
 import { countFilters, type Filters } from '@/catalog/filters';
@@ -18,7 +18,6 @@ import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { Dial } from '@/dial/dial';
 import { useRoom } from '@/focus/store';
 import { useI18n } from '@/i18n';
-import { EASE_OUT } from '@/lib/motion';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop, useIsFlat, useMedia } from '@/lib/use-media';
 import { useNow } from '@/lib/use-now';
@@ -31,7 +30,7 @@ import { Empty } from '@/ui/empty';
 import { showToast } from '@/ui/toast';
 import { Contemplation } from './contemplation';
 import { flyTo, useFocus } from './focus';
-import { type GlobeHandle, GlobeMap } from './globe-map';
+import { type GlobeHandle, GlobeMap, UntunedPlanet } from './globe-map';
 import { HoverLabel, setHover } from './hover';
 import { MapCredits } from './map-credits';
 import { PANEL_WIDTH, PlacePanel } from './place-panel';
@@ -206,13 +205,8 @@ export function GlobePage() {
     <div className="fixed inset-0 overflow-hidden">
       <h1 className="sr-only">{t('app.tagline')}</h1>
       <Backdrop />
-      {places && start && view.data && (
-        <motion.div
-          className="absolute inset-0"
-          initial={{ opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.7, ease: EASE_OUT }}
-        >
+      {places && start && view.data ? (
+        <div className="absolute inset-0">
           <GlobeMap
             ref={globe}
             places={places}
@@ -236,7 +230,9 @@ export function GlobePage() {
             onError={() => setBroken(true)}
             onDrawn={() => setReady(true)}
           />
-        </motion.div>
+        </div>
+      ) : (
+        <UntunedPlanet />
       )}
 
       <HoverLabel />
@@ -355,7 +351,8 @@ export function GlobePage() {
           {tour ? (
             <TourBar tour={tour} />
           ) : (
-            view.data && (
+            view.data &&
+            ready && (
               <p className="mb-2 text-center flat:hidden" aria-live="polite">
                 <span className="glass inline-block rounded-full px-3 py-1 text-[13px] font-medium text-muted">
                   <CountUp value={view.data.total} /> {t('globe.live')}

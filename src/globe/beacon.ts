@@ -55,6 +55,8 @@ export interface BeaconLook {
   deep: string;
   /** `r g b` of the bands of the tower that are not painted. */
   pale: string;
+  /** `r g b` of the land around it, by day and by night. */
+  ground: readonly [day: string, night: string];
 }
 
 const rgba = (color: string, alpha: number) => `rgb(${color} / ${Math.max(0, alpha).toFixed(3)})`;
@@ -95,6 +97,7 @@ export function drawBeacon(
     time,
     scale,
     built = 1,
+    night = true,
   }: {
     signal: Signal;
     level: number;
@@ -102,6 +105,8 @@ export function drawBeacon(
     scale: number;
     /** From 0, only the ground, to 1. */
     built?: number;
+    /** The sun is down where it stands. */
+    night?: boolean;
   },
 ) {
   const { east, north } = pose;
@@ -117,6 +122,16 @@ export function drawBeacon(
     ctx.save();
     ctx.translate(middle, middle);
     ctx.transform(east[0], east[1], north[0], north[1], 0, 0);
+    // The lights of a crowded region step back, or the tower would get lost among them.
+    const clearing = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * 1.25);
+    const land = look.ground[night ? 1 : 0];
+    clearing.addColorStop(0, rgba(land, 0.86 * built));
+    clearing.addColorStop(0.5, rgba(land, 0.66 * built));
+    clearing.addColorStop(1, rgba(land, 0));
+    ctx.fillStyle = clearing;
+    ctx.beginPath();
+    ctx.arc(0, 0, reach * 1.25, 0, TURN);
+    ctx.fill();
     const ground = ctx.createRadialGradient(0, 0, 0, 0, 0, reach);
     for (let i = 0; i <= 28; i++) {
       const r = i / 28;

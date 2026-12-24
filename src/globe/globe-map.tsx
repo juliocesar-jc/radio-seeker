@@ -236,6 +236,40 @@ function beaconCanvas(): HTMLElement {
   return canvas;
 }
 
+const Static = () => (
+  <>
+    <div className="tuning-static" style={{ backgroundImage: staticNoise() }} />
+    <div className="tuning-band" />
+  </>
+);
+
+/** Most listeners open the planet about this far from the equator. */
+const USUAL_LAT = 16;
+
+/** The planet while not even its cities are known: noise on every frequency. */
+export function UntunedPlanet() {
+  const disc = useRef<HTMLDivElement>(null);
+  const theme = useTheme();
+  useLayoutEffect(() => {
+    const element = disc.current;
+    if (!element?.parentElement) return;
+    const zoom = planetZoom(element.parentElement);
+    const size = limbRadius(element.parentElement, zoom, USUAL_LAT) * 2 - 4;
+    element.style.width = element.style.height = `${size}px`;
+  }, []);
+  return (
+    <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+      <div
+        ref={disc}
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full"
+        style={{ background: PALETTES[theme].water }}
+      >
+        <Static />
+      </div>
+    </div>
+  );
+}
+
 /**
  * The sea is there at once, before the browser gets busy with the map. Land, night and lights come
  * in over it, all together.
@@ -268,8 +302,7 @@ export function GlobeMap(props: GlobeMapProps) {
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full"
         style={{ background: PALETTES[theme].water }}
       >
-        <div className="tuning-static" style={{ backgroundImage: staticNoise() }} />
-        <div className="tuning-band" />
+        <Static />
       </div>
       {painted && <Planet {...props} sea={sea} />}
     </div>
@@ -768,6 +801,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       }
       return Math.min(1, (performance.now() - raised.current.at) / RAISE_MS);
     };
+    const night = sunAltitude(sunPosition(new Date()), playing.lat, playing.lon) < 0;
     let frame = 0;
     let level = 0;
     const draw = () => {
@@ -778,6 +812,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
         time: calm ? 0.2 : performance.now() / 1000,
         scale: Math.min(1.45, Math.max(0.74, 0.42 + zoom * 0.2)),
         built: built(),
+        night,
       });
     };
     draw();
