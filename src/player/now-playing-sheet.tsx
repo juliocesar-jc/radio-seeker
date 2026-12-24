@@ -250,7 +250,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
             </div>
           </div>
 
-          <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:-ml-3 lg:justify-start flat:-ml-3 flat:flex-nowrap flat:justify-start!">
+          <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:-ml-3 lg:justify-start flat:-ml-3 flat:gap-x-3 flat:justify-start!">
             <Transport large />
             <div className="flex items-center gap-1 max-sm:gap-0 max-lg:w-full max-lg:justify-center flat:w-auto!">
               <FavoriteButton station={station} />
@@ -289,7 +289,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
                   rel="noreferrer noopener"
                   aria-label={t('player.website')}
                   {...tip(t('player.website'))}
-                  className="hidden size-11 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-line hover:text-text sm:grid"
+                  className="hidden size-11 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-line hover:text-text sm:grid flat:hidden!"
                 >
                   <ArrowSquareOut />
                 </a>

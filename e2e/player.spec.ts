@@ -54,6 +54,33 @@ test('fits artwork, track and controls on a short screen', async ({ page }) => {
   expect(dial.y).toBeGreaterThanOrEqual(share.y + share.height - 1);
 });
 
+test('every button of the player fits on a phone lying down', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Phones only');
+  await page.goto('/search?q=jazz');
+  await page.locator('article button').first().click();
+  await page.getByRole('button', { name: /Abrir tela de reprodução:/ }).click();
+  await expect(page.locator('[data-player]')).toBeVisible();
+  for (const [width, height] of [
+    [844, 390],
+    [667, 375],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() =>
+        page.locator('[data-player] button:visible, [data-player] a:visible').evaluateAll((all) =>
+          all
+            .filter((e) => !e.closest('[role=slider]') && !e.closest('.dial'))
+            .map((e) => [e.getAttribute('aria-label'), e.getBoundingClientRect()] as const)
+            .filter(
+              ([, r]) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight,
+            )
+            .map(([name]) => name),
+        ),
+      )
+      .toEqual([]);
+  }
+});
+
 test('skips by swiping the bar on a phone', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Phones only');
   await page.goto('/search?q=jazz');
