@@ -41,7 +41,12 @@ export function readBackup(text: string): Backup | null {
 /** Restoring adds to what is here and never removes anything. */
 export function merged(current: Backup, backup: Backup): Backup {
   const known = new Set(current.favorites.map((s) => s.id));
-  const favorites = [...current.favorites, ...backup.favorites.filter((s) => !known.has(s.id))];
+  const favorites = [...current.favorites];
+  for (const station of backup.favorites) {
+    if (known.has(station.id)) continue;
+    known.add(station.id);
+    favorites.push(station);
+  }
   const written = new Set(current.songs.map((s) => `${s.at}${s.title}`));
   return {
     favorites,

@@ -56,4 +56,9 @@ describe('backup', () => {
     expect(next.songs).toHaveLength(1);
     expect(merged(empty, full).presets.slice(0, 2)).toEqual(['b', 'a']);
   });
+
+  it('adds a station once, however many times the file has it', () => {
+    const twice = { ...empty, favorites: [station('a'), station('a')] };
+    expect(merged(empty, twice).favorites).toHaveLength(1);
+  });
 });
