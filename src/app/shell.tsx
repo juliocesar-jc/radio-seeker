@@ -30,6 +30,7 @@ import { closeShare, useSharing } from '@/share/store';
 import { showToast, Toaster } from '@/ui/toast';
 import { Tooltips } from '@/ui/tooltip';
 import { Logo } from './logo';
+import { useBootOver } from './use-boot';
 import { useTabTitle } from './use-page';
 import { useShortcuts } from './use-shortcuts';
 import { useUpdateNote } from './use-update-note';
@@ -109,6 +110,7 @@ export function Shell() {
   const overPicture = /^\/(city|country|genre)\//.test(pathname);
   const main = useRef<HTMLElement>(null);
   usePageArrival(main);
+  useBootOver(true);
 
   return (
     <MotionConfig reducedMotion="user">

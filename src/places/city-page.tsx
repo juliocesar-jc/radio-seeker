@@ -154,7 +154,7 @@ function City({ place, slug, info }: { place: Place; slug: string; info: Catalog
       </header>
       <div className="mx-auto max-w-[1400px] space-y-14 px-5 pt-10 sm:px-8">
         <Styles data={data} filters={filters} />
-        <Stations data={data} filters={filters} />
+        <Stations data={data} total={total} filters={filters} />
         {near.length > 0 && (
           <Section title={t('place.near')}>
             <Cities places={near} slugs={info.slugs} totals={info.placeTotals} />

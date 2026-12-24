@@ -32,12 +32,15 @@ export function usePage({
   title,
   description,
   path,
+  hidden = false,
 }: {
   /** Undefined while it is not known yet. */
   title: string | undefined;
   description?: string;
   /** The one address of this content, without filters or tracking. */
   path: string;
+  /** Nothing here for a search engine. */
+  hidden?: boolean;
 }) {
   useEffect(() => {
     usePageTitle.setState({ title: title ?? '' });
@@ -52,4 +55,13 @@ export function usePage({
     if (description)
       document.head.querySelector('meta[name="description"]')?.setAttribute('content', description);
   }, [path, description]);
+  useEffect(() => {
+    if (!hidden) return;
+    const robots = Object.assign(document.createElement('meta'), {
+      name: 'robots',
+      content: 'noindex',
+    });
+    document.head.append(robots);
+    return () => robots.remove();
+  }, [hidden]);
 }

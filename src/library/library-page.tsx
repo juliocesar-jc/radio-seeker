@@ -20,7 +20,7 @@ type Tab = 'favorites' | 'recents' | 'songs';
 export function LibraryPage() {
   const i18n = useI18n();
   const { t } = i18n;
-  usePage({ title: t('library.title'), path: '/library' });
+  usePage({ title: t('library.title'), path: '/library', hidden: true });
   const { favorites, recents, clearRecents } = useLibrary();
   const { toggle, play } = usePlayer();
   const songs = useDiary((s) => s.songs);

@@ -86,11 +86,20 @@ export function Styles({ data, filters }: { data: SearchResult | null; filters: 
 }
 
 /** The stations of the page. The search takes it from here when there are too many. */
-export function Stations({ data, filters }: { data: SearchResult | null; filters: Filters }) {
+export function Stations({
+  data,
+  total = 0,
+  filters,
+}: {
+  data: SearchResult | null;
+  /** Known before the whole catalogue is here. */
+  total?: number;
+  filters: Filters;
+}) {
   const { t, count } = useI18n();
   return (
     <Section
-      title={data ? count('stations', data.rows.length) : t('common.loading')}
+      title={data ? count('stations', Math.max(total, data.rows.length)) : t('common.loading')}
       aside={
         <Link
           to="/search"

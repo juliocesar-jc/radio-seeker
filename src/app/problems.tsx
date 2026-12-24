@@ -3,9 +3,11 @@ import { Link } from '@tanstack/react-router';
 import { useI18n } from '@/i18n';
 import { buttonStyles } from '@/ui/button';
 import { Empty } from '@/ui/empty';
+import { usePage } from './use-page';
 
 export function NotFound() {
   const { t } = useI18n();
+  usePage({ title: t('app.notFound'), path: '/', hidden: true });
   return (
     <Empty icon={<Compass />} title={t('app.notFound')} hint={t('app.notFoundHint')}>
       <Link to="/" className={buttonStyles('solid')}>

@@ -22,11 +22,13 @@ const show = () =>
       <RouterProvider router={router} />
     </StrictMode>,
   );
-loadLocale(useSettings.getState().locale).then(show, () => {
+const language = loadLocale(useSettings.getState().locale).catch(() => {
   // Without a network the other language may still be here.
   useSettings.getState().update({ locale: 'en' });
-  return loadLocale('en').then(show);
+  return loadLocale('en');
 });
+// With its page at hand, the first thing React draws is already whole: nothing blinks in between.
+void Promise.all([language, router.load().catch(() => {})]).then(show);
 
 // The globe is the heaviest page. Once the first one has settled, it gets ready in the background.
 addEventListener('load', () => {
