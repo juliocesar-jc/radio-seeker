@@ -71,8 +71,33 @@ export default defineConfig({
         name: 'Radio Seeker',
         short_name: 'Radio Seeker',
         description: 'Live radio from every corner of the planet.',
+        id: '/',
+        lang: 'en',
         display: 'standalone',
         start_url: '/',
+        // Shortcuts open inside the window that is already playing. See `watchLaunches`.
+        launch_handler: { client_mode: 'focus-existing' },
+        shortcuts: [
+          { name: 'Library', url: '/library' },
+          { name: 'Search', url: '/search' },
+          { name: 'Car', url: '/car' },
+        ].map((shortcut) => ({
+          ...shortcut,
+          icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+        })),
+        share_target: { action: '/search', method: 'GET', params: { text: 'q' } },
+        screenshots: [
+          ['globe-wide', '1280x800', 'wide'],
+          ['discover-wide', '1280x800', 'wide'],
+          ['globe-phone', '1080x2160', 'narrow'],
+          ['player-phone', '1080x2160', 'narrow'],
+          ['passport-phone', '1080x2160', 'narrow'],
+        ].map(([name = '', sizes = '', form_factor]) => ({
+          src: `/screens/${name}.jpg`,
+          sizes,
+          type: 'image/jpeg',
+          form_factor: form_factor as 'wide' | 'narrow',
+        })),
         background_color: '#080c14',
         theme_color: '#080c14',
         categories: ['music', 'entertainment'],
@@ -120,6 +145,9 @@ export default defineConfig({
       },
     }),
   ],
+  define: {
+    __VERSION__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'local'),
+  },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   worker: { format: 'es' },
   build: { target: 'es2023' },

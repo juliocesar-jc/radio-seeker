@@ -433,6 +433,10 @@ export const it: Messages = {
   'tv.title': 'Modalità TV',
   'tv.pick': 'Scegli una radio',
   'tv.favorites': 'Le tue preferite',
+  'install.do': 'Installa l’app',
+  'install.apple':
+    'Per installarla: in Safari, tocca Condividi e poi “Aggiungi alla schermata Home”.',
+  'settings.problem': 'Segnala un problema',
   'genre.news': 'Notizie',
   'genre.talk': 'Talk',
   'genre.sports': 'Sport',

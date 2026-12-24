@@ -14,7 +14,7 @@ type Cell = keyof Copy | number | boolean;
 
 /** Includes what got heavier or went away: a comparison that only wins is an ad. */
 const CHANGES: [label: keyof Copy, before: Cell, after: Cell][] = [
-  ['sources', 1, 4],
+  ['sources', 1, 6],
   ['scope', 'scopeOld', 'scopeNew'],
   ['filters', false, 'filtersNew'],
   ['map', false, 'mapNew'],

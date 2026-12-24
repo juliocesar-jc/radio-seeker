@@ -501,15 +501,16 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       if (!spinning) return;
       frame = requestAnimationFrame(spin);
       const dt = Math.min(64, time - last) / 1000;
+      // The flick follows the clock, so a slow phone also ends up facing its own home.
+      const leftAt = (at: number) => FLICK_DEGREES * Math.exp((begun - at) / 1000 / FLICK_SECONDS);
+      const flick = drifting ? 0 : leftAt(last) - leftAt(time);
       last = time;
       if (document.hidden || latest.current.covered) return;
       const centre = instance.getCenter();
-      const flick =
-        (FLICK_DEGREES / FLICK_SECONDS) * Math.exp(-(time - begun) / 1000 / FLICK_SECONDS);
       const speed = drifting
         ? DRIFT_DEGREES_PER_SECOND * Math.min(1, (time - begun) / DRIFT_EASE_MS)
-        : SPIN_DEGREES_PER_SECOND + flick;
-      instance.jumpTo({ center: [centre.lng + speed * dt, centre.lat] });
+        : SPIN_DEGREES_PER_SECOND;
+      instance.jumpTo({ center: [centre.lng + speed * dt + flick, centre.lat] });
     };
     // Only when seen from space: a listener who went down to a city wants to stay there.
     const rest = () => {

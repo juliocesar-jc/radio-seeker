@@ -1,8 +1,11 @@
 import {
   ArrowRight,
+  ArrowSquareOut,
   ArrowsClockwise,
   Car,
   CornersOut,
+  DownloadSimple,
+  Export,
   GearSix,
   GlobeHemisphereWest,
   Monitor,
@@ -14,6 +17,8 @@ import {
 import { Link } from '@tanstack/react-router';
 import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { problemUrl } from '@/app/errors';
+import { install, useInstall } from '@/app/install';
 import { useUpdate } from '@/app/update';
 import { useCatalogInfo } from '@/catalog/use-catalog';
 import { enterRoom } from '@/focus/store';
@@ -44,6 +49,8 @@ const SOURCES = [
   ['laut.fm', 'https://laut.fm'],
   ['SomaFM', 'https://somafm.com'],
   ['RadioKing', 'https://www.radioking.com'],
+  ['Icecast', 'https://dir.xiph.org'],
+  ['Radio Paradise', 'https://radioparadise.com'],
   ['GeoNames', 'https://www.geonames.org'],
 ] as const;
 
@@ -71,6 +78,7 @@ export default function SettingsMenu({
   const { t } = i18n;
   const { theme, locale, start, tuningNoise, touch, update } = useSettings();
   const info = useCatalogInfo().data;
+  const way = useInstall((s) => s.way);
   const newer = useUpdate((s) => s.apply);
   const playing = usePlayer((s) => s.station !== null);
   const hasKeyboard = useMedia('(pointer: fine)');
@@ -215,6 +223,16 @@ export default function SettingsMenu({
               </dl>
             </Row>
           )}
+          {way === 'ask' && (
+            <Button className="w-full" onClick={() => void install()}>
+              <DownloadSimple weight="bold" /> {t('install.do')}
+            </Button>
+          )}
+          {way === 'apple' && (
+            <p className="flex items-start gap-3 text-sm text-pretty text-muted">
+              <Export className="mt-0.5 shrink-0 text-lg text-text" /> {t('install.apple')}
+            </p>
+          )}
           <Popover.Close asChild>
             <Link
               to="/evolution"
@@ -231,6 +249,14 @@ export default function SettingsMenu({
               {t('settings.privacy')} <ArrowRight className="text-muted" />
             </Link>
           </Popover.Close>
+          <a
+            href={problemUrl()}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="flex items-center justify-between text-[15px] hover:underline"
+          >
+            {t('settings.problem')} <ArrowSquareOut className="text-muted" />
+          </a>
           {info && (
             <p className="border-t border-line pt-4 text-xs leading-relaxed text-pretty text-faint">
               {i18n.count('stations', info.manifest.total)},{' '}

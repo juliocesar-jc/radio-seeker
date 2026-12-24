@@ -1,8 +1,10 @@
 import { Compass, WarningCircle } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
+import { useEffect } from 'react';
 import { useI18n } from '@/i18n';
 import { buttonStyles } from '@/ui/button';
 import { Empty } from '@/ui/empty';
+import { problemUrl, recordError } from './errors';
 import { usePage } from './use-page';
 
 export function NotFound() {
@@ -21,12 +23,16 @@ export function NotFound() {
 }
 
 /** Plain links on purpose: after a crash, a fresh page is the safest way out. */
-export function Failure() {
+export function Failure({ error }: { error: unknown }) {
   const { t } = useI18n();
+  useEffect(() => recordError(error), [error]);
   return (
     <Empty icon={<WarningCircle />} title={t('app.failure')} hint={t('app.failureHint')}>
       <a href="/" className={buttonStyles('solid')}>
         {t('app.restart')}
+      </a>
+      <a href={problemUrl()} target="_blank" rel="noreferrer noopener" className={buttonStyles()}>
+        {t('settings.problem')}
       </a>
     </Empty>
   );

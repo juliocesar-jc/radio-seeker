@@ -429,6 +429,10 @@ export const pt = {
   'tv.title': 'Modo TV',
   'tv.pick': 'Escolha uma rádio',
   'tv.favorites': 'Suas favoritas',
+  'install.do': 'Instalar o app',
+  'install.apple':
+    'Para instalar: no Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.',
+  'settings.problem': 'Relatar um problema',
   'genre.news': 'Notícias',
   'genre.talk': 'Conversa',
   'genre.sports': 'Esportes',

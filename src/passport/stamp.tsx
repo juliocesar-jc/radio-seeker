@@ -12,7 +12,7 @@ export function Stamp({ stamp, order }: { stamp: StampData; order: number }) {
   const seed = hash(stamp.country + stamp.country);
   const name = i18n.country(stamp.country);
   const date = new Date(stamp.at);
-  const kind = (seed >> 11) % 4;
+  const kind = (seed >>> 11) % 4;
   const path = useId();
   const upper = name.toLocaleUpperCase();
   return (
@@ -20,8 +20,8 @@ export function Stamp({ stamp, order }: { stamp: StampData; order: number }) {
       className="stamp"
       style={
         {
-          '--ink': INKS[(seed >> 3) % INKS.length],
-          '--lean': `${((seed >> 7) % 15) - 7}deg`,
+          '--ink': INKS[(seed >>> 3) % INKS.length],
+          '--lean': `${((seed >>> 7) % 15) - 7}deg`,
           '--order': Math.min(order, 24),
         } as CSSProperties
       }
@@ -68,7 +68,7 @@ export function Stamp({ stamp, order }: { stamp: StampData; order: number }) {
             y="51"
             className="stamp-name"
             textAnchor="middle"
-            fontSize={Math.min(15, 126 / upper.length)}
+            fontSize={Math.min(15, (kind === 1 ? 126 : 104) / upper.length)}
           >
             {upper}
           </text>

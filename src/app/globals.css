@@ -963,6 +963,7 @@ html:active-view-transition-type(station, station-back) {
   line-height: 1.12;
   color: #fff;
   text-wrap: balance;
+  hyphens: auto;
   background: rgb(8 10 22 / 0.9);
 }
 
@@ -1334,6 +1335,18 @@ html:active-view-transition-type(station, station-back) {
   opacity: 0.75;
 }
 
+@media (orientation: portrait) {
+  .tv-name,
+  .tv-line {
+    max-width: 90vw;
+  }
+
+  .tv-name {
+    font-size: 7.5vw;
+    white-space: normal;
+  }
+}
+
 /* Nobody is choosing: only the sky, the hour and the sound stay. */
 .tv.is-away .tv-rails {
   translate: 0 45vh;
@@ -1341,6 +1354,11 @@ html:active-view-transition-type(station, station-back) {
 
 .tv.is-away .tv-head {
   translate: 0 8vh;
+}
+
+/* One thing at a time: the guide waits for the note in front of it to go. */
+body:has(.toaster > *) .guide {
+  visibility: hidden;
 }
 
 /* A knob of an amplifier, with its marks around. */

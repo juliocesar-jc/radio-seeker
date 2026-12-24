@@ -431,6 +431,10 @@ export const es: Messages = {
   'tv.title': 'Modo TV',
   'tv.pick': 'Elige una radio',
   'tv.favorites': 'Tus favoritas',
+  'install.do': 'Instalar la app',
+  'install.apple':
+    'Para instalar: en Safari, toca Compartir y luego “Añadir a pantalla de inicio”.',
+  'settings.problem': 'Informar de un problema',
   'genre.news': 'Noticias',
   'genre.talk': 'Conversación',
   'genre.sports': 'Deportes',

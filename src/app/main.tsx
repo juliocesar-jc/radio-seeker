@@ -5,6 +5,8 @@ import { openCatalog } from '@/catalog/client';
 import { loadLocaleOrEnglish } from '@/i18n';
 import { useSettings } from '@/settings/store';
 import './globals.css';
+import { watchErrors } from './errors';
+import { watchInstall, watchLaunches } from './install';
 import { keepCatalogOffline } from './offline';
 import { router } from './router';
 import { watchUpdates } from './update';
@@ -12,7 +14,10 @@ import { watchUpdates } from './update';
 // Start the only large download before React even renders.
 openCatalog().catch(() => {});
 keepCatalogOffline();
+watchErrors();
 watchUpdates();
+watchInstall();
+watchLaunches();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
