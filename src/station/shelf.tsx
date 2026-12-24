@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useDeferredValue, useRef, useState } from 'react';
 import type { Filters } from '@/catalog/filters';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
@@ -9,6 +9,8 @@ import { usePlayer } from '@/player/store';
 import { IconButton } from '@/ui/button';
 import { StationCard, StationCardSkeleton } from './station-card';
 
+/** Fills the widest screen. The rest of the row comes in right after, without holding the page. */
+const IN_SIGHT = 8;
 const SKELETONS = Array.from({ length: 8 }, (_, i) => i);
 
 export function ShelfHeader({
@@ -69,6 +71,7 @@ export function Shelf({
   // Coming back to the page is not news: what was already here stays put.
   const [initial] = useState(stations ? swapKey : null);
   const entering = swapKey !== undefined && swapKey !== initial;
+  const whole = useDeferredValue(true, false);
   if (stations?.length === 0) return null;
 
   const scroll = (direction: 1 | -1) => {
@@ -95,15 +98,17 @@ export function Shelf({
         )}
       >
         {stations
-          ? stations.map((station, i) => (
-              <StationCard
-                key={swapKey === undefined ? station.id : `${swapKey}-${station.id}`}
-                enterDelay={entering ? Math.min(i, 8) * 25 : undefined}
-                station={station}
-                badge={badge?.(station)}
-                onPlay={() => toggle(station, stations)}
-              />
-            ))
+          ? stations
+              .slice(0, whole ? undefined : IN_SIGHT)
+              .map((station, i) => (
+                <StationCard
+                  key={swapKey === undefined ? station.id : `${swapKey}-${station.id}`}
+                  enterDelay={entering ? Math.min(i, 8) * 25 : undefined}
+                  station={station}
+                  badge={badge?.(station)}
+                  onPlay={() => toggle(station, stations)}
+                />
+              ))
           : SKELETONS.map((i) => <StationCardSkeleton key={i} />)}
       </div>
     </section>
