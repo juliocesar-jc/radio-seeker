@@ -4,6 +4,7 @@ import {
   MagnifyingGlass,
   Minus,
   Plus,
+  SunHorizon,
   X,
 } from '@phosphor-icons/react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
@@ -15,6 +16,7 @@ import type { Place, Station } from '@/catalog/format';
 import { GENRE_IDS } from '@/catalog/genres';
 import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { Dial } from '@/dial/dial';
+import { useRoom } from '@/focus/store';
 import { useI18n } from '@/i18n';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop, useIsFlat, useMedia } from '@/lib/use-media';
@@ -31,6 +33,8 @@ import { HoverLabel, setHover } from './hover';
 import { MapCredits } from './map-credits';
 import { PANEL_WIDTH, PlacePanel } from './place-panel';
 import { Backdrop } from './starfield';
+import { nextStop, stopTour, useTour } from './tour';
+import { TourBar } from './tour-bar';
 
 /** Best guess of where the listener is without asking: the busiest place in their time zone. */
 function homeOf(places: Place[], totals: Int32Array): { lat: number; lon: number } {
@@ -83,6 +87,8 @@ export function GlobePage() {
   const status = usePlayer((s) => s.status);
   const play = usePlayer((s) => s.play);
   const expanded = usePlayer((s) => s.expanded);
+  const tour = useTour((s) => s.tour);
+  const inRoom = useRoom((s) => s.open);
 
   const filterKey = JSON.stringify([filters, position]);
   const view = useQuery(filterKey, () => catalog.placeCounts(filters, position));
@@ -111,7 +117,8 @@ export function GlobePage() {
     setOpen(null);
     // Wait for the map to exist when arriving from another page.
     const timer = setTimeout(() => {
-      if (target.station.place) globe.current?.flyTo(target.station.place, 5, target.whirl);
+      if (target.station.place)
+        globe.current?.flyTo(target.station.place, target.zoom, target.whirl);
       useFocus.setState({ target: null });
     }, 60);
     return () => clearTimeout(timer);
@@ -175,7 +182,7 @@ export function GlobePage() {
             playing={status === 'idle' ? null : (station?.place ?? null)}
             signal={status === 'playing' ? 'on' : isActive(status) ? 'seeking' : 'off'}
             still={open !== null}
-            covered={expanded}
+            covered={expanded || inRoom}
             highlighted={passing?.place ?? open}
             offsetX={covered}
             sheet={open !== null && !isDesktop}
@@ -248,6 +255,18 @@ export function GlobePage() {
           <IconButton label={t('globe.locate')} onClick={() => void locate()}>
             <Crosshair />
           </IconButton>
+          <IconButton
+            label={t(tour ? 'tour.stop' : 'tour.start')}
+            aria-pressed={tour !== null}
+            className="aria-pressed:text-tuned!"
+            onClick={() => {
+              if (tour) return stopTour();
+              setOpen(null);
+              void nextStop().then((found) => found || showToast(t('tour.none')));
+            }}
+          >
+            <SunHorizon weight={tour ? 'fill' : 'regular'} />
+          </IconButton>
           {!roomy && <MapCredits />}
         </div>
       )}
@@ -274,12 +293,16 @@ export function GlobePage() {
             paddingLeft: covered + railed,
           }}
         >
-          {view.data && (
-            <p className="mb-2 text-center flat:hidden" aria-live="polite">
-              <span className="glass inline-block rounded-full px-3 py-1 text-[13px] font-medium text-muted">
-                <CountUp value={view.data.total} /> {t('globe.live')}
-              </span>
-            </p>
+          {tour ? (
+            <TourBar tour={tour} />
+          ) : (
+            view.data && (
+              <p className="mb-2 text-center flat:hidden" aria-live="polite">
+                <span className="glass inline-block rounded-full px-3 py-1 text-[13px] font-medium text-muted">
+                  <CountUp value={view.data.total} /> {t('globe.live')}
+                </span>
+              </p>
+            )
           )}
           {stations.length > 0 ? (
             // The front plate of the radio: solid, so names never fight with the map behind.
