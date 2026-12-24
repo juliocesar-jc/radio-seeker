@@ -211,7 +211,8 @@ export const StationArt = memo(function StationArt({
             src={station.logo}
             alt=""
             loading={large ? 'eager' : 'lazy'}
-            decoding="async"
+            // One already seen must be there from the first frame, or a flying cover starts out blank.
+            decoding={instant ? 'sync' : 'async'}
             referrerPolicy="no-referrer"
             draggable={false}
             className="size-full object-contain"
