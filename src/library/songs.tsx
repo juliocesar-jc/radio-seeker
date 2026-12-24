@@ -49,8 +49,8 @@ export function Songs() {
                     </Link>
                   </p>
                 </div>
-                <span className="flex shrink-0">
-                  <Lookup song={song} small />
+                <span className="flex shrink-0 gap-1.5">
+                  <Lookup song={song} />
                 </span>
                 <IconButton
                   size="sm"

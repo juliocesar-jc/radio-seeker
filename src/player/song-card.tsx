@@ -55,7 +55,7 @@ export function SongCard({ track }: { track: Track | null }) {
                 </motion.span>
               </AnimatePresence>
             </span>
-            <span className="flex shrink-0">
+            <span className="flex shrink-0 gap-1.5">
               <Lookup song={track} />
             </span>
           </motion.div>

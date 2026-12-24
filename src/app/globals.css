@@ -2143,59 +2143,29 @@ body:has(.globe-tools) .update-card {
 }
 
 .service {
-  position: relative;
   display: grid;
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
-  border-radius: 50%;
-  isolation: isolate;
   transition: transform 0.35s var(--ease-out-soft);
 }
 
-.service::before {
-  content: "";
-  position: absolute;
-  inset: 0.25rem;
-  z-index: -1;
-  border-radius: 50%;
-  background: var(--brand);
-  opacity: 0;
-  transition:
-    transform 0.45s var(--ease-out-soft),
-    opacity 0.45s;
+/* Both logos only keep their colours on pure black or white, with half their height left clear. */
+.service > img {
+  box-sizing: content-box;
+  width: 1.375rem;
+  height: 1.375rem;
+  padding: 0.6875rem;
+  border-radius: 0.85rem;
+  background: #000;
 }
 
-.service > svg {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-}
-
-/* The mark is a hole in a green disc: what shows through it is black, on any background. */
-.service > svg:not(:has(circle)) {
-  width: 2.35rem;
-  height: 2.35rem;
-  background: radial-gradient(#000 58%, transparent 59%);
-}
-
-.service.is-small > svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-.service.is-small > svg:not(:has(circle)) {
-  width: 1.75rem;
-  height: 1.75rem;
+:root[data-theme="light"] .service > img {
+  background: #fff;
 }
 
 .service:is(:hover, :focus-visible) {
-  transform: scale(1.1);
-}
-
-.service:is(:hover, :focus-visible)::before {
-  opacity: 0.28;
-  transform: scale(1.2);
+  transform: scale(1.08);
 }
 
 .service:active {
