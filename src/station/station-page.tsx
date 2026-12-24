@@ -115,16 +115,20 @@ function Details({ station }: { station: Station }) {
               >
                 <Button
                   kind="solid"
-                  className="h-13 px-7 text-base max-[360px]:px-3.5"
+                  className="h-13 px-7 text-base max-[360px]:px-3.5 max-[360px]:text-sm"
                   aria-label={label}
                   onClick={() => toggle(station, [station, ...(similar ?? [])])}
                 >
                   <PlayGlyph playing={active} className="text-xl" />
                   {t(active ? 'player.pause' : 'player.play')}
                 </Button>
-                <FavoriteButton station={station} size="lg" className="border border-line-strong" />
+                <FavoriteButton
+                  station={station}
+                  size="lg"
+                  className="border border-line-strong max-[360px]:size-11!"
+                />
                 <Button
-                  className="h-13 max-sm:w-13 max-sm:px-0"
+                  className="h-13 max-sm:w-13 max-sm:px-0 max-[360px]:size-11!"
                   aria-label={t('player.share')}
                   onClick={() => openShare(station)}
                 >
@@ -133,7 +137,7 @@ function Details({ station }: { station: Station }) {
                 </Button>
                 {place && (
                   <Button
-                    className="h-13 max-sm:w-13 max-sm:px-0"
+                    className="h-13 max-sm:w-13 max-sm:px-0 max-[360px]:size-11!"
                     aria-label={t('player.showOnGlobe')}
                     onClick={() =>
                       void navigate({ to: '/', search: {} }).then(() => flyTo(station))

@@ -7,6 +7,7 @@ import { hash, seeded } from '@/lib/hash';
 import { EASE_OUT, isCalm } from '@/lib/motion';
 import { hourAt, isDaylight, wrapHour } from '@/lib/sky';
 import { useNow } from '@/lib/use-now';
+import { Clock } from '@/ui/clock';
 import { Sky } from '@/ui/sky';
 
 /** A window over the city of the station: its clock, and its sky at this very minute. */
@@ -19,7 +20,7 @@ export function CityWindow({ place, className }: { place: Place; className?: str
   const sunX = useTransform(position, (at) => {
     const h = wrapHour(at);
     // The left side belongs to the words.
-    return 0.56 + (isDaylight(h) ? (h - 6) / 12 : wrapHour(h - 18) / 12) * 0.36;
+    return 0.73 + (isDaylight(h) ? (h - 6) / 12 : wrapHour(h - 18) / 12) * 0.19;
   });
 
   useEffect(() => {
@@ -73,7 +74,9 @@ export function CityWindow({ place, className }: { place: Place; className?: str
         ))}
       </svg>
       <figcaption className="relative p-5">
-        <span className="narrow block text-6xl leading-[0.85]">{i18n.time(now, place.tz)}</span>
+        <span className="narrow block text-6xl leading-[0.85]">
+          <Clock>{i18n.time(now, place.tz)}</Clock>
+        </span>
         <span className="mt-2 block text-[15px] font-semibold">{i18n.place(place)}</span>
       </figcaption>
     </figure>
