@@ -61,6 +61,15 @@ export interface BeaconLook {
 
 const rgba = (color: string, alpha: number) => `rgb(${color} / ${Math.max(0, alpha).toFixed(3)})`;
 
+/** Between two `r g b`. */
+const mix = (from: string, to: string, share: number) => {
+  const end = to.split(' ').map(Number);
+  return from
+    .split(' ')
+    .map((part, i) => Math.round(+part + ((end[i] ?? 0) - +part) * share))
+    .join(' ');
+};
+
 /** The tower lands, and the ground feels it: two rings that run away from its feet. */
 function shockwave(
   ctx: CanvasRenderingContext2D,
@@ -97,7 +106,7 @@ export function drawBeacon(
     time,
     scale,
     built = 1,
-    night = true,
+    night = 1,
   }: {
     signal: Signal;
     level: number;
@@ -105,8 +114,8 @@ export function drawBeacon(
     scale: number;
     /** From 0, only the ground, to 1. */
     built?: number;
-    /** The sun is down where it stands. */
-    night?: boolean;
+    /** From 0, full day where it stands, to 1. */
+    night?: number;
   },
 ) {
   const { east, north } = pose;
@@ -124,7 +133,7 @@ export function drawBeacon(
     ctx.transform(east[0], east[1], north[0], north[1], 0, 0);
     // The lights of a crowded region step back, or the tower would get lost among them.
     const clearing = ctx.createRadialGradient(0, 0, 0, 0, 0, reach * 1.25);
-    const land = look.ground[night ? 1 : 0];
+    const land = mix(look.ground[0], look.ground[1], night);
     clearing.addColorStop(0, rgba(land, 0.86 * built));
     clearing.addColorStop(0.5, rgba(land, 0.66 * built));
     clearing.addColorStop(1, rgba(land, 0));

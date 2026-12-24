@@ -801,7 +801,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       }
       return Math.min(1, (performance.now() - raised.current.at) / RAISE_MS);
     };
-    const night = sunAltitude(sunPosition(new Date()), playing.lat, playing.lon) < 0;
+    const night = darkness(sunAltitude(sunPosition(new Date()), playing.lat, playing.lon));
     let frame = 0;
     let level = 0;
     const draw = () => {
