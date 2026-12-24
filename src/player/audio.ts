@@ -12,6 +12,8 @@ export interface AudioEvents {
 }
 
 const CONNECT_TIMEOUT = 14_000;
+/** For an HTTPS address nobody promised us. */
+const GUESS_TIMEOUT = 6_000;
 const MAX_RECONNECTS = 4;
 const HEALTHY_AFTER = 60_000;
 const BELL_SECONDS = 10 * 60;
@@ -103,7 +105,12 @@ export function createAudio(events: AudioEvents) {
   }
 
   /** Resolves once sound is coming out, rejects with the reason otherwise. */
-  function connect(element: HTMLAudioElement, url: string, hls: boolean): Promise<void> {
+  function connect(
+    element: HTMLAudioElement,
+    url: string,
+    hls: boolean,
+    patience = CONNECT_TIMEOUT,
+  ): Promise<void> {
     return new Promise((resolve, reject) => {
       const cleanups: (() => void)[] = [];
       const listen = (type: string, handler: () => void) => {
@@ -124,7 +131,7 @@ export function createAudio(events: AudioEvents) {
       };
       const fail = (reason: AudioFailure) => settle(() => reject(reason));
 
-      const timer = setTimeout(() => fail('timeout'), CONNECT_TIMEOUT);
+      const timer = setTimeout(() => fail('timeout'), patience);
       cleanups.push(() => clearTimeout(timer));
       listen('playing', () => settle(resolve));
       listen('error', () => fail('offline'));
@@ -178,7 +185,7 @@ export function createAudio(events: AudioEvents) {
     for (const element of attempts) {
       try {
         active = element;
-        await connect(element, url, hls);
+        await connect(element, url, hls, blockedByBrowser ? GUESS_TIMEOUT : undefined);
         if (current !== session) return;
         watch(station, element, current);
         events.onPlaying();
