@@ -1,16 +1,29 @@
-import { useMemo } from 'react';
 import { cityName } from '@/catalog/city-names';
 import type { Place } from '@/catalog/format';
 import { useSettings } from '@/settings/store';
-import { en } from './en';
-import { es } from './es';
 import type { Locale } from './locales';
-import { type MessageKey, type Messages, pt } from './pt';
+import type { MessageKey, Messages } from './pt';
 
 export type { Locale } from './locales';
 export { LOCALES } from './locales';
 
-const MESSAGES: Record<Locale, Messages> = { pt, en, es };
+/** Nobody reads the app in two languages at once: each one is a file of its own. */
+const FILES: Record<Locale, () => Promise<Messages>> = {
+  pt: () => import('./pt').then((m) => m.pt),
+  en: () => import('./en').then((m) => m.en),
+  es: () => import('./es').then((m) => m.es),
+};
+const loaded = new Map<Locale, Messages>();
+
+/** Has to be done before anything is shown in this language. */
+export async function loadLocale(locale: Locale): Promise<void> {
+  if (!loaded.has(locale)) loaded.set(locale, await FILES[locale]());
+}
+
+export async function changeLocale(locale: Locale): Promise<void> {
+  await loadLocale(locale);
+  useSettings.getState().update({ locale });
+}
 
 /** Regional variants decide number, date and name formats. */
 const FORMAT_LOCALE: Record<Locale, string> = { pt: 'pt-BR', en: 'en', es: 'es' };
@@ -25,8 +38,7 @@ export type Vars = Record<string, string | number>;
 const fill = (message: string, vars: Vars = {}) =>
   message.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ''));
 
-export function createI18n(locale: Locale) {
-  const messages = MESSAGES[locale];
+function create(locale: Locale, messages: Messages) {
   const format = FORMAT_LOCALE[locale];
   const number = new Intl.NumberFormat(format);
   const compact = new Intl.NumberFormat(format, { notation: 'compact', maximumFractionDigits: 1 });
@@ -86,9 +98,21 @@ export function createI18n(locale: Locale) {
   };
 }
 
-export type I18n = ReturnType<typeof createI18n>;
+export type I18n = ReturnType<typeof create>;
+
+const ready = new Map<Locale, I18n>();
+
+/** Made once per language: its formatters are the slow part, and every component needs them. */
+export function createI18n(locale: Locale): I18n {
+  const known = ready.get(locale);
+  if (known) return known;
+  const messages = loaded.get(locale);
+  if (!messages) throw new Error(`Language not loaded: ${locale}`);
+  const i18n = create(locale, messages);
+  ready.set(locale, i18n);
+  return i18n;
+}
 
 export function useI18n(): I18n {
-  const locale = useSettings((s) => s.locale);
-  return useMemo(() => createI18n(locale), [locale]);
+  return createI18n(useSettings((s) => s.locale));
 }

@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { GENRE_IDS } from '@/catalog/genres';
 import { en } from './en';
 import { es } from './es';
-import { createI18n } from './index';
-import { detectLocale } from './locales';
+import { createI18n, loadLocale } from './index';
+import { detectLocale, LOCALES } from './locales';
 import { type MessageKey, pt } from './pt';
 
 const placeholders = (text: string) => [...text.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
@@ -20,6 +20,8 @@ describe('dictionaries', () => {
 });
 
 describe('formatting', () => {
+  beforeAll(() => Promise.all(LOCALES.map((l) => loadLocale(l.id))));
+
   it('pluralises and formats numbers per locale', () => {
     expect(createI18n('pt').count('stations', 1)).toBe('1 rádio');
     expect(createI18n('pt').count('stations', 79241)).toBe('79.241 rádios');
