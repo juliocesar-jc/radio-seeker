@@ -15,6 +15,7 @@ import { SOURCE_NAMES } from '@/search/filter-panel';
 import { Button, buttonStyles } from '@/ui/button';
 import { Empty } from '@/ui/empty';
 import { StationArt, stationHue } from '@/ui/station-art';
+import { knownStation } from './flight';
 import { Shelf } from './shelf';
 import { FavoriteButton, PlayGlyph, StationOrigin, usePlayLabel } from './station-bits';
 
@@ -22,7 +23,9 @@ import { FavoriteButton, PlayGlyph, StationOrigin, usePlayLabel } from './statio
 function findLocally(id: string): Station | null {
   const { favorites, recents } = useLibrary.getState();
   const { station, queue } = usePlayer.getState();
-  return [station, ...queue, ...favorites, ...recents].find((s) => s?.id === id) ?? null;
+  return (
+    [station, ...queue, ...favorites, ...recents].find((s) => s?.id === id) ?? knownStation(id)
+  );
 }
 
 export function StationPage() {

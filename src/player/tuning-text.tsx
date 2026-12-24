@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
+import { EASE_OUT_CSS, isCalm } from '@/lib/motion';
 
 const TEAR_MS = 200;
 
@@ -15,18 +16,25 @@ export function TuningText({
 }) {
   const [torn, setTorn] = useState(false);
   const waited = useRef(tuning);
+  const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const locked = waited.current && !tuning;
     waited.current = tuning;
     if (!locked) return;
     setTorn(true);
+    // The name was narrow, off the station, and comes into tune.
+    if (!isCalm())
+      ref.current?.animate(
+        { transform: ['scaleX(.78)', 'none'], opacity: [0.55, 1] },
+        { duration: 380, easing: EASE_OUT_CSS },
+      );
     const timer = setTimeout(() => setTorn(false), TEAR_MS);
     return () => clearTimeout(timer);
   }, [tuning]);
 
   return (
-    <span className={clsx('tuning', className)}>
+    <span ref={ref} className={clsx('tuning', className)}>
       {children}
       {torn && (
         <>

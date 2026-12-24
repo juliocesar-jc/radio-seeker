@@ -1,10 +1,12 @@
 import clsx from 'clsx';
 import type { Station } from '@/catalog/format';
 import { genresOf } from '@/catalog/genres';
+import { throwArt } from '@/dock/throw-art';
 import { useI18n } from '@/i18n';
 import { Equalizer } from '@/ui/equalizer';
 import { StationArt } from '@/ui/station-art';
 import { FavoriteButton, PlayGlyph, StationOrigin, usePlayLabel } from './station-bits';
+import { useLanding } from './station-card';
 import { StationLink } from './station-link';
 
 export function StationRow({
@@ -18,6 +20,7 @@ export function StationRow({
 }) {
   const { t } = useI18n();
   const { active, status, label } = usePlayLabel(station);
+  const landing = useLanding(station.id);
   const genres = genresOf(station.genres).slice(0, 2);
   return (
     <article
@@ -28,11 +31,17 @@ export function StationRow({
     >
       <button
         type="button"
-        onClick={onPlay}
+        onClick={(event) => {
+          if (!active) throwArt(event.currentTarget);
+          onPlay();
+        }}
         aria-label={label}
         className="relative size-15 shrink-0 overflow-hidden rounded-2xl active:scale-96 after:absolute after:-inset-2"
       >
-        <StationArt station={station} className="size-full" />
+        <StationArt
+          station={station}
+          className={clsx('size-full', landing && '[view-transition-name:station-art]')}
+        />
         <span
           className={clsx(
             'absolute inset-0 grid place-items-center bg-black/50 text-white transition-opacity',

@@ -244,6 +244,19 @@
 
 .tuning {
   position: relative;
+  display: inline-block;
+  max-width: 100%;
+  transform-origin: left;
+}
+
+.text-center .tuning {
+  transform-origin: center;
+}
+
+@media (min-width: 1024px) {
+  .player-room .tuning {
+    transform-origin: left;
+  }
 }
 
 /* One quick tear at the moment the sound arrives; before that the name holds still. */
@@ -358,10 +371,91 @@
   background: oklch(0.88 0.06 var(--hue));
 }
 
-/* Artwork travels from the card to the page of the station. */
+/* Artwork travels from the card to the page of the station, and back. */
 ::view-transition-group(station-art) {
-  animation-duration: 0.45s;
+  animation-duration: 0.44s;
   animation-timing-function: var(--ease-out-soft);
+}
+
+::view-transition-image-pair(station-art) {
+  overflow: clip;
+  border-radius: 36px;
+  animation: corners 0.44s var(--ease-out-soft);
+}
+
+::view-transition-old(station-art),
+::view-transition-new(station-art) {
+  width: 100%;
+  height: 100%;
+  animation-duration: 0.12s;
+}
+
+@keyframes corners {
+  from {
+    border-radius: 20px;
+  }
+}
+
+html:active-view-transition-type(station-back) {
+  &::view-transition-group(station-art) {
+    animation-duration: 0.34s;
+  }
+
+  &::view-transition-image-pair(station-art) {
+    border-radius: 20px;
+    animation: corners-back 0.34s var(--ease-out-soft);
+  }
+}
+
+@keyframes corners-back {
+  from {
+    border-radius: 36px;
+  }
+}
+
+html:active-view-transition-type(station, station-back) {
+  &::view-transition {
+    /* The page underneath already answers. */
+    pointer-events: none;
+  }
+
+  &::view-transition-old(root) {
+    animation: leave 0.1s linear forwards;
+  }
+
+  &::view-transition-new(root) {
+    animation: appear 0.2s 0.05s linear backwards;
+  }
+
+  .dock-shell {
+    view-transition-name: dock;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* On its way from a card to the dock. */
+.thrown {
+  position: fixed;
+  z-index: 45;
+  pointer-events: none;
+}
+
+.thrown > * {
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  transform-origin: top left;
 }
 
 /* One flat colour from the station, and everything else derived from it. */
@@ -383,7 +477,8 @@
 .player-ring {
   border-color: var(--ridge);
   opacity: calc((0.55 - var(--ring) * 0.13) * min(1, var(--level, 0) * 3));
-  transform: scale(calc(1 + var(--level, 0) * var(--ring) * 0.16));
+  /* The outermost one stops short of the name of the station. */
+  transform: scale(calc(1 + var(--level, 0) * var(--ring) * 0.035));
 }
 
 @property --zenith {

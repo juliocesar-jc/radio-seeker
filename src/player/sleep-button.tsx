@@ -15,6 +15,7 @@ export function SleepButton() {
   const { t } = useI18n();
   const sleepAt = usePlayer((s) => s.sleepAt);
   const sleepIn = usePlayer((s) => s.sleepIn);
+  const sleepFor = usePlayer((s) => s.sleepFor);
   const now = useNow();
   const left = sleepAt ? Math.max(1, Math.ceil((sleepAt - now.getTime()) / 60_000)) : null;
   return (
@@ -24,6 +25,23 @@ export function SleepButton() {
           label={left ? t('player.sleepLeft', { n: left }) : t('player.sleep')}
           className={clsx('relative', left && 'text-tuned')}
         >
+          {left && (
+            // Empties as the time runs out.
+            <svg viewBox="0 0 44 44" aria-hidden="true" className="absolute inset-0 -rotate-90">
+              <circle
+                cx="22"
+                cy="22"
+                r="20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                pathLength="1"
+                strokeDasharray={`${Math.min(1, left / Math.max(1, sleepFor))} 1`}
+                className="transition-[stroke-dasharray] duration-1000"
+              />
+            </svg>
+          )}
           <MoonStars weight={left ? 'fill' : 'regular'} />
           {left && (
             <span className="narrow absolute right-0 bottom-0.5 text-[11px] leading-none">

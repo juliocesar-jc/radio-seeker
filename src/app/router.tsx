@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router';
 import { parseFilters } from '@/catalog/filters';
 import { useSettings } from '@/settings/store';
+import { flightTypes } from '@/station/flight';
 import { Failure, NotFound } from './problems';
 import { parseSearch, stringifySearch } from './search-params';
 import { Shell } from './shell';
@@ -70,6 +71,10 @@ export const router = createRouter({
   defaultPreload: 'intent',
   defaultErrorComponent: Failure,
   scrollRestoration: true,
+  // Without types every visit would be a transition, and most have nothing to carry over.
+  defaultViewTransition: globalThis.CSS?.supports?.('selector(:active-view-transition-type(a))')
+    ? { types: flightTypes }
+    : false,
   // Cleaned before the router sees it: it hands raw values to the pages next to validated ones.
   parseSearch: (search) => parseFilters(parseSearch(search)) as Record<string, unknown>,
   stringifySearch,

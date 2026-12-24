@@ -1,8 +1,10 @@
 import clsx from 'clsx';
-import type { KeyboardEvent } from 'react';
+import { type KeyboardEvent, useEffect, useState } from 'react';
 import type { Station } from '@/catalog/format';
+import { throwArt } from '@/dock/throw-art';
 import { Equalizer } from '@/ui/equalizer';
 import { StationArt } from '@/ui/station-art';
+import { claimReturn } from './flight';
 import { FavoriteButton, PlayGlyph, StationOrigin, usePlayLabel } from './station-bits';
 import { StationLink } from './station-link';
 
@@ -27,6 +29,17 @@ function moveBetweenCards(event: KeyboardEvent<HTMLElement>) {
   next?.focus();
 }
 
+/** True for the moment the artwork flies back from the page of the station. */
+export function useLanding(id: string): boolean {
+  const [landing, setLanding] = useState(() => claimReturn(id));
+  useEffect(() => {
+    if (!landing) return;
+    const timer = setTimeout(() => setLanding(false), 700);
+    return () => clearTimeout(timer);
+  }, [landing]);
+  return landing;
+}
+
 export function StationCard({
   station,
   onPlay,
@@ -42,6 +55,7 @@ export function StationCard({
   enterDelay?: number;
 }) {
   const { active, status, label } = usePlayLabel(station);
+  const landing = useLanding(station.id);
   return (
     <article
       onKeyDown={moveBetweenCards}
@@ -54,13 +68,19 @@ export function StationCard({
     >
       <button
         type="button"
-        onClick={onPlay}
+        onClick={(event) => {
+          if (!active) throwArt(event.currentTarget);
+          onPlay();
+        }}
         aria-label={label}
         className="relative block aspect-square w-full overflow-hidden rounded-2xl transition-transform duration-300 ease-out-soft active:scale-98"
       >
         <StationArt
           station={station}
-          className="size-full transition-transform duration-700 ease-out-soft group-hover:scale-105"
+          className={clsx(
+            'size-full transition-transform duration-700 ease-out-soft group-hover:scale-105',
+            landing && '[view-transition-name:station-art]',
+          )}
         />
         <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-black/10 ring-inset dark:ring-white/10" />
         <span

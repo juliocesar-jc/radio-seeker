@@ -170,6 +170,9 @@ const MIN_LOGO_PX = 56;
 /** Below this, a logo filling the big artwork would be a blur: it becomes a badge instead. */
 const MIN_LARGE_LOGO_PX = 220;
 
+/** Logos seen in this visit: shown at once from then on, instead of fading in again. */
+const seen = new Map<string, number>();
+
 export const StationArt = memo(function StationArt({
   station,
   className,
@@ -180,8 +183,13 @@ export const StationArt = memo(function StationArt({
   /** Shown alone at full size: loads first and needs a sharper logo. */
   large?: boolean;
 }) {
-  const [logo, setLogo] = useState<{ src: string; size: number } | null>(null);
-  const size = logo?.src === station.logo ? logo.size : null;
+  const [, setLoaded] = useState('');
+  const [instant] = useState(() => seen.has(station.logo));
+  const size = seen.get(station.logo) ?? null;
+  const settle = (value: number) => {
+    seen.set(station.logo, value);
+    setLoaded(station.logo);
+  };
   const loaded = size !== null && size >= MIN_LOGO_PX;
   const failed = size !== null && !loaded;
   const badge = large && loaded && size < MIN_LARGE_LOGO_PX;
@@ -192,7 +200,8 @@ export const StationArt = memo(function StationArt({
       {station.logo && !failed && (
         <div
           className={clsx(
-            'absolute overflow-hidden bg-white transition-opacity duration-500',
+            'absolute overflow-hidden bg-white',
+            !instant && 'transition-opacity duration-500',
             badge ? 'inset-[29%] rounded-[22%]' : 'inset-0',
             loaded ? 'opacity-100' : 'opacity-0',
           )}
@@ -207,9 +216,9 @@ export const StationArt = memo(function StationArt({
             draggable={false}
             className="size-full object-contain"
             onLoad={({ currentTarget: img }) =>
-              setLogo({ src: station.logo, size: Math.min(img.naturalWidth, img.naturalHeight) })
+              settle(Math.min(img.naturalWidth, img.naturalHeight))
             }
-            onError={() => setLogo({ src: station.logo, size: 0 })}
+            onError={() => settle(0)}
           />
         </div>
       )}

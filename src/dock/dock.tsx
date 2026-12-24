@@ -20,17 +20,16 @@ import { type RefObject, useLayoutEffect, useRef } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import type { MessageKey } from '@/i18n/pt';
+import { SPRINGS } from '@/lib/motion';
 import { useIsDesktop, useIsFlat } from '@/lib/use-media';
 import type { Track } from '@/player/now-playing';
 import { SleepButton } from '@/player/sleep-button';
 import { isActive, usePlayer } from '@/player/store';
 import { TuningText } from '@/player/tuning-text';
+import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, PlayGlyph, StationOrigin } from '@/station/station-bits';
 import { useSurprise } from '@/station/use-surprise';
 import { IconButton } from '@/ui/button';
-import { StationArt } from '@/ui/station-art';
-
-const spring = { type: 'spring', bounce: 0.16, duration: 0.5 } as const;
 
 const TABS: { to: '/' | '/discover' | '/search' | '/library'; label: MessageKey; icon: Icon }[] = [
   { to: '/', label: 'nav.globe', icon: GlobeHemisphereWest },
@@ -73,7 +72,9 @@ function Rail({ ref }: { ref: RefObject<HTMLElement | null> }) {
             onClick={() => setExpanded(true)}
             aria-label={`${t('player.expand')}: ${station.name}`}
           >
-            <StationArt station={station} className="size-11 rounded-2xl" />
+            <span data-now-art className="block">
+              <ArtSwitch station={station} className="size-11 rounded-xl" />
+            </span>
           </button>
           <PlayButton />
         </div>
@@ -94,32 +95,39 @@ export function Dock({ track }: { track: Track | null }) {
   if (isFlat) return <Rail ref={ref} />;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] sm:px-4 sm:pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-      <motion.section
+    <div className="dock-shell pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] sm:px-4 sm:pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      <section
         ref={ref}
-        layout
-        transition={spring}
         aria-label={t('player.region')}
         data-console
-        style={{ borderRadius: 30 }}
         className={clsx(
-          'glass pointer-events-auto',
+          'pointer-events-auto relative',
           isDesktop ? 'flex items-center gap-2 p-2' : 'w-full max-w-md p-1.5',
           isDesktop && station && 'w-full max-w-[1120px]',
         )}
       >
+        {/* Grows on its own layer: stretching the whole bar would squash what is on it. */}
+        <motion.div
+          aria-hidden="true"
+          layout={isDesktop}
+          transition={SPRINGS.move}
+          style={{ borderRadius: 28 }}
+          className="glass absolute inset-0"
+        />
         {isDesktop ? (
           <>
-            <Tabs />
+            <motion.div layout="position" transition={SPRINGS.move} className="relative">
+              <Tabs />
+            </motion.div>
             <AnimatePresence initial={false}>
               {station && (
                 <motion.div
                   key="player"
-                  layout="position"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
+                  initial={{ opacity: 0, x: 24 }}
+                  animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0 }}
-                  className="flex min-w-0 flex-1 items-center gap-1 border-l border-line pl-2"
+                  transition={{ ...SPRINGS.move, delay: 0.12 }}
+                  className="relative flex min-w-0 flex-1 items-center gap-1 border-l border-line pl-2"
                 >
                   <NowBar station={station} track={track} />
                   <Transport />
@@ -140,8 +148,8 @@ export function Dock({ track }: { track: Track | null }) {
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  transition={spring}
-                  className="overflow-hidden"
+                  transition={SPRINGS.move}
+                  className="relative overflow-hidden"
                 >
                   <div className="flex items-center gap-1 border-b border-line pb-1.5">
                     <NowBar station={station} track={track} />
@@ -151,10 +159,12 @@ export function Dock({ track }: { track: Track | null }) {
                 </motion.div>
               )}
             </AnimatePresence>
-            <Tabs />
+            <div className="relative">
+              <Tabs />
+            </div>
           </>
         )}
-      </motion.section>
+      </section>
     </div>
   );
 }
@@ -186,7 +196,7 @@ function Tabs() {
           <motion.span
             layoutId="tab"
             className="absolute inset-0 rounded-2xl bg-line"
-            transition={spring}
+            transition={SPRINGS.move}
           />
         )}
         <TabIcon
@@ -266,10 +276,11 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
     >
       <motion.span
         layoutId="now-art"
+        data-now-art
         className="relative size-12 shrink-0 overflow-hidden"
-        style={{ borderRadius: 18 }}
+        style={{ borderRadius: 12 }}
       >
-        <StationArt station={station} className="size-full" />
+        <ArtSwitch station={station} className="size-full" />
         {(status === 'connecting' || status === 'reconnecting') && (
           <span className="absolute inset-0 overflow-hidden bg-black/30">
             <span className="absolute inset-0 animate-[sweep_1.1s_infinite] bg-linear-to-r from-transparent via-white/60 to-transparent" />

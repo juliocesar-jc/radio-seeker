@@ -6,6 +6,7 @@ import {
   ShareNetwork,
 } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
+import clsx from 'clsx';
 import { AnimatePresence, motion, useDragControls } from 'motion/react';
 import { Dialog } from 'radix-ui';
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
@@ -17,9 +18,10 @@ import { useI18n } from '@/i18n';
 import { SPRINGS } from '@/lib/motion';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop } from '@/lib/use-media';
+import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
 import { IconButton } from '@/ui/button';
-import { StationArt, stationHue } from '@/ui/station-art';
+import { stationHue } from '@/ui/station-art';
 import { Horizon } from './horizon';
 import type { Track } from './now-playing';
 import { SleepButton } from './sleep-button';
@@ -28,6 +30,14 @@ import { TuningText } from './tuning-text';
 import { useShare } from './use-share';
 
 const EXIT_MS = 750;
+
+/** Long names get smaller instead of losing their end. */
+const titleSize = (name: string) =>
+  name.length <= 18
+    ? 'text-[clamp(1.6rem,5.2vw,3.4rem)]'
+    : name.length <= 34
+      ? 'text-[clamp(1.5rem,4.4vw,2.75rem)]'
+      : 'text-[clamp(1.3rem,3.6vw,2.25rem)]';
 
 export function NowPlayingSheet({ track }: { track: Track | null }) {
   const { t } = useI18n();
@@ -172,14 +182,19 @@ function Screen({
               className="relative size-full overflow-hidden"
               style={{ borderRadius: 36 }}
             >
-              <StationArt station={station} className="size-full" large />
+              <ArtSwitch station={station} className="size-full" large />
             </motion.div>
           </div>
         </div>
 
         <div className="flex w-full max-w-xl min-w-0 flex-col items-center max-lg:shrink-0 gap-[clamp(.75rem,2.4dvh,1.75rem)] text-center lg:items-start lg:text-left flat:w-auto flat:shrink! flat:items-start flat:text-left">
           <div className="w-full min-w-0">
-            <h2 className="wide line-clamp-2 text-[clamp(1.6rem,5.2vw,3.4rem)] leading-[1.04] text-balance [overflow-wrap:anywhere]">
+            <h2
+              className={clsx(
+                'wide line-clamp-3 leading-[1.04] text-balance [overflow-wrap:anywhere]',
+                titleSize(station.name),
+              )}
+            >
               <TuningText tuning={status === 'connecting'}>{station.name}</TuningText>
             </h2>
             <StationOrigin

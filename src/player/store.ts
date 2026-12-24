@@ -22,7 +22,11 @@ interface PlayerState {
   muted: boolean;
   /** Epoch in ms when the sleep timer ends. */
   sleepAt: number | null;
+  /** Minutes it was set for. */
+  sleepFor: number;
   expanded: boolean;
+  /** Side the station came from: 1 next, -1 previous, 0 from anywhere else. */
+  heading: -1 | 0 | 1;
   /** How many silent stations may still be skipped without asking. */
   detours: number;
 
@@ -73,6 +77,18 @@ const stopListening = () => {
   listening = [];
 };
 
+/** Which way the dial turns from one station of the list to another. */
+export function headingOf(
+  queue: Pick<Station, 'id'>[],
+  from: Pick<Station, 'id'> | null,
+  to: Pick<Station, 'id'>,
+): -1 | 0 | 1 {
+  const was = queue.findIndex((s) => s.id === from?.id);
+  const is = queue.findIndex((s) => s.id === to.id);
+  if (was < 0 || is < 0 || was === is) return 0;
+  return is > was ? 1 : -1;
+}
+
 const effectiveVolume = ({ volume, muted }: Pick<PlayerState, 'volume' | 'muted'>) =>
   muted ? 0 : volume;
 
@@ -86,13 +102,16 @@ export const usePlayer = create<PlayerState>()(
       volume: 0.8,
       muted: false,
       sleepAt: null,
+      sleepFor: 0,
       expanded: false,
+      heading: 0,
       detours: 0,
 
       play(station, queue) {
         stopListening();
         const known = queue ?? get().queue;
         set({
+          heading: headingOf(known, get().station, station),
           station,
           queue: known.some((s) => s.id === station.id) ? known : [station, ...known],
           status: 'connecting',
@@ -125,6 +144,8 @@ export const usePlayer = create<PlayerState>()(
         const at = queue.findIndex((s) => s.id === station?.id);
         const next = queue[(at + step + queue.length) % queue.length];
         if (next) play(next);
+        // Going round from the last to the first is still going forward.
+        set({ heading: step });
       },
 
       setVolume(volume) {
@@ -145,7 +166,7 @@ export const usePlayer = create<PlayerState>()(
         engine?.cancelFade();
         if (minutes === null) return set({ sleepAt: null });
         const ms = minutes * 60_000;
-        set({ sleepAt: Date.now() + ms });
+        set({ sleepAt: Date.now() + ms, sleepFor: minutes });
         sleepTimer = setTimeout(
           async () => {
             await engine?.fadeOut(FADE_SECONDS);

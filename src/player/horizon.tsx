@@ -3,6 +3,8 @@ import { useTheme } from '@/settings/theme';
 import { audio, usePlayer } from './store';
 
 const BANDS = 56;
+/** Frames without sound before the line is left at rest. */
+const PATIENCE = 120;
 
 /**
  * What is on air, drawn as the land under the sky of the player: bass in the middle, treble at the
@@ -37,6 +39,8 @@ export function Horizon({
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame = 0;
     let bass = 0;
+    let silent = 0;
+    let idle: ReturnType<typeof setTimeout> | undefined;
 
     /** While tuning, a single ripple runs along the carrier line, searching. */
     const ripple = (at: number) => {
@@ -48,11 +52,11 @@ export function Horizon({
 
     const draw = () => {
       const { width, height } = canvas;
-      const base = height - 1;
+      const base = height;
       const reach = height * 0.92;
       ctx.clearRect(0, 0, width, height);
-      ctx.beginPath();
-      ctx.moveTo(0, base);
+      const ridgeline = new Path2D();
+      ridgeline.moveTo(0, base);
       const points = BANDS * 2 - 1;
       let px = 0;
       let py = base;
@@ -62,20 +66,21 @@ export function Horizon({
         const sound = (levels[band] ?? 0) * Math.cos((band / BANDS) * (Math.PI / 2)) ** 0.5;
         // The far edges always rest on the ground.
         const y = base - Math.min(1, sound + ripple(i / (points - 1)) * 0.55) * reach;
-        ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+        ridgeline.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
         px = x;
         py = y;
       }
-      ctx.lineTo(width, base);
+      ridgeline.lineTo(width, base);
       ctx.fillStyle = land;
-      ctx.fill();
+      ctx.fill(ridgeline);
       ctx.strokeStyle = ridge;
       ctx.lineWidth = 2 * ratio;
-      ctx.stroke();
+      ctx.stroke(ridgeline);
     };
 
     const tick = () => {
       const real = playing && audio().spectrum(data);
+      silent = real ? 0 : silent + 1;
       let moving = 0;
       for (let i = 0; i < BANDS; i++) {
         // Pitch is logarithmic, and music has far more energy in the bass: spread one, tame the other.
@@ -91,8 +96,14 @@ export function Horizon({
       bass += ((levels[2] ?? 0) - bass) * 0.35;
       pulse.current?.style.setProperty('--level', bass.toFixed(3));
       draw();
-      // Silence needs no animation, and neither does a station that keeps its sound private.
-      if (playing || (seeking && !calm) || moving > 0.05) frame = requestAnimationFrame(tick);
+      // Silence needs no animation. A station that keeps its sound private is only asked now and then.
+      if ((seeking && !calm) || moving > 0.05 || (playing && silent < PATIENCE)) {
+        frame = requestAnimationFrame(tick);
+      } else if (playing) {
+        idle = setTimeout(() => {
+          frame = requestAnimationFrame(tick);
+        }, 1000);
+      }
     };
 
     const observer = new ResizeObserver(() => {
@@ -104,6 +115,7 @@ export function Horizon({
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(idle);
       observer.disconnect();
     };
   }, [playing, seeking, hue, theme, pulse]);

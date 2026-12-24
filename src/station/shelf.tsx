@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import type { Filters } from '@/catalog/filters';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
@@ -62,6 +62,9 @@ export function Shelf({
   const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const toggle = usePlayer((s) => s.toggle);
+  // Coming back to the page is not news: what was already here stays put.
+  const [initial] = useState(stations ? swapKey : null);
+  const entering = swapKey !== undefined && swapKey !== initial;
   if (stations?.length === 0) return null;
 
   const scroll = (direction: 1 | -1) => {
@@ -88,7 +91,7 @@ export function Shelf({
           ? stations.map((station, i) => (
               <StationCard
                 key={swapKey === undefined ? station.id : `${swapKey}-${station.id}`}
-                enterDelay={swapKey === undefined ? undefined : Math.min(i, 8) * 35}
+                enterDelay={entering ? Math.min(i, 8) * 35 : undefined}
                 station={station}
                 badge={badge?.(station)}
                 onPlay={() => toggle(station, stations)}
