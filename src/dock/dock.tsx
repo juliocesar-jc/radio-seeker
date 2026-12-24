@@ -272,6 +272,7 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
   const skip = usePlayer((s) => s.skip);
   const single = usePlayer((s) => s.queue.length < 2);
   const swiped = useRef(false);
+  const from = useRef(0);
   const ready = useRef(false);
   return (
     <motion.button
@@ -281,8 +282,17 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.35}
       dragDirectionLock
-      onPointerDown={() => {
+      onPointerDown={({ clientX }) => {
         swiped.current = false;
+        from.current = clientX;
+      }}
+      // On a slow phone a quick flick may be over before a single frame saw it as a drag.
+      onPointerUp={({ clientX, pointerType }) => {
+        const moved = clientX - from.current;
+        if (swiped.current || single || Math.abs(moved) <= SWIPE_PX) return;
+        if (pointerType === 'mouse' && !matchMedia('(pointer: coarse)').matches) return;
+        swiped.current = true;
+        skip(moved < 0 ? 1 : -1);
       }}
       onDragStart={() => {
         swiped.current = true;

@@ -19,8 +19,10 @@ test('a station marked as broken steps back, and comes back', async ({ page }) =
   await page.goto('/search?q=jazz');
   await main(page).locator('article a').first().click();
   await expect(page).toHaveURL(/\/station\//);
+  const broken = page.getByRole('button', { name: 'Não funciona?' });
+  await expect(broken).toBeVisible();
   const name = (await page.getByRole('heading', { level: 1 }).textContent()) ?? '';
-  await page.getByRole('button', { name: 'Não funciona?' }).click();
+  await broken.click();
   await expect(page.getByRole('status').filter({ hasText: 'não aparece mais' })).toContainText(
     name,
   );

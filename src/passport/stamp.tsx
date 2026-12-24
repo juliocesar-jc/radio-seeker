@@ -68,7 +68,7 @@ export function Stamp({ stamp, order }: { stamp: StampData; order: number }) {
             y="51"
             className="stamp-name"
             textAnchor="middle"
-            fontSize={Math.min(15, (kind === 1 ? 126 : 104) / upper.length)}
+            fontSize={Math.min(15, (kind === 1 ? 126 : 96) / upper.length)}
           >
             {upper}
           </text>
