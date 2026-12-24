@@ -143,7 +143,9 @@ for (const [name, width, height] of [
     await expect(room.getByText('Toquinho · Aquarela')).toBeVisible();
     await page.mouse.move(50, 50);
     const boxes = [];
-    for (const piece of [...(await room.getByRole('button').all()), room.locator('h2.wide')].slice(1)) {
+    for (const piece of [...(await room.getByRole('button').all()), room.locator('h2.wide')].slice(
+      1,
+    )) {
       const box = await piece.boundingBox();
       if (!box) continue;
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -173,4 +175,50 @@ test('keeps the heart on the artwork and dialogs on top of each other', async ({
   await expect(page.getByRole('dialog', { name: 'Leve esta rádio com você' })).toBeVisible();
   await page.keyboard.press('z');
   await expect(page.getByRole('dialog', { name: 'Modo foco' })).toHaveCount(0);
+});
+
+test('the alarm survives a reload and is heard with the player muted', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-23T06:40:00') });
+  await playSong(page);
+  await openPlayer(page);
+  const player = page.getByRole('dialog', { name: 'Tocando agora' });
+  await page.keyboard.press('m');
+  const timer = player.getByRole('button', { name: /dormir/i });
+  await timer.click();
+  await page.getByRole('menuitem', { name: 'Acordar com esta rádio' }).click();
+  await page.getByLabel('Hora de acordar').fill('06:45');
+  await page.getByRole('button', { name: 'Ligar despertador' }).click();
+  await expect(page.getByText('O despertador toca às 06:45.')).toBeVisible();
+  await expect(timer).toContainText('06:45');
+
+  await page.reload();
+  await expect(page.getByText(/Seu despertador das 06:45 continua ligado/)).toBeVisible();
+  await page.getByRole('button', { name: 'Certo' }).click();
+  await openPlayer(page);
+  await expect(player.getByText('Pausada')).toBeVisible();
+  await page.clock.runFor(6 * 60_000);
+  await expect(player.getByText('Ao vivo')).toBeVisible();
+  await expect(timer).not.toContainText('06:45');
+  const kept = await page.evaluate(() => [
+    localStorage.getItem('seeker:alarm'),
+    JSON.parse(localStorage.getItem('seeker:player') ?? '{}').state.muted,
+  ]);
+  expect(kept).toEqual([null, false]);
+});
+
+test('space pauses and the arrows tune as soon as the player opens', async ({ page }) => {
+  await playSong(page);
+  await openPlayer(page);
+  const player = page.getByRole('dialog', { name: 'Tocando agora' });
+  const name = player.locator('.tuning-name');
+  const first = await name.innerText();
+  await page.keyboard.press('Space');
+  await expect(player.getByText('Pausada')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(player.getByText('Ao vivo')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(name).not.toHaveText(first);
+  await player.getByRole('button', { name: 'Compartilhar' }).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(name).toHaveText(first);
 });
