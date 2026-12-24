@@ -1356,11 +1356,6 @@ html:active-view-transition-type(station, station-back) {
   translate: 0 8vh;
 }
 
-/* One thing at a time: the guide waits for the note in front of it to go. */
-body:has(.toaster > *) .guide {
-  visibility: hidden;
-}
-
 /* A knob of an amplifier, with its marks around. */
 .knob {
   position: relative;

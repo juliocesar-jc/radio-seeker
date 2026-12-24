@@ -22,6 +22,8 @@ export function showToast(message: string, actions: Toast['actions'] = []): numb
 export const hideToast = (id?: number) =>
   useToasts.setState(({ toast }) => (id === undefined || toast?.id === id ? { toast: null } : {}));
 
+export const useToastUp = () => useToasts(({ toast }) => toast !== null);
+
 export function Toaster() {
   const toast = useToasts((s) => s.toast);
 

@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n';
 import type { MessageKey } from '@/i18n/pt';
 import { SPRINGS } from '@/lib/motion';
 import { useSettings } from '@/settings/store';
+import { useToastUp } from '@/ui/toast';
 
 const STEPS: { icon: Icon; text: MessageKey }[] = [
   { icon: GlobeHemisphereWest, text: 'guide.spin' },
@@ -29,7 +30,9 @@ export function Guide() {
   const { t } = useI18n();
   const guide = useSettings((s) => s.guide);
   const update = useSettings((s) => s.update);
-  const step = STEPS[guide];
+  // One thing at a time: the guide waits for the note in front of it to go.
+  const noted = useToastUp();
+  const step = noted ? undefined : STEPS[guide];
   return (
     <AnimatePresence mode="popLayout" initial={false}>
       {step && (
