@@ -20,10 +20,22 @@ export function useShortcuts() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        isTyping(event.target)
+      )
+        return;
       const player = usePlayer.getState();
       const onControl =
         event.target instanceof HTMLElement && event.target.closest('button,a,[role=slider]');
+      // In the player the arrows are for the dial, wherever the focus is.
+      const arrowsTaken =
+        event.target instanceof HTMLElement &&
+        (event.target.closest('[role=slider],[role=menu]') !== null ||
+          (onControl && !event.target.closest('[data-player]')));
       // Covered pages stay still: only the player answers while a dialog is open.
       const covered = document.querySelector('[role=dialog]') !== null;
       if (covered && (event.key === '/' || event.key === 's')) return;
@@ -43,7 +55,7 @@ export function useShortcuts() {
           break;
         case 'ArrowLeft':
         case 'ArrowRight':
-          if (onControl || !player.station) return;
+          if (arrowsTaken || !player.station) return;
           player.skip(event.key === 'ArrowRight' ? 1 : -1);
           break;
         case '/':

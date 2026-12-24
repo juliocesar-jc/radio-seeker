@@ -19,6 +19,7 @@ import { useI18n } from '@/i18n';
 import { SPRINGS } from '@/lib/motion';
 import { titleSize } from '@/lib/title-size';
 import { useBackToClose } from '@/lib/use-back-to-close';
+import { useEasedHeight } from '@/lib/use-eased-height';
 import { useIsDesktop } from '@/lib/use-media';
 import { openShare } from '@/share/store';
 import { ArtSwitch } from '@/station/art-switch';
@@ -64,9 +65,12 @@ export function NowPlayingSheet({ track }: { track: Track | null }) {
               asChild
               forceMount
               aria-describedby={undefined}
-              onOpenAutoFocus={() => {
+              onOpenAutoFocus={(event) => {
                 const active = document.activeElement;
                 opener.current = active instanceof HTMLElement ? active : null;
+                // The screen itself, so that space pauses instead of pressing the first button.
+                event.preventDefault();
+                (event.currentTarget as HTMLElement).focus();
               }}
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
@@ -74,6 +78,8 @@ export function NowPlayingSheet({ track }: { track: Track | null }) {
               }}
             >
               <motion.div
+                data-player
+                tabIndex={-1}
                 className="fixed inset-0 z-50 overflow-hidden bg-bg outline-none"
                 drag={isDesktop ? false : 'y'}
                 dragListener={false}
@@ -119,6 +125,8 @@ function Screen({
     queue.findIndex((s) => s.id === station.id),
   );
   const place = station.place;
+  const name = useRef<HTMLHeadingElement>(null);
+  useEasedHeight(name, station.name);
 
   const statusText =
     status === 'playing'
@@ -189,6 +197,7 @@ function Screen({
         <div className="flex w-full max-w-xl min-w-0 flex-col items-center max-lg:shrink-0 gap-[clamp(.75rem,2.4dvh,1.75rem)] text-center lg:items-start lg:text-left flat:w-auto flat:shrink! flat:items-start flat:text-left">
           <div className="w-full min-w-0">
             <h2
+              ref={name}
               className={clsx(
                 'wide line-clamp-3 leading-[1.04] text-balance [overflow-wrap:anywhere]',
                 titleSize(station.name),
@@ -197,8 +206,9 @@ function Screen({
               <TuningText tuning={status === 'connecting'}>{station.name}</TuningText>
             </h2>
             <StationOrigin
+              key={place?.index ?? station.country}
               station={station}
-              className="mt-2.5 justify-center text-base text-muted lg:justify-start flat:justify-start!"
+              className="retuned mt-2.5 justify-center text-base text-muted lg:justify-start flat:justify-start!"
             />
             <div aria-live="polite">
               {track && (

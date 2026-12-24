@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EASE_OUT_CSS, isCalm } from '@/lib/motion';
 import { usePlayer } from './store';
 
@@ -26,6 +26,8 @@ export function TuningText({
   const text = useRef<HTMLSpanElement>(null);
 
   const shown = useRef(children);
+  // How the old name was set: the new one may be smaller, or break in other places.
+  const size = useRef<CSSProperties>({});
   const [leaving, setLeaving] = useState<string | null>(null);
   useLayoutEffect(() => {
     const before = shown.current;
@@ -43,6 +45,18 @@ export function TuningText({
     const timer = setTimeout(() => setLeaving(null), LEAVE_MS);
     return () => clearTimeout(timer);
   }, [children]);
+
+  useEffect(() => {
+    const element = text.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      const { fontSize } = getComputedStyle(element);
+      const width = `${element.offsetWidth + 1}px`;
+      size.current = { width, fontSize, '--old': width } as CSSProperties;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const locked = waited.current && !tuning;
@@ -64,7 +78,11 @@ export function TuningText({
       <span ref={text} className="tuning-name">
         {children}
       </span>
-      {leaving !== null && <Leaving key={leaving}>{leaving}</Leaving>}
+      {leaving !== null && (
+        <Leaving key={leaving} size={size.current}>
+          {leaving}
+        </Leaving>
+      )}
       {torn && (
         <>
           <span aria-hidden="true" className="tear">
@@ -79,7 +97,8 @@ export function TuningText({
   );
 }
 
-function Leaving({ children }: { children: string }) {
+function Leaving({ children, size }: { children: string; size: CSSProperties }) {
+  const [frozen] = useState(size);
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const side = usePlayer.getState().heading;
@@ -89,7 +108,7 @@ function Leaving({ children }: { children: string }) {
     );
   }, []);
   return (
-    <span ref={ref} aria-hidden="true" className="tuning-old">
+    <span ref={ref} aria-hidden="true" className="tuning-old" style={frozen}>
       {children}
     </span>
   );

@@ -64,6 +64,7 @@ export default function Room({ track }: { track: Track | null }) {
               }}
             >
               <motion.div
+                data-player
                 tabIndex={-1}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}

@@ -262,7 +262,25 @@
 
 .tuning-old {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+}
+
+.text-center .tuning-old {
+  left: 50%;
+  margin-left: calc(var(--old, 0px) / -2);
+}
+
+/* Arrives together with the new name of the station. */
+.retuned {
+  animation: appear 0.32s 0.07s var(--ease-out-soft) backwards;
+}
+
+@media (min-width: 1024px) {
+  .player-room .lg\:text-left .tuning-old {
+    left: 0;
+    margin-left: 0;
+  }
 }
 
 .text-center .tuning {
@@ -363,6 +381,42 @@
   height: 26px;
   border: 2px solid #fff;
   outline: 1.5px solid rgb(0 0 0 / 0.7);
+}
+
+.globe-target i:nth-child(2) {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--needle);
+  opacity: 0;
+}
+
+.is-landed i:nth-child(2) {
+  animation: land 0.7s var(--ease-out-soft);
+}
+
+@keyframes land {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+/* Covers the map's own name for the city. */
+.globe-target b:not(:empty) {
+  position: absolute;
+  top: calc(100% + 8px);
+  padding: 0.3rem 0.7rem;
+  border-radius: 99px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .globe-ping {
@@ -581,6 +635,18 @@ html:active-view-transition-type(station, station-back) {
   height: 100%;
   translate: -50% 0;
   background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.4) 48%);
+}
+
+/* The stations arrive after the page, and the city grows out of the ground. */
+.skyline {
+  transform-origin: bottom;
+  animation: grow 0.5s var(--ease-out-soft);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0.12);
+  }
 }
 
 .block-of-hour {
