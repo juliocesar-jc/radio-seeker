@@ -52,8 +52,15 @@ test('a favorite removed by mistake returns to its place', async ({ page }) => {
 });
 
 test('a station without HTTPS plays in a window of its own', async ({ page, context }) => {
-  await page.goto('/search?insecure=true&q=cadena+100');
-  await expect(main(page).getByText('HTTP', { exact: true }).first()).toBeVisible();
+  await page.goto('/search?insecure=true&country=ES');
+  await expect(main(page).locator('article').first()).toBeVisible();
+  // Every day a few more of them turn out to answer over HTTPS: look further down the list.
+  await expect(async () => {
+    await page.evaluate(() => scrollBy(0, innerHeight * 0.8));
+    await expect(main(page).getByText('HTTP', { exact: true }).first()).toBeVisible({
+      timeout: 400,
+    });
+  }).toPass();
   await main(page)
     .locator('article', { hasText: 'HTTP' })
     .first()

@@ -41,6 +41,9 @@ test('chooses stations by local hour', async ({ page }) => {
 test('focuses the search field with the slash key', async ({ page }) => {
   await page.goto('/library');
   await expect(page.getByRole('navigation').first()).toBeVisible();
-  await page.keyboard.press('/');
-  await expect(page.locator('#search-input')).toBeFocused();
+  // The bar is painted before the page listens to the keyboard.
+  await expect(async () => {
+    await page.keyboard.press('/');
+    await expect(page.locator('#search-input')).toBeFocused({ timeout: 1500 });
+  }).toPass();
 });
