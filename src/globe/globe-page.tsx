@@ -165,10 +165,18 @@ export function GlobePage() {
     if (open) globe.current?.flyTo(open);
   }, [open]);
 
+  const [locating, setLocating] = useState(false);
   const locate = async () => {
+    setLocating(true);
     const found = position ?? (await request());
-    if (found) globe.current?.flyTo(found, 6);
-    else showToast(t('filter.nearDenied'));
+    setLocating(false);
+    if (typeof found === 'object') globe.current?.flyTo(found, 6);
+    else if (found === 'denied') showToast(t('filter.nearDenied'));
+    else if (home) {
+      // The time zone knows less, but it is better than staying put.
+      globe.current?.flyTo(home, 5);
+      showToast(t('globe.locateGuess'));
+    }
   };
 
   if (info.error) return <CatalogError />;
@@ -286,8 +294,12 @@ export function GlobePage() {
           <IconButton label={t('globe.north')} onClick={() => globe.current?.reset()}>
             <GlobeHemisphereWest />
           </IconButton>
-          <IconButton label={t('globe.locate')} onClick={() => void locate()}>
-            <Crosshair />
+          <IconButton
+            label={t(locating ? 'globe.locating' : 'globe.locate')}
+            aria-busy={locating}
+            onClick={() => locating || void locate()}
+          >
+            <Crosshair className={locating ? 'animate-spin text-tuned' : undefined} />
           </IconButton>
           <IconButton
             label={t(tour ? 'tour.stop' : 'tour.start')}

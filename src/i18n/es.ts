@@ -39,6 +39,9 @@ export const es: Messages = {
   'globe.zoomIn': 'Acercar',
   'globe.zoomOut': 'Alejar',
   'globe.locate': 'Ir a donde estoy',
+  'globe.locating': 'Buscándote…',
+  'globe.locateGuess':
+    'Tu dispositivo no indicó su posición. Esto es una estimación por tu zona horaria.',
   'globe.north': 'Volver a ver el planeta',
   'globe.label': 'Globo con el origen de las radios',
   'globe.live': 'radios en el aire',
@@ -98,7 +101,9 @@ export const es: Messages = {
   'filter.near': 'Cerca de mí',
   'filter.nearValue': 'Hasta {n} km',
   'filter.nearOff': 'Cualquier distancia',
-  'filter.nearDenied': 'El navegador no compartió tu ubicación.',
+  'filter.nearDenied':
+    'El navegador bloqueó tu ubicación. Permítela en el icono junto a la dirección.',
+  'filter.nearUnknown': 'Tu dispositivo no supo indicar su posición.',
   'filter.nearPrivacy': 'Tu posición no sale de este dispositivo.',
   'filter.exact': 'Solo con ubicación exacta',
   'filter.insecure': 'Incluir radios sin HTTPS',

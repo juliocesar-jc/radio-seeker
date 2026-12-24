@@ -147,8 +147,11 @@ export function FilterPanel({
   const { position, request } = usePosition();
 
   const setNear = async (km: number | undefined) => {
-    if (km !== undefined && !position && !(await request()))
-      return showToast(t('filter.nearDenied'));
+    if (km !== undefined && !position) {
+      const found = await request();
+      if (typeof found === 'string')
+        return showToast(t(found === 'denied' ? 'filter.nearDenied' : 'filter.nearUnknown'));
+    }
     onChange({ near: km });
   };
 

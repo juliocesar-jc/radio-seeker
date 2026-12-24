@@ -38,6 +38,9 @@ export const pt = {
   'globe.zoomIn': 'Aproximar',
   'globe.zoomOut': 'Afastar',
   'globe.locate': 'Ir para onde estou',
+  'globe.locating': 'Procurando você…',
+  'globe.locateGuess':
+    'Seu aparelho não informou a posição. Este é o palpite pelo seu fuso horário.',
   'globe.north': 'Voltar à visão do planeta',
   'globe.label': 'Globo com a origem das rádios',
   'globe.live': 'rádios no ar',
@@ -96,7 +99,9 @@ export const pt = {
   'filter.near': 'Perto de mim',
   'filter.nearValue': 'Até {n} km',
   'filter.nearOff': 'Qualquer distância',
-  'filter.nearDenied': 'O navegador não liberou sua localização.',
+  'filter.nearDenied':
+    'O navegador bloqueou sua localização. Libere no cadeado ao lado do endereço.',
+  'filter.nearUnknown': 'Seu aparelho não soube informar a posição.',
   'filter.nearPrivacy': 'Sua posição não sai deste aparelho.',
   'filter.exact': 'Só com localização exata',
   'filter.insecure': 'Incluir rádios sem HTTPS',
