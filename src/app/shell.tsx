@@ -26,6 +26,7 @@ import { SettingsMenu } from '@/settings/settings-menu';
 import { useDocumentPreferences } from '@/settings/theme';
 import { closeShare, useSharing } from '@/share/store';
 import { showToast, Toaster } from '@/ui/toast';
+import { Tooltips } from '@/ui/tooltip';
 import { Logo } from './logo';
 import { useShortcuts } from './use-shortcuts';
 
@@ -145,6 +146,7 @@ export function Shell() {
         {inRoom && <Room track={track} />}
       </Suspense>
       <Toaster />
+      <Tooltips />
     </MotionConfig>
   );
 }

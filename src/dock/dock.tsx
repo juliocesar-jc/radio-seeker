@@ -26,6 +26,7 @@ import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
 import { useSurprise } from '@/station/use-surprise';
 import { IconButton } from '@/ui/button';
+import { tip } from '@/ui/tooltip';
 
 const TABS: { to: '/' | '/discover' | '/search' | '/library'; label: MessageKey; icon: Icon }[] = [
   { to: '/', label: 'nav.globe', icon: GlobeHemisphereWest },
@@ -182,7 +183,7 @@ function Tabs() {
         to={to}
         aria-label={t(label)}
         aria-current={active ? 'page' : undefined}
-        title={bare ? t(label) : undefined}
+        {...tip(bare ? t(label) : undefined, { shortcut: to === '/search' ? '/' : undefined })}
         className={clsx(
           'relative flex flex-col items-center justify-center rounded-2xl transition-colors',
           isFlat ? 'size-11' : isDesktop ? 'size-13' : 'h-14 flex-1 gap-0.5',
@@ -224,7 +225,7 @@ function Tabs() {
           void surprise();
         }}
         aria-label={t('nav.surpriseHint')}
-        title={t('nav.surpriseHint')}
+        {...tip(t('nav.surpriseHint'), { shortcut: 'S' })}
         className="group mx-1 grid size-13 shrink-0 flat:mx-0 flat:my-0.5 flat:size-11 place-items-center rounded-full bg-glow text-2xl text-on-glow transition-transform hover:scale-105 active:scale-96"
       >
         <DiceFive

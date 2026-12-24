@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import type { Station } from '@/catalog/format';
+import { tip } from '@/ui/tooltip';
 import { takeOff } from './flight';
 
 /** Goes to the page of a station, taking the artwork of the card or row along. */
@@ -19,7 +20,7 @@ export function StationLink({
     <Link
       to="/station/$id"
       params={{ id: station.id }}
-      title={station.name}
+      {...tip(station.name, { onlyIfCut: true })}
       className={className}
       tabIndex={tabIndex}
       onClick={(event) => {

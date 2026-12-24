@@ -150,6 +150,7 @@ export const en: Messages = {
   'player.volume': 'Volume',
   'player.mute': 'Mute',
   'player.unmute': 'Unmute',
+  'key.space': 'Space',
   'player.expand': 'Open now playing',
   'player.collapse': 'Close now playing',
   'player.favorite': 'Add to favorites',

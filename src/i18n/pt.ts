@@ -149,6 +149,7 @@ export const pt = {
   'player.volume': 'Volume',
   'player.mute': 'Silenciar',
   'player.unmute': 'Ativar som',
+  'key.space': 'Espaço',
   'player.expand': 'Abrir tela de reprodução',
   'player.collapse': 'Fechar tela de reprodução',
   'player.favorite': 'Adicionar às favoritas',

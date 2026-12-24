@@ -26,6 +26,7 @@ import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
 import { IconButton } from '@/ui/button';
 import { stationHue } from '@/ui/station-art';
+import { tip } from '@/ui/tooltip';
 import { Horizon } from './horizon';
 import type { Track } from './now-playing';
 import { SleepButton } from './sleep-button';
@@ -162,7 +163,7 @@ function Screen({
           />
           {statusText}
         </p>
-        <IconButton label={t('room.enter')} onClick={enterRoom}>
+        <IconButton label={t('room.enter')} shortcut="Z" onClick={enterRoom}>
           <CornersOut />
         </IconButton>
         <SleepButton />
@@ -255,7 +256,7 @@ function Screen({
                   target="_blank"
                   rel="noreferrer noopener"
                   aria-label={t('player.website')}
-                  title={t('player.website')}
+                  {...tip(t('player.website'))}
                   className="hidden size-11 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-line hover:text-text sm:grid"
                 >
                   <ArrowSquareOut />

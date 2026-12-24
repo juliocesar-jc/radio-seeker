@@ -9,7 +9,7 @@ test('numbers favorites and plays them from the keyboard', async ({ page, isMobi
   const memories = page.getByRole('region', { name: 'Memórias' });
   const presets = memories.getByRole('button', { name: /^\d: / });
   await expect(presets).toHaveCount(2);
-  const second = (await presets.nth(1).getAttribute('title')) ?? '';
+  const second = (await presets.nth(1).getAttribute('data-tip')) ?? '';
   await expect(memories.getByRole('link', { name: '3: Adicionar' })).toBeVisible();
   if (isMobile) await presets.nth(1).click();
   else await page.keyboard.press('2');
@@ -26,7 +26,8 @@ test('moves a memory to another number without dragging', async ({ page }) => {
   await hearts.first().click();
   await page.goto('/library');
   const memories = page.getByRole('region', { name: 'Memórias' });
-  const name = (await memories.getByRole('button', { name: /^1: / }).getAttribute('title')) ?? '';
+  const name =
+    (await memories.getByRole('button', { name: /^1: / }).getAttribute('data-tip')) ?? '';
   await memories.getByRole('button', { name: 'Organizar' }).click();
   await memories.getByRole('button', { name: /^1: / }).press('Enter');
   await memories.getByRole('button', { name: /^5: / }).press('Enter');

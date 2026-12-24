@@ -19,6 +19,7 @@ import { Clock } from '@/ui/clock';
 import { Flag } from '@/ui/flag';
 import { Sky } from '@/ui/sky';
 import { showToast } from '@/ui/toast';
+import { tip } from '@/ui/tooltip';
 
 export const PANEL_WIDTH = 380;
 
@@ -120,7 +121,7 @@ export function PlacePanel({
           <button
             type="button"
             aria-label={t(place.isCountryHub ? 'player.play' : 'globe.playCity')}
-            title={t(place.isCountryHub ? 'player.play' : 'globe.playCity')}
+            {...tip(t(place.isCountryHub ? 'player.play' : 'globe.playCity'))}
             onClick={() => void playFirst()}
             onPointerDown={(event) => event.stopPropagation()}
             className="grid size-13 shrink-0 place-items-center rounded-full bg-white text-xl text-[#0a1024] transition-transform hover:scale-105 active:scale-96"

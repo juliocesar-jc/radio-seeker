@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import type { ComponentProps, ReactNode } from 'react';
+import { tip } from './tooltip';
 
 type ButtonProps = ComponentProps<'button'>;
 
@@ -8,14 +9,15 @@ export function IconButton({
   label,
   className,
   size = 'md',
+  shortcut,
   children,
   ...props
-}: ButtonProps & { label: string; size?: 'sm' | 'md' | 'lg' }) {
+}: ButtonProps & { label: string; size?: 'sm' | 'md' | 'lg'; shortcut?: string }) {
   return (
     <button
       type="button"
       aria-label={label}
-      title={label}
+      {...tip(label, { shortcut })}
       className={clsx(
         'inline-grid shrink-0 place-items-center rounded-full text-muted transition-[color,background-color,transform] duration-200 hover:bg-line hover:text-text active:scale-96 disabled:pointer-events-none disabled:opacity-35',
         size === 'sm' && 'size-9 text-lg pointer-coarse:size-11',
