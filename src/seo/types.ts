@@ -11,7 +11,8 @@ export interface Page {
   lang: string;
   title: string;
   description: string;
-  image: { url: string; wide: boolean };
+  /** 1200 × 630. */
+  image: { url: string };
   /** Already safe markup. */
   body: string;
   data?: unknown;

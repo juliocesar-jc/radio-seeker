@@ -3,6 +3,12 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/preview.js": {
+      "maxDuration": 20,
+      "includeFiles": "build/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/old",
@@ -15,6 +21,21 @@
     {
       "source": "/daily/([0-9a-f]{12})/(.*)",
       "destination": "https://raw.githubusercontent.com/juliocesar-jc/radio-seeker/catalog/$1/$2"
+    },
+    {
+      "source": "/og/station/:id.jpg",
+      "destination": "/api/preview?card=:id"
+    },
+    {
+      "source": "/station/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Bb]ot|BOT|[Cc]rawl|[Ss]pider|[Pp]review|facebookexternalhit|Facebot|WhatsApp|Slack|Discord|Telegram|Skype|[Ee]mbed|vkShare|Pinterest|Iframely|Mastodon|Google-InspectionTool).*"
+        }
+      ],
+      "destination": "/api/preview?page=:id"
     },
     {
       "source": "/((?!catalog/|daily/|assets/|old/|.well-known/).*)",

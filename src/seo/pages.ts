@@ -5,6 +5,7 @@ import { createI18n, type I18n, LOCALES, type Locale, loadLocale } from '@/i18n'
 import { citiesOf, neighbours } from '@/places/places';
 import { absolute, escapeHtml, link, list } from './html';
 import { languageOf } from './languages';
+import { stationPage, stylesOf } from './station';
 import type { Files, Page } from './types';
 
 // While the module loads: whoever runs it closes the door to later imports.
@@ -20,15 +21,11 @@ interface Row {
   row: number;
   id: string;
   name: string;
-  logo: string;
   homepage: string;
   place: Place | null;
   country: string;
   genres: GenreId[];
 }
-
-/** Previews are drawn from bitmaps, over HTTPS. */
-const usable = (logo: string) => /^https:/.test(logo) && !/\.(svg|ico)(\?|$)/i.test(logo);
 
 export function buildPages({ head, rest, shard }: Files): Page[] {
   const { placeTotals: _, ...core } = head;
@@ -38,13 +35,11 @@ export function buildPages({ head, rest, shard }: Files): Page[] {
   const i18nOf = (country: string) => createI18n(languageOf(country));
 
   const details = (row: number): Row => {
-    const [id = '', , homepage = '', logo = ''] =
-      shard(Math.floor(row / SHARD_SIZE))[row % SHARD_SIZE] ?? [];
+    const [id = '', , homepage = ''] = shard(Math.floor(row / SHARD_SIZE))[row % SHARD_SIZE] ?? [];
     return {
       row,
       id,
       homepage,
-      logo,
       name: whole.name[row] ?? '',
       place: places[whole.place[row] ?? -1] ?? null,
       country: whole.countries[whole.country[row] ?? -1] ?? '',
@@ -53,15 +48,9 @@ export function buildPages({ head, rest, shard }: Files): Page[] {
   };
   const card = (country: string) => ({
     url: absolute(country ? `/og/country/${country}.jpg` : '/og.jpg'),
-    wide: true,
   });
-  const styles = (i18n: I18n, genres: GenreId[]) =>
-    genres
-      .slice(0, 3)
-      .map((g) => i18n.t(`genre.${g}`))
-      .join(', ');
   const stationLink = (i18n: I18n, s: Row) =>
-    link(`/station/${s.id}`, s.name, styles(i18n, s.genres));
+    link(`/station/${s.id}`, s.name, stylesOf(i18n, s.genres));
   const cityLink = (i18n: I18n, p: Place) =>
     link(
       `/city/${slugs[p.index]}`,
@@ -113,50 +102,17 @@ export function buildPages({ head, rest, shard }: Files): Page[] {
     const s = details(row);
     if (!s.id) continue;
     const i18n = i18nOf(s.country);
-    const country = i18n.country(s.country);
-    const city = s.place?.name ? i18n.place(s.place) : '';
-    const where = [city, country].filter(Boolean).join(', ');
     const near = s.place?.name
       ? first(engine.search({ place: slugs[s.place.index] ?? '' }, null).rows, 9).filter(
           (o) => o.row !== row,
         )
       : [];
-    const image = usable(s.logo) ? { url: s.logo, wide: false } : card(s.country);
-    pages.push({
-      path: `/station/${s.id}`,
-      lang: i18n.locale,
-      title: where ? `${s.name}, ${where}` : s.name,
-      description: i18n.t('station.description', { name: s.name, place: where || '–' }),
-      image,
-      body: [
-        `<h1>${escapeHtml(s.name)}</h1>`,
-        `<p>${escapeHtml(i18n.t('station.description', { name: s.name, place: where || '–' }))}</p>`,
-        `<p>${escapeHtml(styles(i18n, s.genres))}</p>`,
-        list([
-          ...(s.place?.name ? [cityLink(i18n, s.place)] : []),
-          ...(s.country ? [link(`/country/${s.country}`, country)] : []),
-          ...s.genres.map((g) => link(`/genre/${g}`, i18n.t(`genre.${g}`))),
-        ]),
-        near.length > 1
-          ? `<h2>${escapeHtml(i18n.t('place.title', { place: city }))}</h2>${list(near.map((o) => stationLink(i18n, o)))}`
-          : '',
-      ].join(''),
-      data: graph({
-        '@type': 'RadioStation',
-        name: s.name,
-        url: absolute(`/station/${s.id}`),
-        ...(s.homepage && { sameAs: s.homepage }),
-        image: image.url,
-        ...(s.country && {
-          address: {
-            '@type': 'PostalAddress',
-            ...(city && { addressLocality: s.place?.name }),
-            ...(s.place?.region && { addressRegion: s.place.region }),
-            addressCountry: s.country,
-          },
-        }),
+    pages.push(
+      stationPage(i18n, s, {
+        city: s.place?.name ? cityLink(i18n, s.place) : '',
+        near: near.length > 1 ? list(near.map((o) => stationLink(i18n, o))) : '',
       }),
-    });
+    );
   }
 
   for (const place of places) {
@@ -236,7 +192,7 @@ export function buildPages({ head, rest, shard }: Files): Page[] {
       lang: 'en',
       title,
       description,
-      image: { url: absolute(`/og/genre/${id}.jpg`), wide: true },
+      image: { url: absolute(`/og/genre/${id}.jpg`) },
       body: [
         `<h1>${escapeHtml(name)}</h1><p>${escapeHtml(description)}</p>`,
         list(stations.map((s) => stationLink(en, s))),

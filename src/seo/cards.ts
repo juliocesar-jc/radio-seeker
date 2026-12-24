@@ -5,7 +5,7 @@ import { perceptualHue } from '@/lib/hue';
 export const CARD = { width: 1200, height: 630 } as const;
 
 /** sRGB of an OKLCH colour: the tool that draws the cards does not know the notation. */
-function rgb(l: number, c: number, h: number): string {
+export function rgb(l: number, c: number, h: number): string {
   const a = c * Math.cos((h * Math.PI) / 180);
   const b = c * Math.sin((h * Math.PI) / 180);
   const x = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
@@ -20,14 +20,13 @@ function rgb(l: number, c: number, h: number): string {
   )},${channel(-0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z)})`;
 }
 
-const LOGO = `<g transform="translate(96 215) scale(5)">
-  <circle cx="20" cy="20" r="19" fill="#eef3f8"/>
+export const MARK = `<circle cx="20" cy="20" r="19" fill="#eef3f8"/>
   <path d="M8.5 17v6M14.2 14v12M25.8 14v12M31.5 17v6" stroke="#080c14" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M20 7v26" stroke="#ff5c3f" stroke-width="3.4" stroke-linecap="round"/>
-</g>`;
+  <path d="M20 7v26" stroke="#ff5c3f" stroke-width="3.4" stroke-linecap="round"/>`;
+const LOGO = `<g transform="translate(96 215) scale(5)">${MARK}</g>`;
 
 /** The band of a dial along the bottom, with its needle. */
-const DIAL = `<g stroke="#eef3f8" stroke-width="3">${Array.from({ length: 61 }, (_, i) => {
+export const DIAL = `<g stroke="#eef3f8" stroke-width="3">${Array.from({ length: 61 }, (_, i) => {
   const long = i % 5 === 0;
   return `<path d="M${i * 20} 630v${long ? -46 : -26}" opacity="${long ? 0.9 : 0.5}"/>`;
 }).join('')}</g><path d="M860 630v-96" stroke="#ff5c3f" stroke-width="7"/>`;
