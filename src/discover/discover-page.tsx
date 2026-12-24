@@ -13,7 +13,7 @@ import { useLibrary } from '@/library/store';
 import { Shelf, ShelfHeader } from '@/station/shelf';
 import { CatalogError } from '@/ui/catalog-error';
 import { Flag } from '@/ui/flag';
-import { GenreTile } from './genre-tile';
+import { GenreTile, UnstyledTile } from './genre-tile';
 import { SunBand, stationsPerHour } from './sun-band';
 
 const SHELF = 18;
@@ -148,6 +148,7 @@ export function DiscoverPage() {
           {GENRE_IDS.map((id) => (
             <GenreTile key={id} id={id} count={totals?.genre[id] ?? 0} />
           ))}
+          <UnstyledTile count={totals?.unstyled ?? 0} />
         </div>
       </section>
       <Shelf

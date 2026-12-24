@@ -34,6 +34,26 @@ function waveform(id: GenreId, offset: number): string {
   return `M${points.join('L')}`;
 }
 
+/** The stations that say nothing about themselves: a row of dials nobody has turned yet. */
+export function UnstyledTile({ count }: { count: number }) {
+  const i18n = useI18n();
+  return (
+    <Link
+      to="/search"
+      search={{ unstyled: true, sort: 'gems' }}
+      className="unstyled-tile group relative col-span-full flex min-h-28 flex-wrap items-center justify-between gap-x-8 gap-y-3 overflow-hidden rounded-2xl p-5 text-white transition-transform duration-300 ease-out-soft active:scale-[0.99] sm:p-6"
+    >
+      <span className="relative">
+        <span className="wide block text-xl sm:text-2xl">{i18n.t('discover.unstyled')}</span>
+        <span className="mt-1 block max-w-md text-[15px] text-pretty text-white/80">
+          {i18n.t('discover.unstyledHint')}
+        </span>
+      </span>
+      <span className="narrow relative text-lg text-white/85">{i18n.count('stations', count)}</span>
+    </Link>
+  );
+}
+
 export function GenreTile({ id, count }: { id: GenreId; count: number }) {
   const i18n = useI18n();
   const hue = perceptualHue(GENRES.find((g) => g.id === id)?.hue ?? 0);
