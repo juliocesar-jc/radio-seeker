@@ -36,3 +36,23 @@ test('says so when the old directory does not answer', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Versão antiga' })).toContainText('não respondeu');
   await expect(page.getByRole('region', { name: 'Versão nova' }).locator('article')).toHaveCount(5);
 });
+
+test('shows what did not exist before, and leads to it', async ({ page }) => {
+  await page.goto('/evolution');
+  const news = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'O que não existia' }),
+  });
+  await expect(news.locator('img')).toHaveCount(7);
+  for (const picture of await news.locator('img').all()) {
+    await picture.scrollIntoViewIfNeeded();
+    // Really there, and not a blank frame.
+    await expect
+      .poll(() => picture.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(300);
+  }
+  await expect(page.getByText(/O catálogo de hoje tem [\d.]+ rádios/)).toBeVisible();
+  await news.getByRole('link', { name: /Modo carro/ }).click();
+  await expect(page).toHaveURL(/\/car$/);
+  await page.getByRole('button', { name: 'Sair do modo carro' }).click();
+  await expect(page).toHaveURL(/\/evolution$/);
+});

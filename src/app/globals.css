@@ -1285,6 +1285,7 @@ html:active-view-transition-type(station, station-back) {
 .car-memory > :last-child {
   overflow-wrap: anywhere;
   hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 
 .car-memory.is-on {
