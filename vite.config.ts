@@ -67,7 +67,6 @@ export default defineConfig({
     VitePWA({
       // A new version waits for the next visit: reloading would cut the music.
       registerType: 'prompt',
-      injectRegister: 'script-defer',
       manifest: {
         name: 'Radio Seeker',
         short_name: 'Radio Seeker',

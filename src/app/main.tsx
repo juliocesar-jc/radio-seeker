@@ -7,10 +7,12 @@ import { useSettings } from '@/settings/store';
 import './globals.css';
 import { keepCatalogOffline } from './offline';
 import { router } from './router';
+import { watchUpdates } from './update';
 
 // Start the only large download before React even renders.
 openCatalog().catch(() => {});
 keepCatalogOffline();
+watchUpdates();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
