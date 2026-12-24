@@ -42,7 +42,10 @@ export function recordError(error: unknown) {
 
 /** Kept on this device. Nobody hears about it unless the listener decides to report it. */
 export function watchErrors() {
-  addEventListener('error', ({ error, message }) => recordError(error ?? message));
+  addEventListener('error', ({ error, message }) => {
+    // A note of the browser about a late layout, not a failure.
+    if (!message.startsWith('ResizeObserver loop')) recordError(error ?? message);
+  });
   addEventListener('unhandledrejection', ({ reason }) => recordError(reason));
 }
 

@@ -7,7 +7,7 @@ test('the car screen starts, changes and stops the radio with big buttons', asyn
   await expect(memories).toHaveCount(6);
   await page.getByRole('button', { name: 'Tocar', exact: true }).click();
   await expect(memories.first()).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Próxima' }).click();
+  await page.getByRole('button', { name: 'Próxima rádio' }).click();
   await expect(memories.first()).toHaveAttribute('aria-pressed', 'false');
   for (const button of await page.locator('.car button').all()) {
     const box = await button.boundingBox();

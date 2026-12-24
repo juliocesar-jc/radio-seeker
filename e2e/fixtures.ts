@@ -34,7 +34,8 @@ export async function prepare(page: Page, firstVisit = false) {
     (url) => url.hostname !== '127.0.0.1',
     (route) => {
       const type = route.request().resourceType();
-      if (type === 'media') {
+      // WebKit has no name of its own for sound.
+      if (type === 'media' || type === 'other') {
         return route.fulfill({
           body,
           contentType: 'audio/wav',
@@ -52,7 +53,10 @@ export const test = base.extend<{ errors: string[]; firstVisit: boolean }>({
   errors: [
     async ({ page }, use) => {
       const errors: string[] = [];
-      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('pageerror', ({ message }) => {
+        // A note of the browser about a late layout, not a failure.
+        if (!message.startsWith('ResizeObserver loop')) errors.push(message);
+      });
       await use(errors);
       expect(errors).toEqual([]);
     },
