@@ -50,6 +50,8 @@ interface GlobeMapProps {
   places: Place[];
   counts: Int32Array;
   start: { lat: number; lon: number };
+  /** Opens facing `start` instead of spinning towards it. */
+  settled: boolean;
   /** Place of the station on air: gets the broadcast rings. */
   playing: Place | null;
   /** What the marker of that place shows. */
@@ -183,7 +185,7 @@ export function GlobeMap(props: GlobeMapProps) {
     if (!element) return;
     registerNight();
     registerWorld();
-    const { start } = latest.current;
+    const { start, settled } = latest.current;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let instance: MapLibre;
     try {
@@ -197,7 +199,7 @@ export function GlobeMap(props: GlobeMapProps) {
           new Date(),
         ),
         center: [
-          start.lon - (calm ? 0 : FLICK_DEGREES),
+          start.lon - (calm || settled ? 0 : FLICK_DEGREES),
           Math.max(-28, Math.min(38, start.lat * 0.7)),
         ],
         zoom: planetZoom(element),
@@ -251,7 +253,7 @@ export function GlobeMap(props: GlobeMapProps) {
     instance.on('move', trace);
     instance.on('resize', trace);
 
-    let spinning = !calm;
+    let spinning = !calm && !settled;
     let ignited = calm;
     let begun = 0;
     let frame = 0;

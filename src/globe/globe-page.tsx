@@ -29,7 +29,7 @@ import { CatalogError } from '@/ui/catalog-error';
 import { CountUp } from '@/ui/count-up';
 import { Empty } from '@/ui/empty';
 import { showToast } from '@/ui/toast';
-import { useFocus } from './focus';
+import { flyTo, useFocus } from './focus';
 import { type GlobeHandle, GlobeMap } from './globe-map';
 import { HoverLabel, setHover } from './hover';
 import { MapCredits } from './map-credits';
@@ -102,8 +102,13 @@ export function GlobePage() {
     () => (info.data ? homeOf(info.data.places, info.data.placeTotals) : null),
     [info.data],
   );
+  // Coming back from another page, the planet opens where the station on air is.
+  const [arrival] = useState(() =>
+    status !== 'idle' && station?.place && !Object.keys(filters).length ? station : null,
+  );
+  const start = arrival?.place ?? home;
   const [settled, setSettled] = useState<{ lat: number; lon: number } | null>(null);
-  const centre = useDeferredValue(settled ?? home);
+  const centre = useDeferredValue(settled ?? start);
 
   const band = useQuery(
     centre && `${centre.lat.toFixed(2)},${centre.lon.toFixed(2)},${filterKey}`,
@@ -115,20 +120,20 @@ export function GlobePage() {
   );
   const tuned = stations.findIndex((s) => s.id === station?.id);
 
-  const target = useFocus((s) => s.target);
-  useEffect(() => {
-    if (!target?.station.place || !places) return;
-    setOpen(null);
-    // Wait for the map to exist when arriving from another page.
-    const timer = setTimeout(() => {
-      if (target.station.place)
-        globe.current?.flyTo(target.station.place, target.zoom, target.whirl);
-      useFocus.setState({ target: null });
-    }, 60);
-    return () => clearTimeout(timer);
-  }, [target, places]);
-
   const counts = view.data?.counts;
+  const target = useFocus((s) => s.target);
+  // Arriving from another page, the map is only there once its places are known.
+  const ready = Boolean(places && counts);
+  useEffect(() => {
+    if (!target?.station.place || !ready) return;
+    setOpen(null);
+    globe.current?.flyTo(target.station.place, target.zoom, target.whirl);
+    useFocus.setState({ target: null });
+  }, [target, ready]);
+  useEffect(() => {
+    if (ready && arrival && !useFocus.getState().target) flyTo(arrival);
+  }, [ready, arrival]);
+
   // All the results in one city: a single light would be easy to miss.
   const only = useMemo(() => {
     if (!places || !counts) return null;
@@ -192,7 +197,7 @@ export function GlobePage() {
     <div className="fixed inset-0 overflow-hidden">
       <h1 className="sr-only">{t('app.tagline')}</h1>
       <Backdrop />
-      {places && home && view.data && (
+      {places && start && view.data && (
         <motion.div
           className="absolute inset-0"
           initial={{ opacity: 0, scale: 0.94 }}
@@ -203,7 +208,8 @@ export function GlobePage() {
             ref={globe}
             places={places}
             counts={view.data.counts}
-            start={home}
+            start={start}
+            settled={arrival !== null}
             playing={status === 'idle' ? null : (station?.place ?? null)}
             signal={status === 'playing' ? 'on' : isActive(status) ? 'seeking' : 'off'}
             still={open !== null}
