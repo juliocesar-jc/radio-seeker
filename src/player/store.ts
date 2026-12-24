@@ -6,7 +6,7 @@ import { useBroken } from '@/library/broken';
 import { savedStation } from '@/library/saved';
 import { useLibrary } from '@/library/store';
 import { useSettings } from '@/settings/store';
-import { type Alarm, alarmDue, claimAlarm, keepAlarm } from './alarm';
+import { type Alarm, alarmDue, claimAlarm, keepAlarm, nextAlarm } from './alarm';
 import { type AudioEngine, type AudioFailure, createAudio } from './audio';
 
 export type PlayerStatus = 'idle' | 'connecting' | 'playing' | 'reconnecting' | 'paused' | 'failed';
@@ -277,7 +277,9 @@ export const usePlayer = create<PlayerState>()(
           clearInterval(alarmClock);
           set({ alarm: null });
           const mine = !shared || claimAlarm(alarm);
-          if (mine && due === 'ring') wake(alarm.station);
+          if (!mine) return;
+          if (due === 'ring') wake(alarm.station);
+          get().setAlarm(nextAlarm(alarm, new Date()));
         }, 5000);
       },
 

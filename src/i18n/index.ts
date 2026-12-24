@@ -46,6 +46,8 @@ export async function changeLocale(locale: Locale): Promise<void> {
 /** Regional variants decide number, date and name formats. */
 const FORMAT_LOCALE: Record<Locale, string> = { pt: 'pt-BR', en: 'en', es: 'es' };
 
+const MONDAY_FIRST: readonly Locale[] = ['es'];
+
 type PluralBase = MessageKey extends infer K
   ? K extends `${infer Base}_other`
     ? Base
@@ -86,6 +88,15 @@ function create(locale: Locale, messages: Messages) {
     unitDisplay: 'narrow',
     maximumFractionDigits: 0,
   });
+  // 1 March 2026 was a Sunday.
+  const weekday = (width: 'narrow' | 'long') =>
+    new Intl.DateTimeFormat(format, { weekday: width, timeZone: 'UTC' });
+  const [narrow, long] = [weekday('narrow'), weekday('long')];
+  const weekdays = Array.from({ length: 7 }, (_, i) => {
+    const day = (i + (MONDAY_FIRST.includes(locale) ? 1 : 0)) % 7;
+    const date = Date.UTC(2026, 2, 1 + day);
+    return { day, narrow: narrow.format(date), long: long.format(date) };
+  });
   const hourOnly = new Intl.DateTimeFormat(format, { hour: 'numeric', timeZone: 'UTC' });
 
   const named = (names: Intl.DisplayNames, code: string) => {
@@ -122,6 +133,8 @@ function create(locale: Locale, messages: Messages) {
     shortHour: (hour: number) =>
       format === 'en' ? hourOnly.format(Date.UTC(2026, 0, 1, hour)) : String(hour).padStart(2, '0'),
     hour: (hour: number) => clock('UTC').format(Date.UTC(2026, 0, 1, hour)),
+    /** The week in the order this language counts it. 0 is Sunday. */
+    weekdays,
     date: (date: Date) => new Intl.DateTimeFormat(format, { dateStyle: 'medium' }).format(date),
   };
 }
