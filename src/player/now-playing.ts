@@ -35,10 +35,30 @@ export function safeTrack(value: unknown): Track | null {
 
 type Reader = (signal: AbortSignal) => Promise<Track | null>;
 
-async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json() as Promise<T>;
+const MAX_WAIT = 8000;
+const MAX_BYTES = 512 * 1024;
+
+/** The server on the other side is a stranger: it gets little time and little room. */
+export async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(url, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(MAX_WAIT)]),
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+  });
+  if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let body = '';
+  for (let size = 0; ; ) {
+    const { done, value } = await reader.read();
+    if (done) return JSON.parse(body + decoder.decode()) as T;
+    size += value.length;
+    if (size > MAX_BYTES) {
+      void reader.cancel();
+      throw new Error('Too much to be a song');
+    }
+    body += decoder.decode(value, { stream: true });
+  }
 }
 
 const lautfm =
