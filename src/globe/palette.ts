@@ -1,4 +1,5 @@
 import type { ResolvedTheme } from '@/settings/theme';
+import type { BeaconLook } from './beacon';
 
 export interface GlobePalette {
   land: string;
@@ -22,6 +23,8 @@ export interface GlobePalette {
   glow: number;
   /** The wave between two cities. */
   signal: string;
+  /** The station on air. */
+  beacon: BeaconLook;
   hub: string;
   atmosphere: number;
   /** RGB and maximum alpha of the night side. */
@@ -44,6 +47,7 @@ export const PALETTES: Record<ResolvedTheme, GlobePalette> = {
     dayStationCore: '#ffc98a',
     glow: 0.42,
     signal: '#ff5c3f',
+    beacon: { color: '255 92 63', bright: '255 176 146', deep: '150 34 18' },
     hub: '#8fa5c0',
     atmosphere: 0.55,
     night: [3, 6, 14, 0.44],
@@ -64,6 +68,7 @@ export const PALETTES: Record<ResolvedTheme, GlobePalette> = {
     dayStationCore: '#e63c00',
     glow: 0.4,
     signal: '#ff4d12',
+    beacon: { color: '255 77 18', bright: '255 164 118', deep: '168 38 0' },
     hub: '#8ea6f5',
     limb: 'rgb(16 38 128 / 0.55)',
     atmosphere: 0,

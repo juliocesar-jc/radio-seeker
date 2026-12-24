@@ -14,6 +14,7 @@ import { useI18n } from '@/i18n';
 import { sunAltitude, sunPosition } from '@/lib/sun';
 import { useNow } from '@/lib/use-now';
 import { useTheme } from '@/settings/theme';
+import { BEACON_PX, drawBeacon, poseAt } from './beacon';
 import type { GlobeHover } from './hover';
 import { darkness, nightTiles, registerNight } from './night';
 import { landOutline } from './outline';
@@ -83,6 +84,10 @@ const FLICK_SECONDS = 0.75;
 const IGNITION_MS = 2200;
 const WHIRL_MS = 1100;
 const NIGHT_REFRESH_MINUTES = 5;
+/** Going down to a city the camera leans, and what stands on the planet is seen standing. */
+const LEAN_DEGREES = 46;
+const LEAN_FROM = 3.2;
+const LEAN_TO = 5;
 const HIT_PX = 12;
 /** Left alone for this long, the planet starts turning again. */
 const REST_MS = 20_000;
@@ -130,6 +135,11 @@ const cosAngle = (a: { lat: number; lon: number }, b: { lat: number; lon: number
 const planetZoom = (element: HTMLElement) =>
   Math.log2((Math.min(element.clientWidth * 1.12, element.clientHeight * 0.8) * Math.PI) / 512);
 
+const lean = (zoom: number) => {
+  const t = Math.min(1, Math.max(0, (zoom - LEAN_FROM) / (LEAN_TO - LEAN_FROM)));
+  return LEAN_DEGREES * t * t * (3 - 2 * t);
+};
+
 /** Radius on screen of the edge of the planet, seen from MapLibre's camera. */
 function limbRadius(map: MapLibre): number {
   const radius = (512 * 2 ** map.getZoom()) / (2 * Math.PI) / Math.cos(map.getCenter().lat * RAD);
@@ -160,6 +170,15 @@ function rings(className: string): HTMLElement {
   element.className = className;
   element.innerHTML = '<i></i><i></i><i></i><b></b>';
   return element;
+}
+
+function beaconCanvas(): HTMLElement {
+  const canvas = document.createElement('canvas');
+  const ratio = Math.min(3, devicePixelRatio);
+  canvas.width = canvas.height = BEACON_PX * ratio;
+  canvas.style.width = canvas.style.height = `${BEACON_PX}px`;
+  canvas.className = 'globe-beacon pointer-events-none';
+  return canvas;
 }
 
 export function GlobeMap(props: GlobeMapProps) {
@@ -205,7 +224,9 @@ export function GlobeMap(props: GlobeMapProps) {
         zoom: planetZoom(element),
         minZoom: 0.4,
         maxZoom: 11.5,
-        maxPitch: 0,
+        maxPitch: 60,
+        touchPitch: false,
+        transformCameraUpdate: ({ zoom }) => ({ pitch: lean(zoom) }),
         dragRotate: false,
         pitchWithRotate: false,
         // `MapCredits` shows them in a place that nothing covers.
@@ -221,8 +242,8 @@ export function GlobeMap(props: GlobeMapProps) {
     instance.keyboard.disableRotation();
 
     markers.current = {
-      playing: new Marker({ element: rings('globe-rings') }),
-      highlighted: new Marker({ element: rings('globe-target') }),
+      playing: new Marker({ element: beaconCanvas() }),
+      highlighted: new Marker({ element: rings('globe-target'), pitchAlignment: 'map' }),
     };
 
     const light = (reach: number) => {
@@ -244,7 +265,9 @@ export function GlobeMap(props: GlobeMapProps) {
     const trace = () => {
       if (!limb.current) return;
       const size = limbRadius(instance) * 2;
-      const seen = size < 2.2 * Math.max(element.clientWidth, element.clientHeight);
+      // A leaning camera does not see a circle, but by then the edge is out of sight.
+      const seen =
+        !instance.getPitch() && size < 2.2 * Math.max(element.clientWidth, element.clientHeight);
       limb.current.style.display = seen ? '' : 'none';
       limb.current.style.width = `${size}px`;
       limb.current.style.height = `${size}px`;
@@ -313,7 +336,7 @@ export function GlobeMap(props: GlobeMapProps) {
     }
 
     // Now and then one of the lights in sight sends a ring out: somebody is on air there.
-    const ping = new Marker({ element: rings('globe-ping') });
+    const ping = new Marker({ element: rings('globe-ping'), pitchAlignment: 'map' });
     const pinging = setInterval(() => {
       if (calm || document.hidden || latest.current.covered) return;
       const { lat, lng } = instance.getCenter();
@@ -519,27 +542,44 @@ export function GlobeMap(props: GlobeMapProps) {
 
   // Where it is playing beats with the actual sound.
   useEffect(() => {
-    const element = markers.current?.playing.getElement();
-    if (!playing || !element) return;
-    element.dataset.state = signal;
-    if (signal !== 'on') {
-      element.style.removeProperty('--level');
-      return;
-    }
+    const instance = map.current;
+    const canvas = markers.current?.playing.getElement() as HTMLCanvasElement | undefined;
+    const ctx = canvas?.getContext('2d');
+    if (!playing || !instance || !canvas || !ctx) return;
+    canvas.dataset.state = signal;
+    const look = PALETTES[theme].beacon;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const data = new Uint8Array(1024);
     let frame = 0;
     let level = 0;
+    const draw = () => {
+      const zoom = instance.getZoom();
+      drawBeacon(ctx, poseAt(instance, playing), look, {
+        signal,
+        level,
+        time: calm ? 0.2 : performance.now() / 1000,
+        scale: Math.min(1.25, Math.max(0.72, 0.5 + zoom * 0.14)),
+      });
+    };
+    draw();
+    // Standing still, it is only drawn again when the camera moves.
+    if (calm || signal === 'off') {
+      instance.on('move', draw);
+      return () => void instance.off('move', draw);
+    }
     const beat = () => {
       frame = requestAnimationFrame(beat);
+      if (latest.current.covered || document.hidden) return;
       let bass = 0;
-      if (latest.current.spectrum(data)) for (let i = 1; i < 9; i++) bass += data[i] ?? 0;
+      if (signal === 'on' && latest.current.spectrum(data))
+        for (let i = 1; i < 9; i++) bass += data[i] ?? 0;
       const target = (bass / 8 / 255) ** 3;
       level += (target - level) * (target > level ? 0.5 : 0.14);
-      element.style.setProperty('--level', level.toFixed(3));
+      draw();
     };
     frame = requestAnimationFrame(beat);
     return () => cancelAnimationFrame(frame);
-  }, [playing, signal]);
+  }, [playing, signal, theme]);
 
   // MapLibre's own stylesheet makes its container `position: relative`, hence the wrapper.
   return (

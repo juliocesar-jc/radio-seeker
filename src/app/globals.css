@@ -326,7 +326,6 @@
 }
 
 /* Globe markers live outside React, inside MapLibre's own DOM. */
-.globe-rings,
 .globe-target {
   display: grid;
   width: 22px;
@@ -335,17 +334,9 @@
   pointer-events: none;
 }
 
-.globe-rings i,
 .globe-target i {
   grid-area: 1 / 1;
   border-radius: 50%;
-}
-
-.globe-rings i {
-  width: 100%;
-  height: 100%;
-  border: 2px solid var(--needle);
-  animation: broadcast 2.7s linear infinite;
 }
 
 @keyframes ping {
@@ -361,19 +352,6 @@
 
 .globe-limb {
   animation: appear 1.2s 0.5s backwards;
-}
-
-.globe-rings i:nth-child(2) {
-  animation-delay: -1.35s;
-}
-
-.globe-rings i:nth-child(3) {
-  width: 11px;
-  height: 11px;
-  border: 0;
-  background: var(--needle);
-  transform: scale(calc(1 + var(--level, 0) * 1.9));
-  animation: none;
 }
 
 .globe-target i:first-child {
@@ -433,27 +411,6 @@
   border: 1.5px solid var(--globe-ping);
   border-radius: 50%;
   animation: ping 1.7s var(--ease-out-soft) both;
-}
-
-/* Off the air the rings stop, and the light becomes an empty circle. */
-.globe-rings[data-state="off"] i:nth-child(-n + 2) {
-  display: none;
-}
-
-.globe-rings[data-state="off"] i:nth-child(3) {
-  width: 14px;
-  height: 14px;
-  border: 3px solid var(--needle);
-  background: transparent;
-}
-
-.globe-rings[data-state="seeking"] i:first-child {
-  border-style: dashed;
-  animation: spin 2.4s linear infinite;
-}
-
-.globe-rings[data-state="seeking"] i:nth-child(2) {
-  display: none;
 }
 
 .maplibregl-map {
