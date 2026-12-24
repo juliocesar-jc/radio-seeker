@@ -178,7 +178,7 @@ test('keeps the heart on the artwork and dialogs on top of each other', async ({
 });
 
 test('the alarm survives a reload and is heard with the player muted', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-12-23T06:40:00') });
+  await page.clock.install({ time: new Date('2026-12-23T06:40:00-03:00') });
   await playSong(page);
   await openPlayer(page);
   const player = page.getByRole('dialog', { name: 'Tocando agora' });
