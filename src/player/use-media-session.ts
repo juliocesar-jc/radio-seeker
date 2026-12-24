@@ -23,12 +23,7 @@ export function useMediaSession(track: Track | null) {
         .filter((src) => !!src)
         .map((src) => ({ src: src as string })),
     });
-    document.title = track?.title
-      ? `${track.title} · ${station.name}`
-      : isActive(status)
-        ? station.name
-        : 'Radio Seeker';
-  }, [station, track, status, i18n]);
+  }, [station, track, i18n]);
 
   useEffect(() => {
     const session = navigator.mediaSession;

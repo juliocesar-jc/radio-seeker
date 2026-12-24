@@ -7,6 +7,8 @@ import { audio, usePlayer } from './store';
 const BANDS = 56;
 /** Frames without sound before the line is left at rest. */
 const PATIENCE = 120;
+/** From the middle of the screen to its edges. */
+const BEAT_MS = 900;
 
 /**
  * What is on air, drawn as the land under the sky of the player: bass in the middle, treble at the
@@ -43,6 +45,8 @@ export function Horizon({
     let frame = 0;
     let bass = 0;
     let silent = 0;
+    /** Beats still on their way from the middle to the edges. */
+    let travelling: { at: number; strength: number }[] = [];
     let idle: ReturnType<typeof setTimeout> | undefined;
 
     /** While tuning, a single ripple runs along the carrier line, searching. */
@@ -51,6 +55,16 @@ export function Horizon({
       const position = ((performance.now() / 1500) % 1.3) - 0.15;
       const away = (at - position) / 0.05;
       return Math.exp(-away * away) * (0.5 + 0.5 * Math.sin(performance.now() / 45 + at * 90));
+    };
+
+    const surge = (at: number) => {
+      const away = Math.abs(at - 0.5) * 2;
+      let lift = 0;
+      for (const { at: start, strength } of travelling) {
+        const way = (performance.now() - start) / BEAT_MS;
+        lift += Math.exp(-(((away - way) / 0.07) ** 2)) * (1 - way) * strength * 0.3;
+      }
+      return lift;
     };
 
     const draw = () => {
@@ -68,7 +82,9 @@ export function Horizon({
         const x = (i / (points - 1)) * width;
         const sound = (levels[band] ?? 0) * Math.cos((band / BANDS) * (Math.PI / 2)) ** 0.5;
         // The far edges always rest on the ground.
-        const y = base - Math.min(1, sound + ripple(i / (points - 1)) * 0.55) * reach;
+        const y =
+          base -
+          Math.min(1, sound + ripple(i / (points - 1)) * 0.55 + surge(i / (points - 1))) * reach;
         ridgeline.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
         px = x;
         py = y;
@@ -99,7 +115,11 @@ export function Horizon({
       bass += ((levels[2] ?? 0) - bass) * 0.35;
       pulse?.current?.(levels, bass);
       const beat = real && findBeat(bass, performance.now());
-      if (beat) feelBeat(beat);
+      if (beat) {
+        feelBeat(beat);
+        if (!calm) travelling.push({ at: performance.now(), strength: Math.min(1, 0.4 + bass) });
+      }
+      travelling = travelling.filter(({ at }) => performance.now() - at < BEAT_MS);
       draw();
       // Silence needs no animation. A station that keeps its sound private is only asked now and then.
       if ((seeking && !calm) || moving > 0.05 || (playing && silent < PATIENCE)) {
