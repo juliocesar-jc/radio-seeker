@@ -29,6 +29,7 @@ import { CatalogError } from '@/ui/catalog-error';
 import { CountUp } from '@/ui/count-up';
 import { Empty } from '@/ui/empty';
 import { showToast } from '@/ui/toast';
+import { Contemplation } from './contemplation';
 import { flyTo, useFocus } from './focus';
 import { type GlobeHandle, GlobeMap } from './globe-map';
 import { HoverLabel, setHover } from './hover';
@@ -239,10 +240,15 @@ export function GlobePage() {
       )}
 
       <HoverLabel />
+      <Contemplation
+        globe={globe}
+        station={station}
+        ready={ready && status === 'playing' && !open && !expanded && !inRoom}
+      />
 
       <div
         style={isFlat ? { paddingLeft: covered + railed + 16 } : undefined}
-        className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 flex justify-center px-16 sm:top-5 flat:pr-20"
+        className="globe-tools pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 flex justify-center px-16 sm:top-5 flat:pr-20"
       >
         <Link
           to="/search"
@@ -254,7 +260,7 @@ export function GlobePage() {
         </Link>
       </div>
       <div
-        className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-20 transition-[padding] duration-500 ease-out-soft sm:top-18 flat:hidden"
+        className="globe-tools fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] z-20 duration-500 ease-out-soft sm:top-18 flat:hidden"
         style={{ paddingLeft: covered }}
       >
         <div className="no-scrollbar mx-auto max-w-3xl fade-x flex gap-2 overflow-x-auto px-6 py-1">
@@ -279,7 +285,7 @@ export function GlobePage() {
       {(isDesktop || !open) && (
         <div
           data-tip-side="left"
-          className="glass fixed top-[46%] right-3 z-20 flex -translate-y-1/2 flex-col rounded-full sm:right-6"
+          className="globe-tools glass fixed top-[46%] right-3 z-20 flex -translate-y-1/2 flex-col rounded-full sm:right-6"
         >
           <IconButton
             label={t('globe.zoomIn')}
@@ -340,7 +346,7 @@ export function GlobePage() {
 
       {(isDesktop || !open) && (
         <div
-          className="fixed inset-x-0 z-10"
+          className="globe-tools fixed inset-x-0 z-10"
           style={{
             bottom: `calc(var(--dock-height, 5rem) + env(safe-area-inset-bottom) + ${isFlat ? 0.5 : 1.25}rem)`,
             paddingLeft: covered + railed,
