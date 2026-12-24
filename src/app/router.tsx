@@ -60,6 +60,12 @@ const tape = createRoute({
   component: lazyRouteComponent(() => import('@/library/tape-page'), 'TapePage'),
 });
 
+const together = createRoute({
+  getParentRoute: () => root,
+  path: '/together',
+  component: lazyRouteComponent(() => import('@/together/together-page'), 'TogetherPage'),
+});
+
 const station = createRoute({
   getParentRoute: () => root,
   path: '/station/$id',
@@ -103,6 +109,7 @@ export const router = createRouter({
     search,
     library,
     tape,
+    together,
     station,
     city,
     country,

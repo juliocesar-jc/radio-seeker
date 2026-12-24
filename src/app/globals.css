@@ -930,6 +930,133 @@ html:active-view-transition-type(station, station-back) {
   }
 }
 
+.orbit {
+  position: relative;
+  width: min(17rem, 60vw, 38dvh);
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+.orbit-ring {
+  position: absolute;
+  inset: 27%;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+}
+
+.orbit-far {
+  inset: 9%;
+  border-style: dashed;
+  border-color: var(--line-strong);
+}
+
+/* The station is heard from here outwards. */
+.orbit[data-playing] .orbit-ring:first-child {
+  animation: orbit-wave 2.4s ease-out infinite;
+}
+
+@keyframes orbit-wave {
+  from {
+    transform: scale(0.72);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.orbit-one {
+  position: absolute;
+  inset: 0;
+  rotate: var(--at);
+  transition: rotate 0.8s var(--ease-out-soft);
+}
+
+.orbit-dot {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: oklch(0.2 0.05 var(--hue));
+  background: oklch(0.82 0.13 var(--hue));
+  border: 3px solid var(--surface);
+  /* The names stay upright while they go around. */
+  rotate: calc(-1 * var(--at));
+  transition: rotate 0.8s var(--ease-out-soft);
+  animation: orbit-in 0.5s var(--ease-out-soft) backwards;
+}
+
+.orbit ul {
+  position: absolute;
+  inset: 0;
+  animation: orbit-turn 60s linear infinite;
+}
+
+.orbit ul .orbit-dot {
+  animation:
+    orbit-in 0.5s var(--ease-out-soft) backwards,
+    orbit-back 60s linear infinite;
+}
+
+@keyframes orbit-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-back {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes orbit-in {
+  from {
+    scale: 0;
+  }
+}
+
+.thrown {
+  position: absolute;
+  bottom: 5.5rem;
+  display: grid;
+  justify-items: center;
+  font-size: 2.5rem;
+  animation: thrown 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+}
+
+.thrown small {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+@keyframes thrown {
+  0% {
+    transform: translate(0, 30px) scale(0.3);
+    opacity: 0;
+  }
+  14% {
+    transform: translate(0, 0) scale(1.15);
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--sway), -58dvh) scale(0.9);
+    opacity: 0;
+  }
+}
+
 /* Takes over from a card already dimmed, so the shelf is never empty. */
 @keyframes arrive {
   from {

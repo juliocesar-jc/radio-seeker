@@ -26,6 +26,7 @@ import { SettingsButton } from '@/settings/settings-button';
 import { useDocumentPreferences } from '@/settings/theme';
 import { usePrivacyNote } from '@/settings/use-privacy-note';
 import { closeShare, useSharing } from '@/share/store';
+import { useTogether } from '@/together/store';
 import { showToast, Toaster } from '@/ui/toast';
 import { Tooltips } from '@/ui/tooltip';
 import { Logo } from './logo';
@@ -45,6 +46,7 @@ const Room = lazy<ComponentType<{ track: Track | null }>>(() =>
   import('@/focus/room').catch(missing),
 );
 
+const TogetherPanel = lazyPiece(() => import('@/together/together-panel'));
 const NowPlayingSheet = lazyPiece(() => import('@/player/now-playing-sheet'));
 
 function Missing() {
@@ -107,6 +109,7 @@ export function Shell() {
   const sharing = useOnce(useSharing((s) => s.station !== null));
   const inRoom = useOnce(useRoom((s) => s.open));
   const inPlayer = useOnce(station !== null);
+  const together = useOnce(useTogether((s) => s.panel || s.room !== null));
   const onGlobe = pathname === '/';
   // These pages open with a picture that goes up behind the header.
   const overPicture = /^\/(city|country|genre)\//.test(pathname);
@@ -159,6 +162,7 @@ export function Shell() {
       <Suspense>
         {sharing && <ShareSheet />}
         {inRoom && <Room track={track} />}
+        {together && <TogetherPanel />}
       </Suspense>
       <Toaster />
       <Tooltips />

@@ -25,6 +25,7 @@ import { TapeButton } from '@/library/tape-button';
 import { openShare } from '@/share/store';
 import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
+import { TogetherButton } from '@/together/together-button';
 import { IconButton } from '@/ui/button';
 import { stationHue } from '@/ui/station-art';
 import { Tilt } from '@/ui/tilt';
@@ -173,9 +174,12 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
       </div>
       {/* Both sides take the same room, so the status stays in the middle. */}
       <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-1 px-3 pt-[calc(env(safe-area-inset-top)+1.5rem)] sm:px-6 flat:pt-4">
-        <IconButton label={t('player.collapse')} onClick={() => setExpanded(false)}>
-          <CaretDown weight="bold" />
-        </IconButton>
+        <div className="flex items-center gap-1">
+          <IconButton label={t('player.collapse')} onClick={() => setExpanded(false)}>
+            <CaretDown weight="bold" />
+          </IconButton>
+          <TogetherButton />
+        </div>
         <p className="flex items-center justify-center gap-2 text-sm font-semibold">
           <span
             className={

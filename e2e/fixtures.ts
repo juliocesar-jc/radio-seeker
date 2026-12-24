@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 
 /** Half a minute of silence, so tests never depend on a real station being on air. */
 function silence(): Buffer {
@@ -20,6 +20,32 @@ function silence(): Buffer {
   return wav;
 }
 
+/** No test depends on the internet: stations play silence, and everything else is absent. */
+export async function prepare(page: Page, firstVisit = false) {
+  const body = silence();
+  // The privacy note has a test of its own.
+  if (!firstVisit) {
+    await page.addInitScript(() => {
+      if (localStorage.getItem('seeker:settings')) return;
+      localStorage.setItem('seeker:settings', '{"state":{"informed":true},"version":1}');
+    });
+  }
+  await page.route(
+    (url) => url.hostname !== '127.0.0.1',
+    (route) => {
+      const type = route.request().resourceType();
+      if (type === 'media') {
+        return route.fulfill({
+          body,
+          contentType: 'audio/wav',
+          headers: { 'access-control-allow-origin': '*' },
+        });
+      }
+      return route.abort();
+    },
+  );
+}
+
 export const test = base.extend<{ errors: string[]; firstVisit: boolean }>({
   firstVisit: [false, { option: true }],
   // Every test fails on an uncaught exception, whatever it was checking.
@@ -33,28 +59,7 @@ export const test = base.extend<{ errors: string[]; firstVisit: boolean }>({
     { auto: true },
   ],
   page: async ({ page, firstVisit }, use) => {
-    const body = silence();
-    // The privacy note has a test of its own.
-    if (!firstVisit) {
-      await page.addInitScript(() => {
-        if (localStorage.getItem('seeker:settings')) return;
-        localStorage.setItem('seeker:settings', '{"state":{"informed":true},"version":1}');
-      });
-    }
-    await page.route(
-      (url) => url.hostname !== '127.0.0.1',
-      (route) => {
-        const type = route.request().resourceType();
-        if (type === 'media') {
-          return route.fulfill({
-            body,
-            contentType: 'audio/wav',
-            headers: { 'access-control-allow-origin': '*' },
-          });
-        }
-        return route.abort();
-      },
-    );
+    await prepare(page, firstVisit);
     await use(page);
   },
 });

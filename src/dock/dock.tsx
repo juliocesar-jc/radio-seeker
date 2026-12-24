@@ -140,7 +140,7 @@ export function Dock({ track }: { track: Track | null }) {
                   <Transport />
                   <FavoriteButton station={station} />
                   {/* As wide as what is coming. */}
-                  <Suspense fallback={<span className="w-56 shrink-0" />}>
+                  <Suspense fallback={<span className="w-68 shrink-0" />}>
                     <PlayerTools track={track} />
                   </Suspense>
                   <ExpandButton />

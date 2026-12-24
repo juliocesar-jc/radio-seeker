@@ -1,3 +1,4 @@
+import { TogetherButton } from '@/together/together-button';
 import { MiniWindow, MiniWindowButton } from './mini-window';
 import type { Track } from './now-playing';
 import { SleepButton } from './sleep-button';
@@ -7,6 +8,7 @@ import { Volume } from './transport';
 export default function PlayerTools({ track }: { track: Track | null }) {
   return (
     <>
+      <TogetherButton />
       <SleepButton />
       <Volume />
       <MiniWindowButton />
