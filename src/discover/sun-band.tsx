@@ -153,7 +153,13 @@ export function SunBand({
         onPointerCancel={release}
         className="relative h-[340px] cursor-ew-resize touch-pan-y select-none outline-offset-[-6px] sm:h-[400px] flat:h-[250px]"
       >
-        <Sky position={position} sunX={sunX} starsClear className="absolute inset-0">
+        <Sky
+          position={position}
+          sunX={sunX}
+          starsClear
+          quiet={[8, 0, 92, 52]}
+          className="absolute inset-0"
+        >
           <span className="beam" />
         </Sky>
         <svg
@@ -162,9 +168,11 @@ export function SunBand({
           className="absolute inset-0 size-full"
           aria-hidden="true"
         >
-          {HOURS.map((h) => (
-            <Block key={h} hour={h} buildings={skyline[h] ?? []} lit={h === hour} />
-          ))}
+          <g key={max > 1 ? 'city' : 'waiting'} className={max > 1 ? 'skyline' : undefined}>
+            {HOURS.map((h) => (
+              <Block key={h} hour={h} buildings={skyline[h] ?? []} lit={h === hour} />
+            ))}
+          </g>
         </svg>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-[#0a1024]">

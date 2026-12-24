@@ -26,6 +26,24 @@ function productionHeaders(): Plugin {
   };
 }
 
+/** Titles are the first thing on screen: their font is asked for before the styles that name it. */
+function preloadFont(): Plugin {
+  return {
+    name: 'preload-font',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (_html, { bundle }) => {
+        const font = Object.keys(bundle ?? {}).find((f) =>
+          /archivo-latin-wdth-normal-.*\.woff2$/.test(f),
+        );
+        if (!font) return [];
+        const attrs = { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${font}` };
+        return [{ tag: 'link', attrs: { ...attrs, crossorigin: true }, injectTo: 'head' }];
+      },
+    },
+  };
+}
+
 /** Serves the first version of the app at /old locally. In production, `vercel.json` does it. */
 function legacyRoute(): Plugin {
   const rewrite: Connect.NextHandleFunction = (request, _response, next) => {
@@ -45,6 +63,7 @@ export default defineConfig({
     tailwindcss(),
     productionHeaders(),
     legacyRoute(),
+    preloadFont(),
     VitePWA({
       // A new version waits for the next visit: reloading would cut the music.
       registerType: 'prompt',
