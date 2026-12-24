@@ -163,8 +163,16 @@ const cosAngle = (a: { lat: number; lon: number }, b: { lat: number; lon: number
   Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.cos((a.lon - b.lon) * RAD);
 
 /** Zoom at which the planet fills most of the viewport. */
-const planetZoom = (element: HTMLElement) =>
-  Math.log2((Math.min(element.clientWidth * 1.12, element.clientHeight * 0.8) * Math.PI) / 512);
+const planetZoom = (element: HTMLElement) => {
+  const { clientWidth: width, clientHeight: height } = element;
+  // Tall enough for the search above and the dial below, it leaves room for both.
+  const tall = height * (width >= 860 && height > 480 ? 0.7 : 0.8);
+  return Math.log2((Math.min(width * 1.12, tall) * Math.PI) / 512);
+};
+
+/** How far above the middle of the window the planet hangs, clear of the dial and the dock. */
+const liftOf = (element: HTMLElement) =>
+  element.clientHeight <= 480 ? 18 : element.clientWidth < 860 ? 64 : 52;
 
 const lean = (zoom: number) => {
   const t = Math.min(1, Math.max(0, (zoom - LEAN_FROM) / (LEAN_TO - LEAN_FROM)));
@@ -181,6 +189,35 @@ function limbRadius(element: HTMLElement, zoom: number, lat: number): number {
   return (camera * radius) / Math.sqrt((radius + camera) ** 2 - radius ** 2);
 }
 
+/** The same place, counted from where the planet hangs, which is what the camera asks for. */
+function cameraOffset(element: HTMLElement, offsetX: number, sheet: boolean): [number, number] {
+  const [x, y] = visualOffset(element, offsetX, sheet);
+  return [x, y + liftOf(element)];
+}
+
+/** Puts one of the discs around the planet in its place. */
+function hang(disc: HTMLElement, size: number, within: HTMLElement) {
+  disc.style.width = disc.style.height = `${size}px`;
+  disc.style.top = `calc(50% - ${liftOf(within)}px)`;
+}
+
+const AIR_PX = 1000;
+/** How much of the disc of air the planet hides. */
+const AIR_EDGE = 0.86;
+
+/** Which way the sun is on screen, in degrees clockwise from the top. */
+function sunwards(centre: { lat: number; lon: number }): number {
+  const sun = sunPosition(new Date());
+  const [a, b, turn] = [
+    centre.lat * RAD,
+    sun.declination * RAD,
+    (sun.longitude - centre.lon) * RAD,
+  ];
+  const right = Math.cos(b) * Math.sin(turn);
+  const up = Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b) * Math.cos(turn);
+  return Math.atan2(right, up) / RAD;
+}
+
 /** The whole planet is looked at from close to the equator. */
 const openingLat = (start: { lat: number }) => Math.max(-28, Math.min(38, start.lat * 0.7));
 
@@ -192,13 +229,9 @@ const visualOffset = (
 ): [x: number, y: number] => [
   offsetX / 2,
   // On phones an open city covers the lower half.
-  element.clientHeight <= 480
-    ? -18
-    : element.clientWidth < 860
-      ? sheet
-        ? element.clientHeight * -0.21
-        : -70
-      : -30,
+  sheet && element.clientHeight > 480 && element.clientWidth < 860
+    ? element.clientHeight * -0.21
+    : -liftOf(element),
 ];
 
 function rings(className: string): HTMLElement {
@@ -254,8 +287,11 @@ export function UntunedPlanet() {
     const element = disc.current;
     if (!element?.parentElement) return;
     const zoom = planetZoom(element.parentElement);
-    const size = limbRadius(element.parentElement, zoom, USUAL_LAT) * 2 - 4;
-    element.style.width = element.style.height = `${size}px`;
+    hang(
+      element,
+      limbRadius(element.parentElement, zoom, USUAL_LAT) * 2 - 4,
+      element.parentElement,
+    );
   }, []);
   return (
     <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
@@ -284,7 +320,7 @@ export function GlobeMap(props: GlobeMapProps) {
     if (!element?.parentElement) return;
     const zoom = planetZoom(element.parentElement);
     const size = limbRadius(element.parentElement, zoom, openingLat(opening.current)) * 2 - 2;
-    element.style.width = element.style.height = `${size}px`;
+    hang(element, size, element.parentElement);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const frame = requestAnimationFrame(() => {
       timer = setTimeout(() => setPainted(true));
@@ -314,6 +350,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
   const { highlightedName = '' } = props;
   const container = useRef<HTMLDivElement>(null);
   const limb = useRef<HTMLDivElement>(null);
+  const air = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
   const markers = useRef<{ playing: Marker; highlighted: Marker } | null>(null);
   /** Somebody is only looking, and the camera goes around the tower. */
@@ -366,6 +403,10 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       return;
     }
     map.current = instance;
+    const lift = () =>
+      instance.setPadding({ top: 0, left: 0, right: 0, bottom: liftOf(element) * 2 });
+    lift();
+    instance.on('resize', lift);
     instance.touchZoomRotate.disableRotation();
     instance.keyboard.disableRotation();
 
@@ -405,10 +446,19 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       const seen =
         !instance.getPitch() && size < 2.2 * Math.max(element.clientWidth, element.clientHeight);
       limb.current.style.display = seen ? '' : 'none';
-      limb.current.style.width = limb.current.style.height = `${size}px`;
+      if (seen) hang(limb.current, size, element);
+      if (air.current) {
+        air.current.style.display = seen ? '' : 'none';
+        if (seen) {
+          const { lat, lng } = instance.getCenter();
+          const scale = size / AIR_EDGE / AIR_PX;
+          air.current.style.top = `calc(50% - ${liftOf(element)}px)`;
+          air.current.style.transform = `translate(-50%, -50%) scale(${scale}) rotate(${sunwards({ lat, lon: lng })}deg)`;
+        }
+      }
       if (!sea.current) return;
       sea.current.style.display = instance.getPitch() ? 'none' : '';
-      sea.current.style.width = sea.current.style.height = `${size - 2}px`;
+      hang(sea.current, size - 2, element);
     };
     trace();
     instance.on('move', trace);
@@ -609,7 +659,7 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
         instance.flyTo({
           center: [lon, lat],
           zoom: zoom ?? Math.max(instance.getZoom(), 4.6),
-          offset: visualOffset(element, latest.current.offsetX, latest.current.sheet),
+          offset: cameraOffset(element, latest.current.offsetX, latest.current.sheet),
           speed: 0.9,
           curve: 1.5,
         });
@@ -653,8 +703,6 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
       instance.easeTo({
         center: [lon, lat],
         zoom: ORBIT_ZOOM,
-        // The words are below.
-        offset: [0, -element.clientHeight * 0.06],
         duration: calm ? 0 : ORBIT_EASE_MS,
       });
       let frame = 0;
@@ -838,6 +886,12 @@ function Planet(props: GlobeMapProps & { sea: RefObject<HTMLDivElement | null> }
   // MapLibre's own stylesheet makes its container `position: relative`, hence the wrapper.
   return (
     <div className="absolute inset-0">
+      <div
+        ref={air}
+        aria-hidden="true"
+        className="globe-air pointer-events-none absolute left-1/2"
+        style={{ width: AIR_PX, height: AIR_PX }}
+      />
       <div
         ref={container}
         role="application"
