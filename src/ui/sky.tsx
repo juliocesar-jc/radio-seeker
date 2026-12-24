@@ -17,6 +17,7 @@ export function Sky({
   discClassName = 'size-10 sm:size-14',
   stars = 190,
   starsClear = false,
+  quiet,
   className,
   children,
 }: {
@@ -27,6 +28,8 @@ export function Sky({
   stars?: number;
   /** Leaves out the stars behind the words at the top. */
   starsClear?: boolean;
+  /** Box without stars, for the words over it: left, top, right and bottom in percent. */
+  quiet?: Quiet;
   className?: string;
   /** Between the sky and what stands in front of it. Travels with the sun. */
   children?: React.ReactNode;
@@ -63,7 +66,7 @@ export function Sky({
       <div ref={even} className="absolute inset-0" />
       <motion.div ref={odd} className="absolute inset-0" style={{ opacity: oddness }} />
       <motion.div className="absolute inset-0" style={{ opacity: nightSky }}>
-        <Stars count={stars} clear={starsClear} />
+        <Stars count={stars} clear={starsClear} quiet={quiet} />
       </motion.div>
       {/* As big as the picture, so its own percentages move the sun across it. */}
       <motion.div className="absolute inset-0" style={{ transform }}>
@@ -83,7 +86,12 @@ export function Sky({
   );
 }
 
-function Stars({ count, clear }: { count: number; clear: boolean }) {
+type Quiet = readonly [left: number, top: number, right: number, bottom: number];
+
+const isQuiet = (x: number, y: number, box: Quiet | undefined) =>
+  box !== undefined && x > box[0] && y > box[1] && x < box[2] && y < box[3];
+
+function Stars({ count, clear, quiet }: { count: number; clear: boolean; quiet?: Quiet }) {
   const stars = useMemo(() => {
     const random = seeded(3);
     const all = Array.from({ length: count }, (_, id) => ({
@@ -101,6 +109,7 @@ function Stars({ count, clear }: { count: number; clear: boolean }) {
           <circle
             key={star.id}
             // On phones the words reach further down.
+            visibility={isQuiet(star.x, star.y, quiet) ? 'hidden' : undefined}
             className={
               clear && star.y < 66 && star.x > 14 && star.x < 86 ? 'max-sm:hidden' : undefined
             }
@@ -112,13 +121,21 @@ function Stars({ count, clear }: { count: number; clear: boolean }) {
           />
         ))}
       </svg>
-      <Twinkles />
+      <Twinkles quiet={quiet} />
     </>
   );
 }
 
 /** A few stars that breathe. Only opacity moves, so they cost next to nothing. */
-export function Twinkles({ count = 9, seed = 5 }: { count?: number; seed?: number }) {
+export function Twinkles({
+  count = 9,
+  seed = 5,
+  quiet,
+}: {
+  count?: number;
+  seed?: number;
+  quiet?: Quiet;
+}) {
   const stars = useMemo(() => {
     const random = seeded(seed);
     return Array.from({ length: count }, (_, id) => ({
@@ -129,5 +146,7 @@ export function Twinkles({ count = 9, seed = 5 }: { count?: number; seed?: numbe
       animationDuration: `${3.5 + random() * 4}s`,
     }));
   }, [count, seed]);
-  return stars.map(({ id, ...style }) => <span key={id} className="twinkle" style={style} />);
+  return stars
+    .filter(({ left, top }) => !isQuiet(Number.parseFloat(left), Number.parseFloat(top), quiet))
+    .map(({ id, ...style }) => <span key={id} className="twinkle" style={style} />);
 }

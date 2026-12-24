@@ -91,11 +91,11 @@ function Details({ station }: { station: Station }) {
           >
             <ArrowLeft weight="bold" />
           </IconButton>
-          <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:gap-12">
+          <div className="flex flex-col gap-[min(2rem,3.4dvh)] sm:flex-row sm:items-end sm:gap-12">
             <StationArt
               station={station}
               large
-              className="[view-transition-name:station-art] aspect-square w-52 shrink-0 rounded-4xl sm:-mb-24 sm:w-[min(32vw,320px)]"
+              className="[view-transition-name:station-art] aspect-square w-[min(13rem,24dvh)] shrink-0 rounded-4xl sm:-mb-24 sm:w-[min(32vw,320px)]"
             />
             <div className="min-w-0 flex-1">
               <h1
@@ -110,12 +110,12 @@ function Details({ station }: { station: Station }) {
                 <StationOrigin station={station} className="mt-4 text-lg text-muted" />
               </div>
               <div
-                className="rise mt-6 flex flex-wrap items-center gap-2.5"
+                className="rise mt-[min(1.5rem,2.6dvh)] flex flex-wrap items-center gap-2.5 max-[360px]:gap-1.5"
                 style={{ '--step': 2 } as CSSProperties}
               >
                 <Button
                   kind="solid"
-                  className="h-13 px-7 text-base"
+                  className="h-13 px-7 text-base max-[360px]:px-3.5"
                   aria-label={label}
                   onClick={() => toggle(station, [station, ...(similar ?? [])])}
                 >

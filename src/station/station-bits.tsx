@@ -47,17 +47,20 @@ export function FavoriteButton({
       aria-pressed={favorite}
       size={size}
       tabIndex={tabIndex}
-      className={clsx('relative aria-pressed:text-needle!', className)}
+      className={clsx('aria-pressed:text-needle!', className)}
       onClick={() => {
         setBeat(!favorite);
         toggle(station);
       }}
     >
-      {beat && favorite && <span aria-hidden="true" className="heart-ring" />}
-      <Heart
-        weight={favorite ? 'fill' : 'regular'}
-        className={clsx(beat && favorite && 'heart-beat')}
-      />
+      {/* The ring hangs from this span, so whoever uses the button may place it anywhere. */}
+      <span className="relative grid place-items-center">
+        {beat && favorite && <span aria-hidden="true" className="heart-ring" />}
+        <Heart
+          weight={favorite ? 'fill' : 'regular'}
+          className={clsx(beat && favorite && 'heart-beat')}
+        />
+      </span>
     </IconButton>
   );
 }

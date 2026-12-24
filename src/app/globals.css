@@ -168,7 +168,7 @@
     to right,
     transparent,
     #000 0.75rem,
-    #000 calc(100% - 0.75rem),
+    #000 calc(100% - 2.75rem),
     transparent
   );
 }
@@ -251,6 +251,20 @@
   transform-origin: left;
 }
 
+.tuning-name {
+  display: inline-block;
+  max-width: 100%;
+  overflow: inherit;
+  text-overflow: inherit;
+  vertical-align: bottom;
+  transform-origin: inherit;
+}
+
+.tuning-old {
+  position: absolute;
+  inset: 0;
+}
+
 .text-center .tuning {
   transform-origin: center;
 }
@@ -262,19 +276,19 @@
 }
 
 /* One quick tear at the moment the sound arrives; before that the name holds still. */
-.tuning > span {
+.tuning > .tear {
   position: absolute;
   inset: 0;
   animation: tear 0.2s steps(1) forwards;
 }
 
-.tuning > span:last-child {
+.tuning > .tear:last-child {
   color: var(--tuned);
   animation-direction: reverse;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tuning > span {
+  .tuning > .tear {
     display: none;
   }
 }
@@ -283,10 +297,13 @@
   *,
   ::before,
   ::after {
-    animation-duration: 0.01ms;
-    animation-iteration-count: 1;
-    transition-duration: 0.01ms;
-    scroll-behavior: auto;
+    /* biome-ignore-start lint/complexity/noImportantStyles: has to win over every class and inline style, or the endless ones go on. */
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: up to here. */
   }
 }
 
@@ -567,16 +584,17 @@ html:active-view-transition-type(station, station-back) {
 }
 
 .block-of-hour {
-  opacity: 0.62;
+  /* Not `opacity`: that would make a layer of its own, with visible edges at sunset. */
+  fill-opacity: 0.62;
   transform-box: fill-box;
   transform-origin: bottom;
   transition:
-    opacity 0.3s,
+    fill-opacity 0.3s,
     transform 0.45s var(--ease-out-soft);
 }
 
 .block-of-hour.is-lit {
-  opacity: 1;
+  fill-opacity: 1;
   transform: scaleY(1.08);
 }
 
@@ -624,10 +642,11 @@ html:active-view-transition-type(station, station-back) {
   transform: translateY(3px);
 }
 
+/* Takes over from a card already dimmed, so the shelf is never empty. */
 @keyframes arrive {
   from {
-    opacity: 0;
-    transform: translateX(28px);
+    opacity: 0.45;
+    transform: scale(0.97);
   }
 }
 
@@ -670,7 +689,7 @@ body:has([role="dialog"]) .toaster {
 
 .heart-ring {
   position: absolute;
-  inset: 0;
+  inset: -0.6em;
   border: 2px solid var(--needle);
   border-radius: 50%;
   pointer-events: none;

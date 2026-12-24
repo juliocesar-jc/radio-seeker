@@ -100,7 +100,7 @@ export function DiscoverPage() {
   const totals = useQuery('totals', () => catalog.search({}, null), { keep: true }).data?.facets;
 
   if (info.error) return <CatalogError />;
-  const time = i18n.hour(deferredHour);
+  const time = i18n.hour(hour);
   const countries = Object.entries(totals?.country ?? {})
     .sort((a, b) => b[1] - a[1])
     .slice(0, 24);
@@ -121,6 +121,7 @@ export function DiscoverPage() {
           stations={atHour}
           seeAll={{ hour: deferredHour }}
           swapKey={shownHour}
+          stale={shownHour !== hour}
           badge={(s) => (s.place ? i18n.time(now, s.place.tz) : undefined)}
         />
       </div>

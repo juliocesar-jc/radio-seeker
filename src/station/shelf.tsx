@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
+import clsx from 'clsx';
 import { type ReactNode, useRef, useState } from 'react';
 import type { Filters } from '@/catalog/filters';
 import type { Station } from '@/catalog/format';
@@ -25,7 +26,7 @@ export function ShelfHeader({
   return (
     <header className="mb-5 flex items-end gap-4">
       <div className="min-w-0 flex-1">
-        <h2 className="wide text-[22px] leading-tight text-balance sm:text-[27px]">{title}</h2>
+        <h2 className="wide text-xl leading-tight text-balance sm:text-2xl">{title}</h2>
         {hint && <p className="mt-1 text-[15px] text-muted">{hint}</p>}
       </div>
       {seeAll && (
@@ -49,6 +50,7 @@ export function Shelf({
   seeAll,
   badge,
   swapKey,
+  stale = false,
 }: {
   title: string;
   hint?: string;
@@ -58,6 +60,8 @@ export function Shelf({
   badge?: (station: Station) => string | undefined;
   /** Changing it brings the new stations in one after the other. */
   swapKey?: string | number;
+  /** Another list is on its way: these cards step back, but stay. */
+  stale?: boolean;
 }) {
   const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
@@ -85,13 +89,16 @@ export function Shelf({
       </ShelfHeader>
       <div
         ref={scroller}
-        className="no-scrollbar shelf-bleed flex snap-x gap-4 overflow-x-auto pt-1 pb-2 sm:gap-5"
+        className={clsx(
+          'no-scrollbar shelf-bleed flex snap-x gap-4 overflow-x-auto pt-1 pb-2 transition-opacity duration-150 sm:gap-5',
+          stale && 'opacity-60',
+        )}
       >
         {stations
           ? stations.map((station, i) => (
               <StationCard
                 key={swapKey === undefined ? station.id : `${swapKey}-${station.id}`}
-                enterDelay={entering ? Math.min(i, 8) * 35 : undefined}
+                enterDelay={entering ? Math.min(i, 8) * 25 : undefined}
                 station={station}
                 badge={badge?.(station)}
                 onPlay={() => toggle(station, stations)}

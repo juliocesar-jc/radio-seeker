@@ -18,9 +18,9 @@ export function IconButton({
       title={label}
       className={clsx(
         'inline-grid shrink-0 place-items-center rounded-full text-muted transition-[color,background-color,transform] duration-200 hover:bg-line hover:text-text active:scale-96 disabled:pointer-events-none disabled:opacity-35',
-        size === 'sm' && 'size-9 text-[18px] pointer-coarse:size-11',
-        size === 'md' && 'size-11 text-[21px]',
-        size === 'lg' && 'size-13 text-[25px]',
+        size === 'sm' && 'size-9 text-lg pointer-coarse:size-11',
+        size === 'md' && 'size-11 text-xl',
+        size === 'lg' && 'size-13 text-2xl',
         className,
       )}
       {...props}

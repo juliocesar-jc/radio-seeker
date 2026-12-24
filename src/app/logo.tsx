@@ -14,7 +14,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       </svg>
       <span
         className={clsx(
-          'wide hidden text-[19px] leading-none',
+          'wide hidden text-lg leading-none',
           compact ? 'min-[1000px]:block' : 'sm:block',
         )}
       >

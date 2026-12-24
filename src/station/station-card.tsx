@@ -61,7 +61,7 @@ export function StationCard({
       onKeyDown={moveBetweenCards}
       className={clsx(
         'group relative w-40 shrink-0 snap-start sm:w-46',
-        enterDelay !== undefined && 'animate-[arrive_.45s_var(--ease-out-soft)_backwards]',
+        enterDelay !== undefined && 'animate-[arrive_.24s_var(--ease-out-soft)_backwards]',
         className,
       )}
       style={enterDelay === undefined ? undefined : { animationDelay: `${enterDelay}ms` }}

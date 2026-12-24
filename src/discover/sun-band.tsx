@@ -12,7 +12,7 @@ import {
 import type { Place } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { seeded } from '@/lib/hash';
-import { isCalm } from '@/lib/motion';
+import { isCalm, SPRINGS } from '@/lib/motion';
 import { Sky } from '@/ui/sky';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
@@ -88,11 +88,7 @@ export function SunBand({
   useEffect(() => {
     if (held) return;
     if (isCalm()) return position.set(hour + 0.5);
-    const animation = animate(position, hour + 0.5, {
-      type: 'spring',
-      stiffness: 130,
-      damping: 24,
-    });
+    const animation = animate(position, hour + 0.5, SPRINGS.follow);
     return () => animation.stop();
   }, [hour, held, position]);
 
@@ -172,14 +168,15 @@ export function SunBand({
         </svg>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-[#0a1024]">
-          {HOURS.filter((h) => (h % 3 === 0 && Math.abs(h - hour) > 1) || h === here).map((h) => (
+          {HOURS.filter((h) => (h % 3 === 0 || h === here) && Math.abs(h - hour) > 1).map((h) => (
             <span
               key={h}
               className={clsx(
                 'narrow absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-[13px] whitespace-nowrap',
                 h === here ? 'z-10 rounded-full bg-[#ffb65c] px-2 text-[#221200]' : 'text-white/70',
-                h !== here &&
-                  (h % 6 !== 0 || Math.abs(h - here) < 3 || Math.abs(h - hour) < 3) &&
+                (h === here
+                  ? Math.abs(h - hour) < 5
+                  : h % 6 !== 0 || Math.abs(h - here) < 3 || Math.abs(h - hour) < 3) &&
                   'max-sm:hidden',
               )}
               style={{ left: `clamp(1rem, ${((h + 0.5) / 24) * 100}%, calc(100% - 1rem))` }}
@@ -188,7 +185,13 @@ export function SunBand({
             </span>
           ))}
           <motion.span className="absolute top-1/2 z-20" style={{ left: pillX }}>
-            <span className="narrow absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-white px-3.5 py-1 text-[22px] leading-none whitespace-nowrap text-[#0a1024]">
+            <span
+              className={clsx(
+                'narrow absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-3.5 py-1 text-xl leading-none whitespace-nowrap transition-colors',
+                // The colour of "here", which it covers.
+                hour === here ? 'bg-[#ffb65c] text-[#221200]' : 'bg-white text-[#0a1024]',
+              )}
+            >
               {i18n.hour(hour)}
             </span>
           </motion.span>

@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react';
 import type { Place } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { hash, seeded } from '@/lib/hash';
-import { isCalm } from '@/lib/motion';
+import { EASE_OUT, isCalm } from '@/lib/motion';
 import { hourAt, isDaylight, wrapHour } from '@/lib/sky';
 import { useNow } from '@/lib/use-now';
 import { Sky } from '@/ui/sky';
@@ -24,7 +24,7 @@ export function CityWindow({ place, className }: { place: Place; className?: str
 
   useEffect(() => {
     if (isCalm()) return position.set(hour);
-    const animation = animate(position, hour, { duration: 1.6, ease: [0.22, 1, 0.36, 1] });
+    const animation = animate(position, hour, { duration: 1.6, ease: EASE_OUT });
     return () => animation.stop();
   }, [hour, position]);
 
@@ -47,6 +47,7 @@ export function CityWindow({ place, className }: { place: Place; className?: str
         sunX={sunX}
         arc={[0.42, 0.86]}
         stars={60}
+        quiet={[0, 0, 62, 60]}
         discClassName="size-9"
         className="absolute inset-0"
       />
@@ -72,7 +73,7 @@ export function CityWindow({ place, className }: { place: Place; className?: str
         ))}
       </svg>
       <figcaption className="relative p-5">
-        <span className="narrow block text-[64px] leading-[0.85]">{i18n.time(now, place.tz)}</span>
+        <span className="narrow block text-6xl leading-[0.85]">{i18n.time(now, place.tz)}</span>
         <span className="mt-2 block text-[15px] font-semibold">{i18n.place(place)}</span>
       </figcaption>
     </figure>
