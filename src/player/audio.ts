@@ -1,3 +1,4 @@
+import type Hls from 'hls.js';
 import type { Station } from '@/catalog/format';
 
 export type AudioFailure = 'offline' | 'timeout' | 'insecure' | 'unsupported';
@@ -109,9 +110,17 @@ export function createAudio(events: AudioEvents) {
         element.addEventListener(type, handler);
         cleanups.push(() => element.removeEventListener(type, handler));
       };
+      let over = false;
+      let player: Hls | undefined;
       const settle = (finish: () => void) => {
+        over = true;
         for (const cleanup of cleanups) cleanup();
         finish();
+      };
+      // Another station may be picked while this one is still arriving: it must not come back later.
+      teardown = () => {
+        if (!over) settle(() => reject('replaced'));
+        player?.destroy();
       };
       const fail = (reason: AudioFailure) => settle(() => reject(reason));
 
@@ -130,9 +139,9 @@ export function createAudio(events: AudioEvents) {
       if (hls && !element.canPlayType('application/vnd.apple.mpegurl')) {
         void import('hls.js').then(
           ({ default: Hls }) => {
+            if (over) return;
             if (!Hls.isSupported()) return fail('unsupported');
-            const player = new Hls({ lowLatencyMode: false, backBufferLength: 30 });
-            teardown = () => player.destroy();
+            player = new Hls({ lowLatencyMode: false, backBufferLength: 30 });
             player.on(Hls.Events.ERROR, (_, data) => {
               if (data.fatal) fail('offline');
             });
