@@ -34,6 +34,8 @@ const POINTS: Record<Answer, number> = {
 const TIMEOUT = 9000;
 const AT_ONCE = 240;
 const PER_HOST = 3;
+/** Networks with a thousand stations are built for more. */
+const PER_NETWORK = 12;
 /** The most popular ones are tried every day, the others take turns. */
 const DAILY = 3000;
 const TURNS = 3;
@@ -119,7 +121,16 @@ export async function visit<T>(
     else hosts.set(host, [station]);
   }
   const lanes = [...hosts.values()].flatMap((list) =>
-    Array.from({ length: Math.min(PER_HOST, list.length) }, () => list),
+    Array.from(
+      {
+        length: Math.min(
+          list.length,
+          PER_NETWORK,
+          Math.max(PER_HOST, Math.ceil(list.length / 100)),
+        ),
+      },
+      () => list,
+    ),
   );
   // The longest queues first, or the last one would hold everybody.
   lanes.sort((a, b) => b.length - a.length);
@@ -158,9 +169,17 @@ export function update(known: Health, answers: Map<RawStation, Answer>): Health 
 export async function checkHealth(stations: RawStation[], known: Health): Promise<Health> {
   const list = due(stations, known, Math.floor(Date.now() / 86_400_000));
   const started = performance.now();
+  // A server with a thousand stations is looked up once.
+  const looked = new Map<string, Promise<boolean>>();
+  const inside = (url: string) => {
+    const host = URL.canParse(url) ? new URL(url).hostname : '';
+    const known = looked.get(host) ?? pointsInside(url);
+    looked.set(host, known);
+    return known;
+  };
   const answers = await visit(list, async (s): Promise<Answer> => {
     const url = overHttps(s.stream);
-    return (await pointsInside(url)) ? 'inside' : listen(url);
+    return (await inside(url)) ? 'inside' : listen(url);
   });
   const health = update(known, answers);
   const count = (answer: Answer) => [...answers.values()].filter((a) => a === answer).length;
