@@ -65,6 +65,7 @@ export const PALETTES: Record<ResolvedTheme, GlobePalette> = {
     glow: 0.4,
     signal: '#ff4d12',
     hub: '#8ea6f5',
+    limb: 'rgb(16 38 128 / 0.55)',
     atmosphere: 0,
     night: [10, 25, 92, 0.84],
   },

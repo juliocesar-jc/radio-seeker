@@ -95,7 +95,7 @@ export function PlacePanel({
         >
           <X weight="bold" />
         </IconButton>
-        <p className="narrow relative text-[44px] leading-[0.9]">{i18n.time(now, place.tz)}</p>
+        <p className="narrow relative text-5xl leading-[0.9]">{i18n.time(now, place.tz)}</p>
         <h2 className="wide relative mt-2 pr-8 text-2xl leading-tight text-balance [overflow-wrap:anywhere]">
           {title}
         </h2>
@@ -155,6 +155,7 @@ function PanelSky({ place, now }: { place: Place; now: Date }) {
       sunX={sunX}
       arc={[0.22, 0.6]}
       stars={50}
+      quiet={[0, 0, 74, 100]}
       discClassName="size-8"
       className="absolute inset-0"
     />

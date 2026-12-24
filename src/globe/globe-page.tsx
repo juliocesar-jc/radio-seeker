@@ -18,6 +18,7 @@ import { useCatalogInfo, useQuery } from '@/catalog/use-catalog';
 import { Dial } from '@/dial/dial';
 import { useRoom } from '@/focus/store';
 import { useI18n } from '@/i18n';
+import { EASE_OUT } from '@/lib/motion';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop, useIsFlat, useMedia } from '@/lib/use-media';
 import { usePosition } from '@/lib/use-position';
@@ -32,6 +33,7 @@ import { type GlobeHandle, GlobeMap } from './globe-map';
 import { HoverLabel, setHover } from './hover';
 import { MapCredits } from './map-credits';
 import { PANEL_WIDTH, PlacePanel } from './place-panel';
+import { resultsView } from './results-view';
 import { Backdrop } from './starfield';
 import { nextStop, stopTour, useTour } from './tour';
 import { TourBar } from './tour-bar';
@@ -124,6 +126,27 @@ export function GlobePage() {
     return () => clearTimeout(timer);
   }, [target, places]);
 
+  const counts = view.data?.counts;
+  // All the results in one city: a single light would be easy to miss.
+  const only = useMemo(() => {
+    if (!places || !counts) return null;
+    const lit = places.filter((place) => counts[place.index]);
+    return lit.length === 1 ? (lit[0] ?? null) : null;
+  }, [places, counts]);
+
+  // Someone who brings a search here wants to see its results, not whatever is in front. Later
+  // changes leave the camera alone: by then the listener is looking at some place.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (arrived.current || !places || !counts) return;
+    arrived.current = true;
+    if (!Object.keys(filters).length || useFocus.getState().target) return;
+    const at = resultsView(places, counts);
+    if (!at) return;
+    if (at.zoom) globe.current?.flyTo(at, at.zoom);
+    else globe.current?.turnTo(at);
+  }, [places, counts, filters]);
+
   const setFilters = (next: Filters) => void navigate({ to: '/', search: next, replace: true });
 
   const select = useCallback((place: Place) => {
@@ -172,7 +195,7 @@ export function GlobePage() {
           className="absolute inset-0"
           initial={{ opacity: 0, scale: 0.94 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 1.1, ease: EASE_OUT }}
         >
           <GlobeMap
             ref={globe}
@@ -183,7 +206,7 @@ export function GlobePage() {
             signal={status === 'playing' ? 'on' : isActive(status) ? 'seeking' : 'off'}
             still={open !== null}
             covered={expanded || inRoom}
-            highlighted={passing?.place ?? open}
+            highlighted={passing?.place ?? open ?? only}
             offsetX={covered}
             sheet={open !== null && !isDesktop}
             spectrum={(data) => audio().spectrum(data)}

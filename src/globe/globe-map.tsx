@@ -34,6 +34,8 @@ setWorkerUrl(workerUrl);
 
 export interface GlobeHandle {
   flyTo: (at: { lat: number; lon: number }, zoom?: number, whirl?: boolean) => void;
+  /** Turns the whole planet towards a point. */
+  turnTo: (at: { lat: number; lon: number }) => void;
   zoomBy: (delta: number) => void;
   reset: () => void;
 }
@@ -422,6 +424,12 @@ export function GlobeMap(props: GlobeMapProps) {
         }
       };
       whirling.current = requestAnimationFrame(spin);
+    },
+    turnTo({ lat, lon }) {
+      const element = container.current;
+      if (!element) return;
+      element.dispatchEvent(new Event('pointerdown'));
+      map.current?.flyTo({ center: [lon, lat * 0.8], zoom: planetZoom(element), speed: 0.9 });
     },
     zoomBy(delta) {
       container.current?.dispatchEvent(new Event('pointerdown'));
