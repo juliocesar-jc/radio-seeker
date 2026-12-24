@@ -25,14 +25,18 @@ export function TuningBand({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (last.current === id) return;
     last.current = id;
-    const to = travelled.get() - (heading || 1) * STEP;
+    // Always onto a mark, wherever the finger left the scale.
+    const to = (Math.round(travelled.get() / STEP) - (heading || 1)) * STEP;
     if (isCalm()) return travelled.set(to);
     const animation = animate(travelled, to, SPRINGS.move);
     return () => animation.stop();
   }, [id, heading, travelled]);
 
   const at = useTransform<number, number>([travelled, pull], ([far = 0, near = 0]) => far + near);
-  const marks = useMotionTemplate`calc(50% + ${at}px) 0`;
+  // Long and short marks, both with one right under the needle.
+  const long = useTransform(at, (x) => x + STEP / 2 - 1.5);
+  const short = useTransform(at, (x) => x + 5);
+  const marks = useMotionTemplate`calc(50% + ${long}px) 0, calc(50% + ${short}px) 0`;
   const name = useTransform(pull, (x) => x * 0.6);
   const fade = useTransform(pull, [-160, 0, 160], [0.25, 1, 0.25]);
 
