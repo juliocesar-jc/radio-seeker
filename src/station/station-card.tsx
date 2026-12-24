@@ -56,16 +56,16 @@ export function StationCard({
         type="button"
         onClick={onPlay}
         aria-label={label}
-        className="relative block aspect-square w-full overflow-hidden rounded-[22px] transition-transform duration-300 ease-out-soft active:scale-[0.97]"
+        className="relative block aspect-square w-full overflow-hidden rounded-2xl transition-transform duration-300 ease-out-soft active:scale-98"
       >
         <StationArt
           station={station}
           className="size-full transition-transform duration-700 ease-out-soft group-hover:scale-105"
         />
-        <span className="pointer-events-none absolute inset-0 rounded-[22px] ring-1 ring-black/10 ring-inset dark:ring-white/10" />
+        <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-black/10 ring-inset dark:ring-white/10" />
         <span
           className={clsx(
-            'absolute right-2.5 bottom-2.5 grid size-12 place-items-center rounded-full bg-glow text-on-glow transition-[opacity,transform] duration-300 ease-out-soft',
+            'absolute right-2.5 bottom-2.5 grid size-12 place-items-center rounded-full bg-text text-bg transition-[opacity,transform] duration-300 ease-out-soft',
             active
               ? 'opacity-100'
               : 'translate-y-2 opacity-0 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100',
@@ -107,7 +107,7 @@ export function StationCard({
 export function StationCardSkeleton() {
   return (
     <div className="w-40 shrink-0 sm:w-46" aria-hidden="true">
-      <div className="relative aspect-square overflow-hidden rounded-[22px] bg-raised">
+      <div className="relative aspect-square overflow-hidden rounded-2xl bg-raised">
         <div className="absolute inset-0 animate-[sweep_1.6s_infinite] bg-linear-to-r from-transparent via-line to-transparent" />
       </div>
       <div className="mt-3 h-4 w-3/4 rounded-full bg-raised" />

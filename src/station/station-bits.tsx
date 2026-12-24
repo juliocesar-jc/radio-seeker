@@ -1,5 +1,6 @@
-import { Heart, Pause, Play } from '@phosphor-icons/react';
+import { Heart } from '@phosphor-icons/react';
 import clsx from 'clsx';
+import { type CSSProperties, useState } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { useIsFavorite, useLibrary } from '@/library/store';
@@ -38,23 +39,48 @@ export function FavoriteButton({
   const { t } = useI18n();
   const favorite = useIsFavorite(station.id);
   const toggle = useLibrary((s) => s.toggleFavorite);
+  // Only when pressed: a page full of favorites must not go off at once.
+  const [beat, setBeat] = useState(false);
   return (
     <IconButton
       label={t(favorite ? 'player.unfavorite' : 'player.favorite')}
       aria-pressed={favorite}
       size={size}
       tabIndex={tabIndex}
-      className={clsx(favorite && 'text-needle hover:text-needle', className)}
-      onClick={() => toggle(station)}
+      className={clsx('relative aria-pressed:text-needle!', className)}
+      onClick={() => {
+        setBeat(!favorite);
+        toggle(station);
+      }}
     >
-      <Heart weight={favorite ? 'fill' : 'regular'} />
+      {beat && favorite && <span aria-hidden="true" className="heart-ring" />}
+      <Heart
+        weight={favorite ? 'fill' : 'regular'}
+        className={clsx(beat && favorite && 'heart-beat')}
+      />
     </IconButton>
   );
 }
 
+/** Same points in the same order, so the triangle opens into the two bars. */
+const PLAY = ['M7 4.5L13.2 8.3L13.2 15.7L7 19.5Z', 'M13.2 8.3L19.2 12L19.2 12L13.2 15.7Z'] as const;
+const PAUSE = ['M6.5 5L9.5 5L9.5 19L6.5 19Z', 'M14.5 5L17.5 5L17.5 19L14.5 19Z'] as const;
+
 export function PlayGlyph({ playing, className }: { playing: boolean; className?: string }) {
-  const Icon = playing ? Pause : Play;
-  return <Icon weight="fill" className={className} />;
+  const [left, right] = playing ? PAUSE : PLAY;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="1em"
+      height="1em"
+      aria-hidden="true"
+      className={clsx('play-glyph', className)}
+    >
+      {/* `d` in the style is what animates; browsers without it draw the attribute at once. */}
+      <path d={left} style={{ d: `path("${left}")` } as CSSProperties} />
+      <path d={right} style={{ d: `path("${right}")` } as CSSProperties} />
+    </svg>
+  );
 }
 
 export function usePlayLabel(station: Station) {

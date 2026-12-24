@@ -17,7 +17,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={clsx(
-        'inline-grid shrink-0 place-items-center rounded-full text-muted transition-[color,background-color,transform] duration-200 hover:bg-line hover:text-text active:scale-90 disabled:pointer-events-none disabled:opacity-35',
+        'inline-grid shrink-0 place-items-center rounded-full text-muted transition-[color,background-color,transform] duration-200 hover:bg-line hover:text-text active:scale-96 disabled:pointer-events-none disabled:opacity-35',
         size === 'sm' && 'size-9 text-[18px] pointer-coarse:size-11',
         size === 'md' && 'size-11 text-[21px]',
         size === 'lg' && 'size-13 text-[25px]',
@@ -32,7 +32,7 @@ export function IconButton({
 
 export const buttonStyles = (kind: 'solid' | 'soft' = 'soft') =>
   clsx(
-    'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap transition-[background-color,transform,border-color] duration-200 active:scale-[0.97]',
+    'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap transition-[background-color,transform,border-color] duration-200 active:scale-96',
     kind === 'solid'
       ? 'bg-glow text-on-glow hover:brightness-110'
       : 'border border-line-strong hover:bg-line',
@@ -53,7 +53,7 @@ export function Chip({
       type="button"
       aria-pressed={active}
       className={clsx(
-        'inline-flex h-9 shrink-0 items-center gap-1.5 pointer-coarse:h-11 pointer-coarse:px-4 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-[background-color,color,border-color,transform] duration-200 active:scale-95',
+        'inline-flex h-9 shrink-0 items-center gap-1.5 pointer-coarse:h-11 pointer-coarse:px-4 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-[background-color,color,border-color,transform] duration-200 active:scale-96',
         active
           ? 'border-transparent bg-text text-bg'
           : 'border-line bg-surface/60 text-muted hover:border-line-strong hover:text-text',

@@ -111,7 +111,7 @@ export function SunBand({
   const starlight = hour < 5 || hour > 19 ? 1 : hour === 5 || hour === 19 ? 0.4 : 0;
 
   return (
-    <section className="relative overflow-hidden rounded-[32px] text-white">
+    <section className="relative overflow-hidden rounded-3xl text-white">
       <div
         ref={ref}
         role="slider"

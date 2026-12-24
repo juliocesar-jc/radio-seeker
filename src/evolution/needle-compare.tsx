@@ -38,7 +38,7 @@ export function NeedleCompare({
   return (
     <div
       className={clsx(
-        'relative mx-auto overflow-hidden rounded-[28px] border border-line-strong bg-surface select-none has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-glow',
+        'relative mx-auto overflow-hidden rounded-3xl border border-line-strong bg-surface select-none has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-glow',
         portrait ? 'aspect-[390/844] w-full max-w-[390px]' : 'aspect-[16/10] w-full',
       )}
     >

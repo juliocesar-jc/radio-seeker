@@ -9,8 +9,7 @@ import { StationArt } from '@/ui/station-art';
 import { presetStations } from './presets';
 import { useLibrary } from './store';
 
-const SLOT =
-  'preset relative flex h-20 flex-col justify-between rounded-[20px] p-3 text-left sm:h-24';
+const SLOT = 'preset relative flex h-20 flex-col justify-between rounded-2xl p-3 text-left sm:h-24';
 
 /**
  * Nine memories, like in a car. Keys 1 to 9 play them from anywhere. To rearrange, pick one and then
@@ -63,10 +62,7 @@ export function PresetRow() {
           </Button>
         )}
       </div>
-      <div
-        data-console
-        className="glass grid grid-cols-3 gap-1.5 rounded-[26px] p-1.5 sm:grid-cols-9"
-      >
+      <div data-console className="glass grid grid-cols-3 gap-1.5 rounded-3xl p-1.5 sm:grid-cols-9">
         {saved.map((preset, i) => {
           const hidden = i >= rows && 'max-sm:hidden';
           const number = <span className="narrow text-[28px] leading-none">{i + 1}</span>;
@@ -107,7 +103,7 @@ export function PresetRow() {
             >
               <span className="flex w-full items-start justify-between">
                 {number}
-                {preset && <StationArt station={preset} className="size-9 rounded-[11px]" />}
+                {preset && <StationArt station={preset} className="size-9 rounded-xl" />}
               </span>
               <span className="w-full truncate text-[13px] font-semibold">{preset?.name}</span>
             </button>

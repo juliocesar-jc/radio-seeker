@@ -1,4 +1,4 @@
-import { Play, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import clsx from 'clsx';
 import { motion, useDragControls } from 'motion/react';
 import { useRef } from 'react';
@@ -7,10 +7,12 @@ import type { Filters } from '@/catalog/filters';
 import type { Place } from '@/catalog/format';
 import { useQuery } from '@/catalog/use-catalog';
 import { useI18n } from '@/i18n';
+import { SPRINGS } from '@/lib/motion';
 import { sunAltitude, sunPosition } from '@/lib/sun';
 import { useIsDesktop, useIsFlat } from '@/lib/use-media';
 import { useNow } from '@/lib/use-now';
 import { playFromRows } from '@/station/play';
+import { PlayGlyph } from '@/station/station-bits';
 import { PanelStationList } from '@/station/station-list';
 import { IconButton } from '@/ui/button';
 import { Flag } from '@/ui/flag';
@@ -69,9 +71,9 @@ export function PlacePanel({
       initial={isDesktop ? { x: -40, opacity: 0 } : { y: '60%', opacity: 0 }}
       animate={{ x: 0, y: 0, opacity: 1 }}
       exit={isDesktop ? { x: -40, opacity: 0 } : { y: '60%', opacity: 0 }}
-      transition={{ type: 'spring', bounce: 0.12, duration: 0.5 }}
+      transition={SPRINGS.move}
       className={clsx(
-        'fixed z-30 flex flex-col overflow-hidden rounded-[30px] border border-line bg-surface',
+        'fixed z-30 flex flex-col overflow-hidden rounded-3xl border border-line bg-surface',
         isFlat
           ? 'inset-y-2 left-[calc(env(safe-area-inset-left)+4.75rem)]'
           : isDesktop
@@ -124,9 +126,9 @@ export function PlacePanel({
             title={t(place.isCountryHub ? 'player.play' : 'globe.playCity')}
             onClick={() => void playFirst()}
             onPointerDown={(event) => event.stopPropagation()}
-            className="grid size-13 shrink-0 place-items-center rounded-full bg-white text-xl text-[#0a1026] transition-transform hover:scale-106 active:scale-94"
+            className="grid size-13 shrink-0 place-items-center rounded-full bg-text text-xl text-bg transition-transform hover:scale-105 active:scale-96"
           >
-            <Play weight="fill" />
+            <PlayGlyph playing={false} />
           </button>
         </div>
       </header>

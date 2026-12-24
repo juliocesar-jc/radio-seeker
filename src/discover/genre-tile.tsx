@@ -41,7 +41,7 @@ export function GenreTile({ id, count }: { id: GenreId; count: number }) {
     <Link
       to="/search"
       search={{ genre: [id] }}
-      className="group relative flex h-28 flex-col justify-between overflow-hidden rounded-[22px] p-4 text-white transition-transform duration-300 ease-out-soft active:scale-[0.98] sm:h-32"
+      className="group relative flex h-28 flex-col justify-between overflow-hidden rounded-2xl p-4 text-white transition-transform duration-300 ease-out-soft active:scale-[0.98] sm:h-32"
       style={{ background: `oklch(0.47 0.13 ${hue})` }}
     >
       <svg

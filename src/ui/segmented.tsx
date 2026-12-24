@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { motion } from 'motion/react';
 import { type MouseEvent, type ReactNode, useId } from 'react';
+import { SPRINGS } from '@/lib/motion';
 
 interface Option<T extends string> {
   value: T;
@@ -40,7 +41,7 @@ export function Segmented<T extends string>({
               <motion.span
                 layoutId={id}
                 className="absolute inset-0 rounded-full bg-raised ring-1 ring-line-strong"
-                transition={{ type: 'spring', bounce: 0.18, duration: 0.45 }}
+                transition={SPRINGS.press}
               />
             )}
             <span className="relative inline-flex items-center gap-1.5">

@@ -22,7 +22,7 @@ export function StationRow({
   return (
     <article
       className={clsx(
-        'group relative flex h-[76px] items-center gap-3 rounded-[20px] px-2 transition-colors hover:bg-line',
+        'group relative flex h-[76px] items-center gap-3 rounded-2xl px-2 transition-colors hover:bg-line',
         active && 'bg-line',
       )}
     >
@@ -30,7 +30,7 @@ export function StationRow({
         type="button"
         onClick={onPlay}
         aria-label={label}
-        className="relative size-15 shrink-0 overflow-hidden rounded-2xl active:scale-95 after:absolute after:-inset-2"
+        className="relative size-15 shrink-0 overflow-hidden rounded-2xl active:scale-96 after:absolute after:-inset-2"
       >
         <StationArt station={station} className="size-full" />
         <span

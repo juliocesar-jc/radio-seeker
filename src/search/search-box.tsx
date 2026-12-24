@@ -155,7 +155,7 @@ export function SearchBox({
           id={listId}
           role="listbox"
           aria-label={t('search.suggestions')}
-          className="absolute inset-x-0 top-full z-30 mt-2 rounded-[26px] border border-line bg-surface p-2"
+          className="absolute inset-x-0 top-full z-30 mt-2 rounded-3xl border border-line bg-surface p-2"
         >
           {suggestions.map((suggestion, i) => {
             const { icon, label, detail } = describe(suggestion);

@@ -39,7 +39,7 @@ function Side({
     <section
       aria-label={name}
       aria-busy={busy}
-      className="flex min-w-0 flex-col rounded-[28px] border border-line bg-surface p-5 sm:p-6"
+      className="flex min-w-0 flex-col rounded-3xl border border-line bg-surface p-5 sm:p-6"
     >
       <h3 className="text-sm font-semibold text-muted">{name}</h3>
       <div aria-live="polite" className={busy ? 'opacity-50 transition-opacity' : ''}>

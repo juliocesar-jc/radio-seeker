@@ -238,14 +238,14 @@ export function GlobePage() {
             className="pointer-coarse:hidden"
             onClick={() => globe.current?.zoomBy(1)}
           >
-            <Plus weight="bold" />
+            <Plus />
           </IconButton>
           <IconButton
             label={t('globe.zoomOut')}
             className="pointer-coarse:hidden"
             onClick={() => globe.current?.zoomBy(-1)}
           >
-            <Minus weight="bold" />
+            <Minus />
           </IconButton>
           <IconButton label={t('globe.north')} onClick={() => globe.current?.reset()}>
             <GlobeHemisphereWest />
@@ -288,7 +288,7 @@ export function GlobePage() {
           )}
           {stations.length > 0 ? (
             // The front plate of the radio: solid, so names never fight with the map behind.
-            <div className="dial-plate glass mx-2.5 flat:mx-2.5! overflow-hidden rounded-[28px] sm:mx-auto sm:max-w-4xl">
+            <div className="dial-plate glass mx-2.5 flat:mx-2.5! overflow-hidden rounded-3xl sm:mx-auto sm:max-w-4xl">
               <Dial
                 stations={stations}
                 index={tuned >= 0 ? tuned : Math.floor(stations.length / 2)}

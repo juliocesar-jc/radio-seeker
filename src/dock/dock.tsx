@@ -63,7 +63,7 @@ function Rail({ ref }: { ref: RefObject<HTMLElement | null> }) {
       ref={ref}
       aria-label={t('player.region')}
       data-console
-      className="glass fixed inset-y-2 left-[calc(env(safe-area-inset-left)+0.5rem)] z-40 flex w-15 flex-col items-center justify-between rounded-[26px] p-1.5"
+      className="glass fixed inset-y-2 left-[calc(env(safe-area-inset-left)+0.5rem)] z-40 flex w-15 flex-col items-center justify-between rounded-3xl p-1.5"
     >
       <Tabs />
       {station && (
@@ -177,7 +177,7 @@ function Tabs() {
         aria-current={active ? 'page' : undefined}
         title={bare ? t(label) : undefined}
         className={clsx(
-          'relative flex flex-col items-center justify-center rounded-3xl transition-colors',
+          'relative flex flex-col items-center justify-center rounded-2xl transition-colors',
           isFlat ? 'size-11' : isDesktop ? 'size-13' : 'h-14 flex-1 gap-0.5',
           active ? 'text-text' : 'text-muted hover:text-text',
         )}
@@ -185,7 +185,7 @@ function Tabs() {
         {active && (
           <motion.span
             layoutId="tab"
-            className="absolute inset-0 rounded-3xl bg-line"
+            className="absolute inset-0 rounded-2xl bg-line"
             transition={spring}
           />
         )}
@@ -211,7 +211,7 @@ function Tabs() {
         onClick={() => void surprise()}
         aria-label={t('nav.surpriseHint')}
         title={t('nav.surpriseHint')}
-        className="group mx-1 grid size-13 shrink-0 flat:mx-0 flat:my-0.5 flat:size-11 place-items-center rounded-full bg-glow text-[23px] text-on-glow transition-transform hover:scale-105 active:scale-90"
+        className="group mx-1 grid size-13 shrink-0 flat:mx-0 flat:my-0.5 flat:size-11 place-items-center rounded-full bg-glow text-[23px] text-on-glow transition-transform hover:scale-105 active:scale-96"
       >
         <Shuffle
           weight="bold"
@@ -262,7 +262,7 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
         if (!swiped.current) setExpanded(true);
       }}
       aria-label={`${t('player.expand')}: ${station.name}`}
-      className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-3xl px-1 text-left transition-colors hover:bg-line"
+      className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl px-1 text-left transition-colors hover:bg-line"
     >
       <motion.span
         layoutId="now-art"
@@ -303,7 +303,7 @@ function PlayButton({ large = false }: { large?: boolean }) {
       onClick={() => toggle()}
       aria-label={t(active ? 'player.pause' : 'player.play')}
       className={clsx(
-        'grid shrink-0 place-items-center rounded-full bg-text text-bg transition-transform hover:scale-105 active:scale-90',
+        'grid shrink-0 place-items-center rounded-full bg-text text-bg transition-transform hover:scale-105 active:scale-96',
         large ? 'size-19 text-[32px]' : 'size-12 text-[21px] flat:size-11',
       )}
     >

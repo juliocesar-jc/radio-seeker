@@ -14,6 +14,7 @@ import { Dial } from '@/dial/dial';
 import { Transport, Volume } from '@/dock/dock';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
+import { SPRINGS } from '@/lib/motion';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useIsDesktop } from '@/lib/use-media';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
@@ -80,7 +81,7 @@ export function NowPlayingSheet({ track }: { track: Track | null }) {
                 initial={{ y: '100%' }}
                 animate={{ y: 0 }}
                 exit={{ y: '100%' }}
-                transition={{ type: 'spring', bounce: 0, duration: 0.5 }}
+                transition={SPRINGS.sheet}
               >
                 <Dialog.Title className="sr-only">{t('player.nowPlaying')}</Dialog.Title>
                 <Screen station={station} track={track} onGrab={(event) => drag.start(event)} />
@@ -162,14 +163,14 @@ function Screen({
               <span
                 key={ring}
                 aria-hidden="true"
-                className="player-ring absolute inset-0 rounded-[40px] border-2"
+                className="player-ring absolute inset-0 rounded-4xl border-2"
                 style={{ '--ring': ring } as CSSProperties}
               />
             ))}
             <motion.div
               layoutId="now-art"
               className="relative size-full overflow-hidden"
-              style={{ borderRadius: 40 }}
+              style={{ borderRadius: 36 }}
             >
               <StationArt station={station} className="size-full" large />
             </motion.div>
