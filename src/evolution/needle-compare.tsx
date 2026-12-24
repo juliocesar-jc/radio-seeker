@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { animate, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { EASE_OUT } from '@/lib/motion';
 
 /** Two pictures of the same screen, split by the needle of the tuning dial. */
 export function NeedleCompare({
@@ -26,7 +27,7 @@ export function NeedleCompare({
     const sweep = animate(96, 42, {
       duration: 1.8,
       delay: 0.3,
-      ease: [0.22, 1, 0.36, 1],
+      ease: EASE_OUT,
       onUpdate: (value) => {
         if (touched.current) sweep.stop();
         else setSplit(value);

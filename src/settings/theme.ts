@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
+import { EASE_IN_OUT_CSS } from '@/lib/motion';
 import { type Theme, useSettings } from './store';
 
 const darkQuery = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
@@ -52,7 +53,7 @@ export function changeTheme(theme: Theme, origin?: { x: number; y: number }) {
       { clipPath: [`circle(0 ${at})`, `circle(${radius}px ${at})`] },
       {
         duration: 650,
-        easing: 'cubic-bezier(.4,0,.1,1)',
+        easing: EASE_IN_OUT_CSS,
         pseudoElement: '::view-transition-new(root)',
       },
     );

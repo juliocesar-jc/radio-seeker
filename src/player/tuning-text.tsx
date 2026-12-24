@@ -1,10 +1,16 @@
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EASE_OUT_CSS, isCalm } from '@/lib/motion';
+import { usePlayer } from './store';
 
 const TEAR_MS = 200;
+const LEAVE_MS = 140;
 
-/** A name that jumps once, like a picture catching its signal, when the sound of the station comes in. */
+/**
+ * The name of the station on air. Changing station, the old name leaves to one side of the dial and
+ * the new one comes from the other. When the sound arrives it jumps once, like a picture catching
+ * its signal.
+ */
 export function TuningText({
   children,
   tuning,
@@ -17,6 +23,26 @@ export function TuningText({
   const [torn, setTorn] = useState(false);
   const waited = useRef(tuning);
   const ref = useRef<HTMLSpanElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+
+  const shown = useRef(children);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    const before = shown.current;
+    shown.current = children;
+    if (before === children || isCalm()) return;
+    const side = usePlayer.getState().heading;
+    setLeaving(before);
+    text.current?.animate(
+      [
+        { transform: `translateX(${side * 28}px) scaleX(.8)`, opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 320, delay: LEAVE_MS / 2, easing: EASE_OUT_CSS, fill: 'backwards' },
+    );
+    const timer = setTimeout(() => setLeaving(null), LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [children]);
 
   useEffect(() => {
     const locked = waited.current && !tuning;
@@ -35,13 +61,36 @@ export function TuningText({
 
   return (
     <span ref={ref} className={clsx('tuning', className)}>
-      {children}
+      <span ref={text} className="tuning-name">
+        {children}
+      </span>
+      {leaving !== null && <Leaving key={leaving}>{leaving}</Leaving>}
       {torn && (
         <>
-          <span aria-hidden="true">{children}</span>
-          <span aria-hidden="true">{children}</span>
+          <span aria-hidden="true" className="tear">
+            {children}
+          </span>
+          <span aria-hidden="true" className="tear">
+            {children}
+          </span>
         </>
       )}
+    </span>
+  );
+}
+
+function Leaving({ children }: { children: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const side = usePlayer.getState().heading;
+    ref.current?.animate(
+      { transform: ['none', `translateX(${side * -24}px)`], opacity: [1, 0] },
+      { duration: LEAVE_MS, easing: 'ease-in', fill: 'forwards' },
+    );
+  }, []);
+  return (
+    <span ref={ref} aria-hidden="true" className="tuning-old">
+      {children}
     </span>
   );
 }

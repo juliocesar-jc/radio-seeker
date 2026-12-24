@@ -1,5 +1,6 @@
 import { animate, type MotionValue, useMotionValue, useMotionValueEvent } from 'motion/react';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { SPRINGS } from '@/lib/motion';
 import { audio } from '@/player/store';
 import { useSettings } from '@/settings/store';
 
@@ -52,9 +53,7 @@ export function useDial({ count, index, step, onTune, onPass }: DialOptions): {
   const settle = useCallback(
     (target: number, velocity = 0) => {
       const animation = animate(x, -target * step, {
-        type: 'spring',
-        stiffness: 190,
-        damping: 27,
+        ...SPRINGS.follow,
         velocity,
       });
       animation.then(() => {
@@ -71,7 +70,7 @@ export function useDial({ count, index, step, onTune, onPass }: DialOptions): {
   // Follow changes that come from elsewhere, unless a hand is on the dial.
   useEffect(() => {
     if (handling.current) return;
-    const animation = animate(x, -index * step, { type: 'spring', stiffness: 160, damping: 26 });
+    const animation = animate(x, -index * step, SPRINGS.follow);
     setPassing(index);
     return () => animation.stop();
   }, [index, step, x]);

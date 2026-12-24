@@ -17,7 +17,7 @@ export function PlayButton({ large = false }: { large?: boolean }) {
       aria-label={t(active ? 'player.pause' : 'player.play')}
       className={clsx(
         'grid shrink-0 place-items-center rounded-full bg-text text-bg transition-transform hover:scale-105 active:scale-96',
-        large ? 'size-19 text-[32px]' : 'size-12 text-[21px] flat:size-11',
+        large ? 'size-19 text-3xl' : 'size-12 text-xl flat:size-11',
       )}
     >
       <PlayGlyph playing={active} />

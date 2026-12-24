@@ -246,7 +246,7 @@ function Screen({
                   rel="noreferrer noopener"
                   aria-label={t('player.website')}
                   title={t('player.website')}
-                  className="hidden size-11 place-items-center rounded-full text-[21px] text-muted transition-colors hover:bg-line hover:text-text sm:grid"
+                  className="hidden size-11 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-line hover:text-text sm:grid"
                 >
                   <ArrowSquareOut />
                 </a>

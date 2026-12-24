@@ -48,7 +48,7 @@ export function SleepButton() {
             )}
             <MoonStars weight={left ? 'fill' : 'regular'} />
             {left && (
-              <span className="narrow absolute right-0 bottom-0.5 text-[11px] leading-none">
+              <span className="narrow absolute right-0 bottom-0.5 text-xs leading-none">
                 {left}
               </span>
             )}

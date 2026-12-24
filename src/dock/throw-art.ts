@@ -1,4 +1,4 @@
-import { EASE_OUT_CSS, isCalm } from '@/lib/motion';
+import { EASE_IN_OUT_CSS, EASE_OUT_CSS, isCalm } from '@/lib/motion';
 
 const FLIGHT_MS = 460;
 
@@ -39,7 +39,7 @@ export function throwArt(card: Element) {
             `translateY(${end.top - start.top}px) scale(${end.width / start.width})`,
           ],
         },
-        { ...timing, easing: 'cubic-bezier(.5,0,.4,1)' },
+        { ...timing, easing: EASE_IN_OUT_CSS },
       )
       .finished.finally(() => across.remove());
     target.animate({ opacity: [0, 0, 1], offset: [0, 0.92, 1] }, FLIGHT_MS);

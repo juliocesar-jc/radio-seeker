@@ -39,14 +39,14 @@ export function AlarmDialog({ open, onClose }: { open: boolean; onClose: () => v
             {t('alarm.hint', { name: waking.name })}
           </p>
           {alarm ? (
-            <p className="narrow mt-5 text-[64px] leading-none">{i18n.time(new Date(alarm.at))}</p>
+            <p className="narrow mt-5 text-6xl leading-none">{i18n.time(new Date(alarm.at))}</p>
           ) : (
             <input
               type="time"
               value={clock}
               aria-label={t('alarm.time')}
               onChange={(event) => setClock(event.target.value)}
-              className="narrow mt-5 w-full rounded-2xl border border-line-strong bg-bg px-4 py-2 text-[44px] leading-tight"
+              className="narrow mt-5 w-full rounded-2xl border border-line-strong bg-bg px-4 py-2 text-5xl leading-tight"
             />
           )}
           <Button
