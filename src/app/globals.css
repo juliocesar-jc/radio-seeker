@@ -2492,6 +2492,15 @@ body:has(.globe-tools) .update-card {
   animation-delay: 5s;
 }
 
+/* No room above the clock: the note goes to the corner. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .standby-hint {
+    right: calc(env(safe-area-inset-right) + 1.25rem);
+    left: auto;
+    translate: none;
+  }
+}
+
 @media (orientation: portrait) {
   .standby-stage {
     grid-template-columns: minmax(0, 1fr);

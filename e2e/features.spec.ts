@@ -45,7 +45,8 @@ test('focus mode hides the controls and brings them back', async ({ page, isMobi
   await playSong(page);
   if (isMobile) {
     await openPlayer(page);
-    await page.getByRole('button', { name: 'Modo foco' }).click();
+    await page.getByRole('button', { name: 'Telas e movimento' }).click();
+    await page.getByRole('menuitem', { name: 'Modo foco' }).click();
   } else await page.keyboard.press('z');
   const room = page.getByRole('dialog', { name: 'Modo foco' });
   await expect(room.getByText('Toquinho · Aquarela')).toBeVisible();
