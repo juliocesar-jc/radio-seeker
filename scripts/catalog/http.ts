@@ -58,21 +58,30 @@ export async function getText(
 export const getJson = async <T>(url: string, options: Options = {}): Promise<T> =>
   JSON.parse(await getText(url, { ...options, check: JSON.parse })) as T;
 
+const asText = (response: Response) => response.text();
+
 /** For what must not come from the local cache. */
-export async function getFresh(url: string): Promise<string> {
+export function getFresh(url: string): Promise<string>;
+export function getFresh<T>(url: string, read: (response: Response) => Promise<T>): Promise<T>;
+export async function getFresh(
+  url: string,
+  read: (response: Response) => Promise<unknown> = asText,
+) {
   let problem: unknown;
   for (let tries = 0; tries < 3; tries++) {
     try {
       const response = await fetch(url, {
         headers: { 'User-Agent': USER_AGENT },
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(40_000),
       });
-      if (response.ok) return await response.text();
+      if (response.ok) return await read(response);
       problem = new Error(`HTTP ${response.status}: ${url}`);
       if (response.status === 404) break;
     } catch (error) {
       problem = error;
     }
+    // A server that is asked too much needs a moment.
+    if (tries < 2) await new Promise((resolve) => setTimeout(resolve, 1500 * (tries + 1)));
   }
   throw problem;
 }
