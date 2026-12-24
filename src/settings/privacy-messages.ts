@@ -19,7 +19,7 @@ const pt: PrivacyMessages = {
   sections: [
     {
       title: 'O que fica neste aparelho',
-      text: 'Favoritas, pastas, histórico, músicas ouvidas, buscas, passaporte, despertador e preferências ficam no armazenamento do navegador. Nada disso é enviado para nós.',
+      text: 'Favoritas, coleções, histórico, músicas ouvidas, buscas, passaporte, despertador e preferências ficam no armazenamento do navegador. Nada disso é enviado para nós.',
     },
     {
       title: 'Quem vê seu endereço IP',
@@ -53,7 +53,7 @@ const en: PrivacyMessages = {
   sections: [
     {
       title: 'What stays on this device',
-      text: 'Favourites, folders, history, songs you heard, searches, passport, alarm and preferences live in your browser’s storage. None of it is sent to us.',
+      text: 'Favourites, collections, history, songs you heard, searches, passport, alarm and preferences live in your browser’s storage. None of it is sent to us.',
     },
     {
       title: 'Who sees your IP address',
@@ -87,7 +87,7 @@ const es: PrivacyMessages = {
   sections: [
     {
       title: 'Lo que queda en este dispositivo',
-      text: 'Favoritas, carpetas, historial, canciones escuchadas, búsquedas, pasaporte, despertador y preferencias viven en el almacenamiento del navegador. Nada de eso se nos envía.',
+      text: 'Favoritas, colecciones, historial, canciones escuchadas, búsquedas, pasaporte, despertador y preferencias viven en el almacenamiento del navegador. Nada de eso se nos envía.',
     },
     {
       title: 'Quién ve tu dirección IP',
@@ -114,4 +114,106 @@ const es: PrivacyMessages = {
   sure: 'Sí, borrar',
 };
 
-export const PRIVACY: Record<Locale, PrivacyMessages> = { pt, en, es };
+const fr: PrivacyMessages = {
+  title: 'Confidentialité',
+  intro:
+    'Radio Seeker n’a ni inscription, ni cookies, ni publicité, ni statistiques d’utilisation. Il n’a pas non plus de serveur à lui qui garde quoi que ce soit sur vous.',
+  sections: [
+    {
+      title: 'Ce qui reste sur cet appareil',
+      text: 'Favoris, collections, historique, morceaux entendus, recherches, passeport, réveil et préférences restent dans le stockage du navigateur. Rien ne nous est envoyé.',
+    },
+    {
+      title: 'Qui voit votre adresse IP',
+      text: 'Le serveur de chaque radio écoutée, les sites d’où viennent les logos et les pochettes, et Vercel, qui héberge le site. C’est le cas de toute page web. Nous demandons les logos sans dire de quelle page vient la demande.',
+    },
+    {
+      title: 'Carte et météo',
+      text: 'La carte vient d’OpenFreeMap. La météo vient d’Open-Meteo, qui reçoit les coordonnées de la ville de la radio, jamais les vôtres.',
+    },
+    {
+      title: 'Votre position',
+      text: 'Elle n’est demandée que si vous touchez « Aller là où je suis » ou « Près de moi ». Elle est utilisée ici même et oubliée quand vous fermez la page.',
+    },
+    {
+      title: 'Écouter ensemble',
+      text: 'Ne fonctionne que si vous ouvrez un salon ou y entrez. Les navigateurs se connectent directement entre eux : les personnes du salon pourraient donc découvrir votre IP. Des relais publics aident au premier contact et ne peuvent pas lire les messages, qui sont chiffrés.',
+    },
+  ],
+  reports: 'Signaler à Radio Browser ce que j’écoute',
+  reportsHint:
+    'Après 10 secondes, l’annuaire reçoit le code de la radio, sans rien sur vous à part l’IP. C’est ainsi qu’il classe les plus écoutées.',
+  erase: 'Tout effacer de cet appareil',
+  eraseHint: 'Favoris, historique et préférences. C’est irréversible.',
+  sure: 'Oui, effacer',
+};
+
+const de: PrivacyMessages = {
+  title: 'Datenschutz',
+  intro:
+    'Radio Seeker hat keine Anmeldung, keine Cookies, keine Werbung und keine Nutzungsstatistik. Es gibt auch keinen eigenen Server, der etwas über dich speichert.',
+  sections: [
+    {
+      title: 'Was auf diesem Gerät bleibt',
+      text: 'Favoriten, Sammlungen, Verlauf, gehörte Titel, Suchen, Reisepass, Wecker und Einstellungen liegen im Speicher des Browsers. Nichts davon wird an uns gesendet.',
+    },
+    {
+      title: 'Wer deine IP-Adresse sieht',
+      text: 'Der Server jedes Senders, den du hörst, die Websites, von denen Logos und Cover kommen, und Vercel, wo diese Seite liegt. So funktioniert jede Seite im Internet. Logos rufen wir ab, ohne zu verraten, von welcher Seite die Anfrage kommt.',
+    },
+    {
+      title: 'Karte und Wetter',
+      text: 'Die Karte kommt von OpenFreeMap. Das Wetter kommt von Open-Meteo, das die Koordinaten der Stadt des Senders erhält, nie deine.',
+    },
+    {
+      title: 'Dein Standort',
+      text: 'Er wird nur abgefragt, wenn du auf „Zu meinem Standort“ oder „In meiner Nähe“ tippst. Er wird nur hier verwendet und beim Schließen der Seite vergessen.',
+    },
+    {
+      title: 'Zusammen hören',
+      text: 'Funktioniert nur, wenn du einen Raum öffnest oder betrittst. Die Browser verbinden sich direkt miteinander, deshalb könnten andere im Raum deine IP herausfinden. Öffentliche Relays helfen beim ersten Kontakt und können die verschlüsselten Nachrichten nicht lesen.',
+    },
+  ],
+  reports: 'Radio Browser mitteilen, was ich höre',
+  reportsHint:
+    'Nach 10 Sekunden erhält das Verzeichnis die Kennung des Senders, außer der IP nichts über dich. So entsteht dort die Rangliste der meistgehörten Sender.',
+  erase: 'Alles auf diesem Gerät löschen',
+  eraseHint: 'Favoriten, Verlauf und Einstellungen. Das lässt sich nicht rückgängig machen.',
+  sure: 'Ja, löschen',
+};
+
+const it: PrivacyMessages = {
+  title: 'Privacy',
+  intro:
+    'Radio Seeker non ha registrazione, cookie, pubblicità né statistiche d’uso. Non ha nemmeno un server proprio che conservi qualcosa su di te.',
+  sections: [
+    {
+      title: 'Cosa resta su questo dispositivo',
+      text: 'Preferite, raccolte, cronologia, brani ascoltati, ricerche, passaporto, sveglia e preferenze restano nella memoria del browser. Niente di tutto questo ci viene inviato.',
+    },
+    {
+      title: 'Chi vede il tuo indirizzo IP',
+      text: 'Il server di ogni radio che ascolti, i siti da cui arrivano loghi e copertine, e Vercel, che ospita il sito. Funziona così per qualsiasi pagina web. Chiediamo i loghi senza dire da quale pagina arriva la richiesta.',
+    },
+    {
+      title: 'Mappa e meteo',
+      text: 'La mappa arriva da OpenFreeMap. Il meteo arriva da Open-Meteo, che riceve le coordinate della città della radio, mai le tue.',
+    },
+    {
+      title: 'La tua posizione',
+      text: 'Viene chiesta solo quando tocchi “Vai dove mi trovo” o “Vicino a me”. Viene usata qui e dimenticata quando chiudi la pagina.',
+    },
+    {
+      title: 'Ascoltare insieme',
+      text: 'Funziona solo quando apri una stanza o ci entri. I browser si collegano direttamente tra loro, quindi chi è nella stanza potrebbe scoprire il tuo IP. Dei ripetitori pubblici aiutano nel primo contatto e non possono leggere i messaggi, che sono cifrati.',
+    },
+  ],
+  reports: 'Comunicare a Radio Browser cosa ascolto',
+  reportsHint:
+    'Dopo 10 secondi l’elenco riceve il codice della radio, senza nulla su di te a parte l’IP. È così che ordina le più ascoltate.',
+  erase: 'Cancella tutto da questo dispositivo',
+  eraseHint: 'Preferite, cronologia e preferenze. Non si può annullare.',
+  sure: 'Sì, cancella',
+};
+
+export const PRIVACY: Record<Locale, PrivacyMessages> = { pt, en, es, fr, de, it };

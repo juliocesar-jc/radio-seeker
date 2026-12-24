@@ -114,12 +114,20 @@ export default function SettingsMenu({
             />
           </Row>
           <Row label={t('settings.language')}>
-            <Segmented
-              label={t('settings.language')}
-              value={locale}
-              onChange={(value) => void changeLocale(value)}
-              options={LOCALES.map((l) => ({ value: l.id, label: l.label }))}
-            />
+            <fieldset aria-label={t('settings.language')} className="grid grid-cols-3 gap-2">
+              {LOCALES.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  lang={id}
+                  aria-pressed={id === locale}
+                  onClick={() => void changeLocale(id)}
+                  className="h-11 rounded-xl border border-line-strong text-sm font-semibold transition-[background-color,color,transform] hover:bg-line active:scale-96 aria-pressed:border-transparent aria-pressed:bg-text aria-pressed:text-bg"
+                >
+                  {label}
+                </button>
+              ))}
+            </fieldset>
           </Row>
           <Row label={t('settings.start')}>
             <Segmented

@@ -39,7 +39,7 @@ export type Suggestion =
   | { type: 'genre'; id: GenreId; count: number }
   | { type: 'lang'; code: string; count: number };
 
-const UI_LOCALES = ['en', 'pt', 'es'] as const;
+const UI_LOCALES = ['en', 'pt', 'es', 'fr', 'de', 'it'] as const;
 
 /** Readable, shareable identifiers: "br-curitiba", "us-springfield-illinois". */
 function placeSlugs(places: Place[]): string[] {

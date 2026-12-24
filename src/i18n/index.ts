@@ -12,6 +12,9 @@ const FILES: Record<Locale, () => Promise<Messages>> = {
   pt: () => import('./pt').then((m) => m.pt),
   en: () => import('./en').then((m) => m.en),
   es: () => import('./es').then((m) => m.es),
+  fr: () => import('./fr').then((m) => m.fr),
+  de: () => import('./de').then((m) => m.de),
+  it: () => import('./it').then((m) => m.it),
 };
 const loaded = new Map<Locale, Messages>();
 
@@ -44,9 +47,16 @@ export async function changeLocale(locale: Locale): Promise<void> {
 }
 
 /** Regional variants decide number, date and name formats. */
-const FORMAT_LOCALE: Record<Locale, string> = { pt: 'pt-BR', en: 'en', es: 'es' };
+const FORMAT_LOCALE: Record<Locale, string> = {
+  pt: 'pt-BR',
+  en: 'en',
+  es: 'es',
+  fr: 'fr',
+  de: 'de',
+  it: 'it',
+};
 
-const MONDAY_FIRST: readonly Locale[] = ['es'];
+const MONDAY_FIRST: readonly Locale[] = ['es', 'fr', 'de', 'it'];
 
 type PluralBase = MessageKey extends infer K
   ? K extends `${infer Base}_other`

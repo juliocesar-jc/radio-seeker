@@ -103,17 +103,102 @@ const CITY_NAMES: Record<string, [pt: string, es: string, also?: string]> = {
   'za johannesburg': ['Joanesburgo', 'Johannesburgo'],
 };
 
-const find = (place: { name: string; country: string }) =>
-  CITY_NAMES[`${place.country.toLowerCase()} ${fold(place.name)}`];
+/**
+ * French, German and Italian, in this order. Empty where they use the name of the gazetteer.
+ */
+const MORE_NAMES: Record<string, readonly [fr: string, de: string, it: string]> = {
+  'at vienna': ['Vienne', 'Wien', 'Vienna'],
+  'be brussels': ['Bruxelles', 'Brüssel', 'Bruxelles'],
+  'be gent': ['Gand', 'Gent', 'Gand'],
+  'be antwerpen': ['Anvers', 'Antwerpen', 'Anversa'],
+  'br brasilia': ['Brasilia', 'Brasília', 'Brasilia'],
+  'ch basel': ['Bâle', 'Basel', 'Basilea'],
+  'ch bern': ['Berne', 'Bern', 'Berna'],
+  'ch geneve': ['Genève', 'Genf', 'Ginevra'],
+  'ch zurich': ['Zurich', 'Zürich', 'Zurigo'],
+  'cn beijing': ['Pékin', 'Peking', 'Pechino'],
+  'cn guangzhou': ['Canton', '', 'Canton'],
+  'cz prague': ['Prague', 'Prag', 'Praga'],
+  'de berlin': ['', '', 'Berlino'],
+  'de dresden': ['Dresde', '', 'Dresda'],
+  'de frankfurt am main': ['Francfort', '', 'Francoforte'],
+  'de hamburg': ['Hambourg', '', 'Amburgo'],
+  'de hannover': ['Hanovre', '', ''],
+  'de koln': ['Cologne', 'Köln', 'Colonia'],
+  'de munich': ['Munich', 'München', 'Monaco di Baviera'],
+  'de nurnberg': ['Nuremberg', 'Nürnberg', 'Norimberga'],
+  'dk copenhagen': ['Copenhague', 'Kopenhagen', 'Copenaghen'],
+  'dz algiers': ['Alger', 'Algier', 'Algeri'],
+  'eg cairo': ['Le Caire', 'Kairo', 'Il Cairo'],
+  'es barcelona': ['Barcelone', '', 'Barcellona'],
+  'es sevilla': ['Séville', 'Sevilla', 'Siviglia'],
+  'es valencia': ['Valence', '', ''],
+  'es zaragoza': ['Saragosse', 'Saragossa', 'Saragozza'],
+  'fr lyon': ['', '', 'Lione'],
+  'fr marseille': ['', '', 'Marsiglia'],
+  'fr nice': ['', 'Nizza', 'Nizza'],
+  'fr paris': ['', '', 'Parigi'],
+  'fr strasbourg': ['', 'Straßburg', 'Strasburgo'],
+  'fr toulouse': ['', '', 'Tolosa'],
+  'gb edinburgh': ['Édimbourg', '', 'Edimburgo'],
+  'gb london': ['Londres', '', 'Londra'],
+  'gr athens': ['Athènes', 'Athen', 'Atene'],
+  'gr irakleion': ['Héraklion', 'Heraklion', 'Candia'],
+  'gr rodos': ['Rhodes', 'Rhodos', 'Rodi'],
+  'gr thessaloniki': ['Thessalonique', '', 'Salonicco'],
+  'ie dublin': ['', '', 'Dublino'],
+  'il jerusalem': ['Jérusalem', '', 'Gerusalemme'],
+  'in mumbai': ['Bombay', '', ''],
+  'in new delhi': ['', 'Neu-Delhi', 'Nuova Delhi'],
+  'ir tehran': ['Téhéran', 'Teheran', 'Teheran'],
+  'it bologna': ['Bologne', '', ''],
+  'it florence': ['Florence', 'Florenz', 'Firenze'],
+  'it genoa': ['Gênes', 'Genua', 'Genova'],
+  'it milan': ['Milan', 'Mailand', 'Milano'],
+  'it naples': ['Naples', 'Neapel', 'Napoli'],
+  'it padova': ['Padoue', 'Padua', 'Padova'],
+  'it rome': ['Rome', 'Rom', 'Roma'],
+  'it turin': ['', '', 'Torino'],
+  'it venice': ['Venise', 'Venedig', 'Venezia'],
+  'jp tokyo': ['', 'Tokio', ''],
+  'kr seoul': ['Séoul', '', 'Seul'],
+  'lb beirut': ['Beyrouth', '', ''],
+  'lu luxembourg': ['', 'Luxemburg', 'Lussemburgo'],
+  'mx mexico city': ['Mexico', 'Mexiko-Stadt', 'Città del Messico'],
+  'nl the hague': ['La Haye', 'Den Haag', 'L’Aia'],
+  'pl krakow': ['Cracovie', 'Krakau', 'Cracovia'],
+  'pl warsaw': ['Varsovie', 'Warschau', 'Varsavia'],
+  'pt lisbon': ['Lisbonne', 'Lissabon', 'Lisbona'],
+  'ro bucharest': ['Bucarest', 'Bukarest', 'Bucarest'],
+  'rs belgrade': ['', 'Belgrad', 'Belgrado'],
+  'ru moscow': ['Moscou', 'Moskau', 'Mosca'],
+  'ru saint petersburg': ['Saint-Pétersbourg', 'Sankt Petersburg', 'San Pietroburgo'],
+  'se goteborg': ['Göteborg', 'Göteborg', 'Göteborg'],
+  'se stockholm': ['', '', 'Stoccolma'],
+  'sg singapore': ['Singapour', 'Singapur', ''],
+  'ua kyiv': ['Kiev', 'Kiew', 'Kiev'],
+  'us new orleans': ['La Nouvelle-Orléans', '', ''],
+  'us new york city': ['New York', 'New York', 'New York'],
+  'us philadelphia': ['Philadelphie', '', 'Filadelfia'],
+  'za cape town': ['Le Cap', 'Kapstadt', 'Città del Capo'],
+};
+
+const keyOf = (place: { name: string; country: string }) =>
+  `${place.country.toLowerCase()} ${fold(place.name)}`;
 
 /** How a city is called in the interface language. */
 export function cityName(place: { name: string; country: string }, locale: Locale): string {
-  const known = locale === 'en' ? undefined : find(place);
-  return known ? known[locale === 'pt' ? 0 : 1] : place.name;
+  if (locale === 'en') return place.name;
+  const key = keyOf(place);
+  const known =
+    locale === 'pt' || locale === 'es'
+      ? CITY_NAMES[key]?.[locale === 'pt' ? 0 : 1]
+      : MORE_NAMES[key]?.[['fr', 'de', 'it'].indexOf(locale)];
+  return known || place.name;
 }
 
 /** Every other spelling of a city, folded, for search. */
 export function cityAliases(place: { name: string; country: string }): string {
-  const known = find(place);
-  return known ? fold(known.join(' ')) : '';
+  const key = keyOf(place);
+  return fold([...(CITY_NAMES[key] ?? []), ...(MORE_NAMES[key] ?? [])].join(' '));
 }
