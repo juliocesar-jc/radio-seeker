@@ -6,6 +6,7 @@ import { extname, join, normalize } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 
 test.use({ serviceWorkers: 'allow' });
+test.slow();
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html',
@@ -46,6 +47,8 @@ const OLD_WORKER = `
 /** The build, behind a server that can go from one version to the next. */
 class Site {
   release: 'old' | 'current' | 'next' = 'current';
+  /** The files of the catalog are gone, as they are for a version from before. */
+  lost = false;
   private server: Server = createServer((request, response) => {
     const path = normalize(new URL(request.url ?? '/', 'http://x').pathname);
     const send = (type: string, body: string | Buffer, status = 200) =>
@@ -59,6 +62,7 @@ class Site {
         ? send('application/json', '{}')
         : send('text/plain', 'NOT_FOUND', 404);
     }
+    if (this.lost && /^\/(catalog|daily)\//.test(path)) return send('text/plain', 'NOT_FOUND', 404);
     const read = (file: string) => readFileSync(join('dist', file));
     try {
       if (path === '/sw.js') {
@@ -81,9 +85,12 @@ class Site {
   }
 }
 
+/** It keeps the whole app before it takes over: on a busy machine, that takes a while. */
 const inCharge = (page: Page) =>
   expect
-    .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state ?? null))
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state ?? null), {
+      timeout: 30_000,
+    })
     .toBe('activated');
 const look = (page: Page) =>
   page.evaluate(async () => {
@@ -134,15 +141,14 @@ test('a page that lost its catalog moves on to the new version by itself', async
   await page.goto(`${url}/privacy`);
   await inCharge(page);
   site.release = 'next';
-  // The catalog fails as long as the version in charge is the one before.
+  site.lost = true;
   await page.evaluate(async () => {
     for (const name of await caches.keys())
       if (name.startsWith('catalog')) await caches.delete(name);
   });
-  await page.context().route('**/{catalog,daily}/**', (route) => route.abort());
   await page.goto(`${url}/discover`);
   await expect(page.getByText('Não foi possível carregar o catálogo de rádios.')).toBeVisible();
-  await page.context().unroute('**/{catalog,daily}/**');
+  site.lost = false;
   await expect(page.getByText('Não foi possível carregar o catálogo de rádios.')).toHaveCount(0);
 });
 

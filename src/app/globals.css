@@ -1790,20 +1790,27 @@ body:has([role="dialog"]) .toaster {
   transform-origin: 90% 0;
 }
 
+/* On the globe, below the search and the genres. */
+body:has(.globe-tools) .update-card {
+  top: calc(env(safe-area-inset-top) + 8rem);
+}
+
 @media (max-width: 639px) {
   .update-card {
     right: 0.75rem;
     left: 0.75rem;
     flex-wrap: wrap;
+    padding: 0.875rem;
   }
 
+  .update-card > div {
+    flex-basis: calc(100% - 4rem);
+  }
+
+  /* The words and the way out on one line, and the answer below, as wide as a thumb likes. */
   .update-card > button:first-of-type {
-    flex: 1;
-  }
-
-  /* On the globe, below the search and the genres. */
-  body:has(.globe-tools) .update-card {
-    top: calc(env(safe-area-inset-top) + 8rem);
+    order: 1;
+    width: 100%;
   }
 }
 

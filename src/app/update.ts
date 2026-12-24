@@ -15,10 +15,14 @@ export const useUpdate = create<{ apply: (() => void) | null }>(() => ({ apply: 
 
 let registration: ServiceWorkerRegistration | undefined;
 let asked = false;
+let leaving = false;
 let lookedAt = 0;
 
 /** What was playing goes on in the new version, when the browser allows it. */
 function reload() {
+  // Both the browser and the library say that the new version is in charge.
+  if (leaving) return;
+  leaving = true;
   if (isActive(usePlayer.getState().status)) sessionStorage.setItem(RESUME, '1');
   location.reload();
 }
