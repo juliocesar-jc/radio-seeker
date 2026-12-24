@@ -9,6 +9,7 @@ import {
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Dialog, Select } from 'radix-ui';
 import { useCallback, useEffect, useMemo } from 'react';
+import { usePage } from '@/app/use-page';
 import { catalog } from '@/catalog/client';
 import { countFilters, type Filters, SORTS, type Sort } from '@/catalog/filters';
 import type { Place } from '@/catalog/format';
@@ -93,6 +94,7 @@ export function SearchPage() {
   const i18n = useI18n();
   const { t } = i18n;
   const filters = useSearch({ from: '/search' });
+  usePage({ title: filters.q ? `“${filters.q}”` : t('search.label'), path: '/search' });
   const navigate = useNavigate({ from: '/search' });
   const isDesktop = useIsDesktop();
   const { position, request } = usePosition();
@@ -165,6 +167,7 @@ export function SearchPage() {
             <Atlas
               places={info.data?.places ?? NOWHERE}
               counts={world.data?.counts ?? null}
+              tied={Boolean(filters.q) || chips.length > 0}
               onCountry={(code) => change({ country: [code] })}
               className="min-w-0 flex-1 sm:max-w-[540px] sm:grow-0 sm:basis-[58%]"
             />

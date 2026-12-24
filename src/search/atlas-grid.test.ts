@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Place } from '@/catalog/format';
-import { atlasGrid, atlasPoint, glowOf } from './atlas-grid';
+import { atlasGrid, atlasPoint, constellation, glowOf } from './atlas-grid';
 
 const at = (lat: number, lon: number) => ({ lat, lon }) as Place;
 
@@ -31,4 +31,26 @@ describe('dotted world', () => {
     expect(glowOf(1)).toBeGreaterThan(0.4);
     expect(glowOf(1e9)).toBe(1);
   });
+});
+
+describe('the constellation of the results', () => {
+  const grid = {
+    columns: 100,
+    rows: 40,
+    cells: [
+      { x: 10, y: 10, places: [0] },
+      { x: 14, y: 12, places: [1] },
+      { x: 20, y: 10, places: [2] },
+      { x: 90, y: 30, places: [3] },
+    ],
+  };
+  it('ties each star to the closest one', () =>
+    expect(constellation(grid, [5, 1, 3, 0])).toEqual([
+      { from: 0, to: 1 },
+      { from: 1, to: 2 },
+    ]));
+  it('leaves alone what is an ocean away', () =>
+    expect(constellation(grid, [5, 1, 3, 9])).toHaveLength(2));
+  it('has nothing to tie without results', () =>
+    expect(constellation(grid, [0, 0, 0, 0])).toEqual([]));
 });
