@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { motion } from 'motion/react';
+import { type MotionValue, motion, useTransform } from 'motion/react';
 import { type KeyboardEvent, memo } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
@@ -79,6 +79,7 @@ export function Dial({ stations, index, onTune, onPass, offAir = false, classNam
             key={station.id}
             station={station}
             x={(first + i) * STEP}
+            band={x}
             active={first + i === passing}
             previous={stations[first + i - 1]}
           />
@@ -93,11 +94,14 @@ export function Dial({ stations, index, onTune, onPass, offAir = false, classNam
 const Notch = memo(function Notch({
   station,
   x,
+  band,
   active,
   previous,
 }: {
   station: Station;
   x: number;
+  /** Where the whole band is. */
+  band: MotionValue<number>;
   active: boolean;
   previous: Station | undefined;
 }) {
@@ -105,15 +109,16 @@ const Notch = memo(function Notch({
   const now = useNow();
   const place = station.place;
   const time = place ? i18n.time(now, place.tz) : '··:··';
+  // Seen through a lens over the needle: names grow as they reach it.
+  const near = useTransform(band, (at) => Math.max(0, 1 - Math.abs(at + x) / STEP));
+  const scale = useTransform(near, (n) => 0.92 + 0.14 * n * n * (3 - 2 * n));
+  const opacity = useTransform(near, (n) => 0.62 + 0.38 * n);
   // Neighbours in the same hour would only repeat it.
   const before = previous?.place && i18n.time(now, previous.place.tz);
   return (
-    <div
-      className={clsx(
-        'pointer-events-none absolute inset-y-0 flex flex-col items-center transition-opacity duration-200',
-        active ? 'opacity-100' : 'opacity-80',
-      )}
-      style={{ left: x - STEP / 2 + 4, width: STEP - 8 }}
+    <motion.div
+      className="pointer-events-none absolute inset-y-0 flex origin-[50%_35%] flex-col items-center"
+      style={{ left: x - STEP / 2 + 4, width: STEP - 8, scale, opacity }}
     >
       <span
         className={clsx(
@@ -129,7 +134,7 @@ const Notch = memo(function Notch({
       <span className="max-w-full truncate text-xs leading-tight text-muted flat:hidden">
         {place ? i18n.place(place) : i18n.country(station.country)}
       </span>
-    </div>
+    </motion.div>
   );
 });
 
