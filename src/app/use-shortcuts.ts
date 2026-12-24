@@ -11,6 +11,9 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
+const onlyPlayer = () =>
+  usePlayer.getState().expanded && document.querySelectorAll('[role=dialog]').length === 1;
+
 export function useShortcuts() {
   const navigate = useNavigate();
   const surprise = useSurprise();
@@ -49,7 +52,8 @@ export function useShortcuts() {
           break;
         case 'z':
           if (useRoom.getState().open) leaveRoom();
-          else enterRoom();
+          // Never behind a dialog. The player is one too, but the room is part of it.
+          else if (!covered || onlyPlayer()) enterRoom();
           break;
         case 'm':
           player.toggleMute();

@@ -5,7 +5,7 @@ import { Dialog } from 'radix-ui';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
-import { isCalm } from '@/lib/motion';
+import { EASE_OUT, isCalm } from '@/lib/motion';
 import { hourAt, isDaylight, wrapHour } from '@/lib/sky';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useNow } from '@/lib/use-now';
@@ -151,7 +151,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
   });
   useEffect(() => {
     if (isCalm()) return position.set(hour);
-    const animation = animate(position, hour, { duration: 2.4, ease: [0.22, 1, 0.36, 1] });
+    const animation = animate(position, hour, { duration: 2.4, ease: EASE_OUT });
     return () => animation.stop();
   }, [hour, position]);
 
@@ -174,7 +174,8 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
         // Under the clock, never behind it.
         arc={[0.5, 0.74]}
         stars={260}
-        discClassName="size-16 sm:size-24"
+        discClassName="size-16 sm:size-24 flat:size-12"
+        quiet={[8, 6, 92, 50]}
         className="absolute inset-0"
       />
       <div
@@ -202,16 +203,24 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
           hue={stationHue(station)}
           className="pointer-events-none absolute inset-x-0 bottom-[calc(100%-1px)] h-[26dvh] w-full"
         />
-        <div ref={still} className="relative flex h-full flex-col items-center px-6 text-center">
-          <h2 className="wide mt-1 line-clamp-2 max-w-4xl text-[clamp(1.4rem,3.4vw,2.6rem)] leading-tight text-balance">
-            <TuningText tuning={status === 'connecting'}>{station.name}</TuningText>
-          </h2>
-          <p className="mt-1.5 line-clamp-1 min-h-7 text-lg text-white/75" aria-live="polite">
-            {track ? [track.artist, track.title].filter(Boolean).join(' · ') : ''}
-          </p>
+        <div
+          ref={still}
+          className="relative flex h-full flex-col items-center px-4 text-center sm:px-6 flat:flex-row flat:gap-6 flat:px-10 flat:text-left"
+        >
+          <div className="flex min-w-0 flex-col items-center flat:flex-1 flat:items-start">
+            <h2 className="wide mt-1 line-clamp-2 flat:line-clamp-1 max-w-4xl text-[clamp(1.4rem,3.4vw,2.6rem)] leading-tight text-balance">
+              <TuningText tuning={status === 'connecting'}>{station.name}</TuningText>
+            </h2>
+            <p
+              className="mt-1.5 line-clamp-1 min-h-7 text-lg text-white/75 flat:mt-0"
+              aria-live="polite"
+            >
+              {track ? [track.artist, track.title].filter(Boolean).join(' · ') : ''}
+            </p>
+          </div>
           <div
             className={clsx(
-              'mt-auto mb-[calc(env(safe-area-inset-bottom)+1.25rem)] flex items-center gap-2 transition-opacity duration-600 flat:mb-2',
+              'mt-auto mb-[calc(env(safe-area-inset-bottom)+1.25rem)] flex shrink-0 items-center gap-2 transition-opacity duration-600 max-[360px]:gap-1.5 flat:my-auto',
               // Kept in reach of the keyboard and of screen readers, which bring it back.
               awake ? 'opacity-100' : 'opacity-0',
             )}
@@ -226,17 +235,18 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
                     left !== null && usePlayer.getState().sleepFor === minutes ? null : minutes,
                   )
                 }
-                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/40 px-3.5 text-[15px] font-semibold whitespace-nowrap transition-[background-color,transform] active:scale-96 aria-pressed:bg-white aria-pressed:text-[#0a1024]"
+                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/40 px-3.5 text-[15px] font-semibold whitespace-nowrap max-[360px]:w-11 max-[360px]:justify-center max-[360px]:px-0 transition-[background-color,transform] active:scale-96 aria-pressed:bg-white aria-pressed:text-[#0a1024]"
               >
                 <Timer className="max-sm:hidden" />
-                {left !== null && usePlayer.getState().sleepFor === minutes ? left : minutes} min
+                {left !== null && usePlayer.getState().sleepFor === minutes ? left : minutes}
+                <span className="max-[360px]:sr-only">min</span>
               </button>
             ))}
             <button
               type="button"
               onClick={() => toggle()}
               aria-label={t(active ? 'player.pause' : 'player.play')}
-              className="mx-1 grid size-15 shrink-0 place-items-center rounded-full bg-white text-[26px] text-[#0a1024] transition-transform hover:scale-105 active:scale-96"
+              className="mx-1 grid size-15 shrink-0 place-items-center rounded-full bg-white text-2xl text-[#0a1024] transition-transform hover:scale-105 active:scale-96"
             >
               <PlayGlyph playing={active} />
             </button>
