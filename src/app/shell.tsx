@@ -1,0 +1,150 @@
+import { Link, Outlet, useLocation, useRouterState } from '@tanstack/react-router';
+import clsx from 'clsx';
+import { MotionConfig } from 'motion/react';
+import {
+  type ComponentType,
+  lazy,
+  type RefObject,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
+import { Dock } from '@/dock/dock';
+import { leaveRoom, useRoom } from '@/focus/store';
+import { useI18n } from '@/i18n';
+import { EASE_OUT_CSS, isCalm } from '@/lib/motion';
+import { useDiary } from '@/library/diary';
+import { MiniWindow } from '@/player/mini-window';
+import { type Track, useNowPlaying } from '@/player/now-playing';
+import { NowPlayingSheet } from '@/player/now-playing-sheet';
+import { isActive, usePlayer } from '@/player/store';
+import { useFailureToast } from '@/player/use-failure-toast';
+import { useKeptAlarm } from '@/player/use-kept-alarm';
+import { useMediaSession } from '@/player/use-media-session';
+import { SettingsMenu } from '@/settings/settings-menu';
+import { useDocumentPreferences } from '@/settings/theme';
+import { closeShare, useSharing } from '@/share/store';
+import { showToast, Toaster } from '@/ui/toast';
+import { Logo } from './logo';
+import { useShortcuts } from './use-shortcuts';
+
+/** Without a network, or after a new version went live, the piece may be gone. The radio plays on. */
+const missing = () => {
+  closeShare();
+  leaveRoom();
+  return { default: Missing };
+};
+const ShareSheet = lazy<ComponentType>(() => import('@/share/share-sheet').catch(missing));
+const Room = lazy<ComponentType<{ track: Track | null }>>(() =>
+  import('@/focus/room').catch(missing),
+);
+
+function Missing() {
+  const { t } = useI18n();
+  useEffect(() => {
+    showToast(t('catalog.errorHint'), [
+      { label: t('app.restart'), onClick: () => location.reload() },
+    ]);
+  }, [t]);
+  return null;
+}
+
+/** Loaded the first time it is needed, and then kept so it can also leave gracefully. */
+function useOnce(needed: boolean) {
+  const was = useRef(needed);
+  was.current ||= needed;
+  return was.current;
+}
+
+/** In the order they stand in the dock. */
+const PAGES = ['/', '/discover', '/search', '/library'];
+
+/** A tab brings its page in from the side it is on. Flights to a station move by themselves. */
+function usePageArrival(ref: RefObject<HTMLElement | null>) {
+  // The page on screen, not the address: that one changes before the page is ready.
+  const page = useRouterState({ select: (s) => s.matches.at(-1)?.routeId as string | undefined });
+  const last = useRef(page);
+  useLayoutEffect(() => {
+    const from = PAGES.indexOf(last.current ?? '');
+    const to = PAGES.indexOf(page ?? '');
+    last.current = page;
+    // The globe makes an entrance of its own.
+    if (from < 0 || to < 1 || from === to) return;
+    const shift = isCalm() ? 0 : Math.sign(to - from) * 24;
+    ref.current?.animate(
+      { opacity: [0, 1], transform: [`translateX(${shift}px)`, 'none'] },
+      { duration: isCalm() ? 120 : 260, easing: EASE_OUT_CSS },
+    );
+  }, [page, ref]);
+}
+
+export function Shell() {
+  useDocumentPreferences();
+  useShortcuts();
+  useFailureToast();
+  useKeptAlarm();
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const station = usePlayer((s) => s.station);
+  const active = usePlayer((s) => isActive(s.status));
+  const track = useNowPlaying(station, active);
+  useMediaSession(track);
+  useEffect(() => {
+    if (station && track) useDiary.getState().hear(track, station);
+  }, [station, track]);
+  const sharing = useOnce(useSharing((s) => s.station !== null));
+  const inRoom = useOnce(useRoom((s) => s.open));
+  const onGlobe = pathname === '/';
+  const main = useRef<HTMLElement>(null);
+  usePageArrival(main);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <a
+        href="#main"
+        className="fixed top-3 left-3 z-80 -translate-y-20 rounded-full bg-text px-5 py-3 font-semibold text-bg focus:translate-y-0"
+      >
+        {t('nav.skip')}
+      </a>
+      <header
+        className={clsx(
+          // Lined up with the content, past the dock when it stands on the left.
+          'flat:pl-[calc(env(safe-area-inset-left)+6.75rem)]!',
+          onGlobe
+            ? 'pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] *:pointer-events-auto sm:px-6 sm:pt-5'
+            : 'relative z-10 mx-auto flex max-w-[1400px] items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-8 sm:pt-5',
+        )}
+      >
+        <Link
+          to="/"
+          aria-label="Radio Seeker"
+          className={clsx(
+            'rounded-full',
+            onGlobe && 'glass p-0.5 min-[1000px]:pr-4 flat:invisible',
+          )}
+        >
+          <Logo compact={onGlobe} />
+        </Link>
+        <SettingsMenu className={onGlobe ? 'glass' : undefined} />
+      </header>
+      <main
+        ref={main}
+        id="main"
+        tabIndex={-1}
+        className={clsx('outline-none', !onGlobe && 'rail-clear')}
+      >
+        <Outlet />
+      </main>
+      {!onGlobe && <div aria-hidden="true" className="dock-fade" />}
+      <Dock track={track} />
+      <NowPlayingSheet track={track} />
+      <MiniWindow track={track} />
+      <Suspense>
+        {sharing && <ShareSheet />}
+        {inRoom && <Room track={track} />}
+      </Suspense>
+      <Toaster />
+    </MotionConfig>
+  );
+}

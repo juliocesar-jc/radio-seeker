@@ -1,0 +1,87 @@
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  redirect,
+} from '@tanstack/react-router';
+import { parseFilters } from '@/catalog/filters';
+import { useSettings } from '@/settings/store';
+import { flightTypes } from '@/station/flight';
+import { Failure, NotFound } from './problems';
+import { parseSearch, stringifySearch } from './search-params';
+import { Shell } from './shell';
+
+const root = createRootRoute({
+  component: Shell,
+  notFoundComponent: NotFound,
+  errorComponent: Failure,
+});
+
+let firstVisit = true;
+
+const globe = createRoute({
+  getParentRoute: () => root,
+  path: '/',
+  validateSearch: parseFilters,
+  beforeLoad: ({ search }) => {
+    const opening = firstVisit;
+    firstVisit = false;
+    // Only when arriving: the globe stays one tap away afterwards.
+    if (opening && useSettings.getState().start === 'discover' && !Object.keys(search).length) {
+      throw redirect({ to: '/discover' });
+    }
+  },
+  component: lazyRouteComponent(() => import('@/globe/globe-page'), 'GlobePage'),
+});
+
+const discover = createRoute({
+  getParentRoute: () => root,
+  path: '/discover',
+  component: lazyRouteComponent(() => import('@/discover/discover-page'), 'DiscoverPage'),
+});
+
+const search = createRoute({
+  getParentRoute: () => root,
+  path: '/search',
+  validateSearch: parseFilters,
+  component: lazyRouteComponent(() => import('@/search/search-page'), 'SearchPage'),
+});
+
+const library = createRoute({
+  getParentRoute: () => root,
+  path: '/library',
+  component: lazyRouteComponent(() => import('@/library/library-page'), 'LibraryPage'),
+});
+
+const station = createRoute({
+  getParentRoute: () => root,
+  path: '/station/$id',
+  component: lazyRouteComponent(() => import('@/station/station-page'), 'StationPage'),
+});
+
+const evolution = createRoute({
+  getParentRoute: () => root,
+  path: '/evolution',
+  component: lazyRouteComponent(() => import('@/evolution/evolution-page'), 'EvolutionPage'),
+});
+
+export const router = createRouter({
+  routeTree: root.addChildren([globe, discover, search, library, station, evolution]),
+  defaultPreload: 'intent',
+  defaultErrorComponent: Failure,
+  scrollRestoration: true,
+  // Without types every visit would be a transition, and most have nothing to carry over.
+  defaultViewTransition: globalThis.CSS?.supports?.('selector(:active-view-transition-type(a))')
+    ? { types: flightTypes }
+    : false,
+  // Cleaned before the router sees it: it hands raw values to the pages next to validated ones.
+  parseSearch: (search) => parseFilters(parseSearch(search)) as Record<string, unknown>,
+  stringifySearch,
+});
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}

@@ -1,0 +1,263 @@
+import clsx from 'clsx';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
+import {
+  type KeyboardEvent,
+  memo,
+  type PointerEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import type { Place } from '@/catalog/format';
+import { useI18n } from '@/i18n';
+import { seeded } from '@/lib/hash';
+import { isCalm, SPRINGS } from '@/lib/motion';
+import { Sky } from '@/ui/sky';
+
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const W = 1200;
+const H = 360;
+const SLOT = W / 24;
+
+/** How many stations live in each local hour at this very moment. */
+export function stationsPerHour(
+  places: Place[],
+  totals: Int32Array,
+  hourOf: (tz: string) => number,
+): number[] {
+  const hours = new Map<string, number>();
+  const counts = HOURS.map(() => 0);
+  for (const place of places) {
+    let hour = hours.get(place.tz);
+    if (hour === undefined) {
+      hour = hourOf(place.tz);
+      hours.set(place.tz, hour);
+    }
+    counts[hour] = (counts[hour] ?? 0) + (totals[place.index] ?? 0);
+  }
+  return counts;
+}
+
+/**
+ * The sky of the hour being listened to, over a skyline that is real: from midnight on the left to
+ * midnight on the right, each hour is as tall as the number of stations living it now. Moving the
+ * sun changes the hour.
+ */
+export function SunBand({
+  hour,
+  here,
+  counts,
+  onChange,
+  title,
+  hint,
+}: {
+  hour: number;
+  /** The listener's own hour. */
+  here: number;
+  counts: number[];
+  onChange: (hour: number) => void;
+  title: string;
+  hint: string;
+}) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const ref = useRef<HTMLDivElement>(null);
+  const max = Math.max(1, ...counts);
+
+  const skyline = useMemo(() => {
+    const random = seeded(7);
+    return HOURS.map((h) => {
+      // Square root: Europe's evening would flatten everyone else.
+      const height = 14 + Math.sqrt((counts[h] ?? 0) / max) * 116;
+      return [0, 1, 2, 3].map((i) => ({
+        key: `${h}-${i}`,
+        x: h * SLOT + 3 + i * 11.6,
+        width: 9.4,
+        height: height * (0.62 + random() * 0.38),
+        lights: Array.from({ length: 5 }, () => random()),
+      }));
+    });
+  }, [counts, max]);
+
+  // The sun follows the hand; the hour is where the sun stands.
+  const position = useMotionValue(hour + 0.5);
+  const sunX = useTransform(position, (at) => at / 24);
+  const pillX = useTransform(position, (at) => `clamp(3.3rem, ${(at / 24) * 100}%, 100% - 3.3rem)`);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (held) return;
+    if (isCalm()) return position.set(hour + 0.5);
+    const animation = animate(position, hour + 0.5, SPRINGS.follow);
+    return () => animation.stop();
+  }, [hour, held, position]);
+
+  const pressed = useRef<number | null>(null);
+  const release = () => {
+    pressed.current = null;
+    setHeld(false);
+  };
+  const pick = (event: PointerEvent) => {
+    const box = ref.current?.getBoundingClientRect();
+    if (!box) return;
+    const at = Math.min(23.99, Math.max(0, ((event.clientX - box.left) / box.width) * 24));
+    // A tap lets the sun travel there on its own.
+    if (held) position.set(at);
+    const next = Math.floor(at);
+    if (next !== hour) {
+      if (held) navigator.vibrate?.(4);
+      onChange(next);
+    }
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = {
+      ArrowLeft: -1,
+      ArrowDown: -1,
+      ArrowRight: 1,
+      ArrowUp: 1,
+      PageDown: -6,
+      PageUp: 6,
+    }[event.key];
+    const next =
+      event.key === 'Home' ? 0 : event.key === 'End' ? 23 : step && (hour + step + 24) % 24;
+    if (next === undefined) return;
+    event.preventDefault();
+    onChange(next);
+  };
+
+  return (
+    <section className="relative overflow-hidden rounded-3xl text-white">
+      <div
+        ref={ref}
+        role="slider"
+        tabIndex={0}
+        aria-label={title}
+        aria-valuemin={0}
+        aria-valuemax={23}
+        aria-valuenow={hour}
+        aria-valuetext={`${i18n.hour(hour)}, ${i18n.count('stations', counts[hour] ?? 0)}`}
+        onKeyDown={onKeyDown}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          pressed.current = event.clientX;
+          pick(event);
+        }}
+        onPointerMove={(event) => {
+          if (pressed.current === null) return;
+          if (!held && Math.abs(event.clientX - pressed.current) < 4) return;
+          if (!held) setHeld(true);
+          pick(event);
+        }}
+        onPointerUp={release}
+        onPointerCancel={release}
+        className="relative h-[340px] cursor-ew-resize touch-pan-y select-none outline-offset-[-6px] sm:h-[400px] flat:h-[250px]"
+      >
+        <Sky
+          position={position}
+          sunX={sunX}
+          starsClear
+          quiet={[8, 0, 92, 52]}
+          className="absolute inset-0"
+        >
+          <span className="beam" />
+        </Sky>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          className="absolute inset-0 size-full"
+          aria-hidden="true"
+        >
+          <g key={max > 1 ? 'city' : 'waiting'} className={max > 1 ? 'skyline' : undefined}>
+            {HOURS.map((h) => (
+              <Block key={h} hour={h} buildings={skyline[h] ?? []} lit={h === hour} />
+            ))}
+          </g>
+        </svg>
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-9 bg-[#0a1024]">
+          {HOURS.filter((h) => (h % 3 === 0 || h === here) && Math.abs(h - hour) > 1).map((h) => (
+            <span
+              key={h}
+              className={clsx(
+                'narrow absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-[13px] whitespace-nowrap',
+                h === here ? 'z-10 rounded-full bg-[#ffb65c] px-2 text-[#221200]' : 'text-white/70',
+                (h === here
+                  ? Math.abs(h - hour) < 5
+                  : h % 6 !== 0 || Math.abs(h - here) < 3 || Math.abs(h - hour) < 3) &&
+                  'max-sm:hidden',
+              )}
+              style={{ left: `clamp(1rem, ${((h + 0.5) / 24) * 100}%, calc(100% - 1rem))` }}
+            >
+              {h === here ? t('discover.now') : i18n.shortHour(h)}
+            </span>
+          ))}
+          <motion.span className="absolute top-1/2 z-20" style={{ left: pillX }}>
+            <span
+              className={clsx(
+                'narrow absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-3.5 py-1 text-xl leading-none whitespace-nowrap transition-colors',
+                // The colour of "here", which it covers.
+                hour === here ? 'bg-[#ffb65c] text-[#221200]' : 'bg-white text-[#0a1024]',
+              )}
+            >
+              {i18n.hour(hour)}
+            </span>
+          </motion.span>
+        </div>
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 top-0 p-6 text-center sm:p-8 flat:p-5">
+        <h1 className="wide text-[clamp(1.6rem,4.4vw,3.1rem)] leading-[1.05] text-balance">
+          {title}
+        </h1>
+        <p className="mx-auto mt-2 max-w-lg text-[15px] text-balance sm:text-base">{hint}</p>
+      </div>
+    </section>
+  );
+}
+
+interface Building {
+  key: string;
+  x: number;
+  width: number;
+  height: number;
+  lights: number[];
+}
+
+/** The buildings of one hour. Under the sun they rise a little, and at night their lights are on. */
+const Block = memo(function Block({
+  hour,
+  buildings,
+  lit,
+}: {
+  hour: number;
+  buildings: Building[];
+  lit: boolean;
+}) {
+  return (
+    <g className={clsx('block-of-hour', lit && 'is-lit')}>
+      {buildings.map((b) => (
+        <g key={b.key}>
+          <rect x={b.x} y={H - b.height} width={b.width} height={b.height} fill="#0a1024" />
+          {(lit || hour < 6 || hour > 18) &&
+            b.lights.map((light, i) =>
+              light > 0.45 && b.height > 26 + i * 13 ? (
+                <rect
+                  key={light}
+                  x={b.x + (light > 0.72 ? 5.4 : 1.8)}
+                  y={H - b.height + 7 + i * 13}
+                  width="2.4"
+                  height="3.6"
+                  fill="#ffc97d"
+                  style={
+                    lit
+                      ? { animation: `window-on .3s ${(b.x % SLOT) * 6 + i * 45}ms backwards` }
+                      : undefined
+                  }
+                />
+              ) : null,
+            )}
+        </g>
+      ))}
+    </g>
+  );
+});

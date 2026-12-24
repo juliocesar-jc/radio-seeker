@@ -1,0 +1,54 @@
+import { test as base, expect } from '@playwright/test';
+
+/** Half a minute of silence, so tests never depend on a real station being on air. */
+function silence(): Buffer {
+  const rate = 8000;
+  const samples = rate * 30;
+  const wav = Buffer.alloc(44 + samples, 128);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(36 + samples, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(samples, 40);
+  return wav;
+}
+
+export const test = base.extend<{ errors: string[] }>({
+  // Every test fails on an uncaught exception, whatever it was checking.
+  errors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await use(errors);
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+  page: async ({ page }, use) => {
+    const body = silence();
+    await page.route(
+      (url) => url.hostname !== '127.0.0.1',
+      (route) => {
+        const type = route.request().resourceType();
+        if (type === 'media') {
+          return route.fulfill({
+            body,
+            contentType: 'audio/wav',
+            headers: { 'access-control-allow-origin': '*' },
+          });
+        }
+        return route.abort();
+      },
+    );
+    await use(page);
+  },
+});
+
+export { expect };

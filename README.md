@@ -1,173 +1,105 @@
-## Projeto: Radio Seeker
+# Radio Seeker
 
-  <div align="center" style="margin-bottom: 2em;">
-    <div style="display: flex; align-items: center; justify-content: center; gap: 2em; width: 100%;">
-      <img src="assets/desktop.png" alt="desktop" style="vertical-align: top; object-fit:contain;" width="50%" />
-      <img src="assets/mobile.png" alt="mobile" height="400px" style="object-fit:contain;" />
-    </div>
-  </div>
+Rádio ao vivo do mundo inteiro: gire o globo, mexa no dial ou busque por cidade, país, estilo e idioma. Sem cadastro e sem backend.
 
-O projeto é uma aplicação que permite aos usuários pesquisar, adicionar, editar, remover e ouvir estações de rádio online. Com uma interface fácil de usar e funcionalidades práticas, os usuários podem gerenciar suas estações de rádio favoritas com facilidade.
+![O globo à noite, com cada rádio como uma luz de cidade](docs/globe-dark.jpg)
 
-## Tecnologias Utilizadas
+| Descobrir                                                                 | Buscar                                                 |
+| ------------------------------------------------------------------------- | ------------------------------------------------------ |
+| ![Faixa do dia, para escolher a que horas ouvir](docs/discover-light.jpg) | ![Busca com filtros e contagens](docs/search-dark.jpg) |
 
-- **Linguagem de Programação**:
+<p>
+  <img src="docs/mobile-globe.jpg" alt="Globo no celular, tema claro" width="260" />
+  <img src="docs/mobile-player.jpg" alt="Tela de reprodução no celular" width="260" />
+</p>
 
-  - JavaScript
+## O que tem
 
-- **Frameworks**:
+- **Globo**: cada ponto é um lugar com rádios, e a sombra é a noite real naquele instante. Toque em uma cidade para ver as rádios dela.
+- **Dial**: arraste para sintonizar as rádios próximas, do oeste para o leste, com chiado entre uma e outra.
+- **Que horas você quer ouvir?**: escolha uma hora e ouça os lugares onde é essa hora agora.
+- **Busca**: tolera erro de digitação e acento, entende cidades em outros idiomas e combina filtros com contagem. Um mundo de pontos acende onde estão os resultados. O endereço da página guarda a busca.
+- **Surpresa**: o globo gira e para em uma rádio qualquer do mundo. Se ela estiver fora do ar, a próxima entra sozinha.
+- **Seguir o nascer do sol**: uma viagem pelas cidades onde está amanhecendo naquele momento, uma a cada cinco minutos.
+- **Modo foco**: tela cheia com o céu e a hora da cidade da rádio, o som desenhando o horizonte e um timer de 25 ou 50 minutos. Os controles somem sozinhos. Tecla `Z`.
+- **Compartilhar**: um pôster da rádio naquele instante, com a hora e o céu da cidade, o som e um QR code, em formato story ou paisagem.
+- **Player**: a tela toma a cor da rádio e o som desenha o horizonte. Mostra a música no ar quando a rádio informa e tem timer para dormir, despertador, janela flutuante (Chrome e Edge no computador), reconexão automática e controles do sistema.
+- **Biblioteca**: nove memórias, tocadas com as teclas 1 a 9 e reorganizadas por toque ou teclado. Mostra o céu de cada cidade das suas favoritas e um diário das músicas que tocaram. Tudo fica no navegador, com backup em arquivo e exportação em `.m3u`. As favoritas da versão antiga são importadas.
+- Tema claro e escuro, português, inglês e espanhol, instalável como app. Depois da primeira visita, abre e busca sem internet.
 
-  - **Next.js**: Versão `14.2.3`, um framework para construção de aplicações React modernas com renderização do lado do servidor e pré-renderização.
+## Antes e depois
 
-- **Tecnologias**:
-  - **Bibliotecas de Componentes UI**:
-    - **@radix-ui**: Conjunto de bibliotecas para construção de componentes de interface de usuário acessíveis, incluindo:
-      - Alert Dialog
-      - Dialog
-      - Dropdown Menu
-      - Icons
-      - Label
-      - Scroll Area
-      - Select
-      - Slider
-      - Slot
-      - Toast
-      - Tooltip
-    - **lucide-react**: Versão `0.376.0`, para ícones SVG React utilizáveis.
-  - **Bibliotecas para Formulários e Validação**:
-    - **react-hook-form**: Versão `7.51.3`, para gerenciamento de formulários com hooks em React.
-    - **@hookform/resolvers**: Versão `3.3.4`, para integração de `react-hook-form` com bibliotecas de validação, como Zod.
-    - **zod**: Versão `3.23.6`, para validação de dados.
-  - **Estilização**:
-    - **tailwindcss**: Versão `3.4.3`, para uma abordagem moderna de CSS com classes utilitárias.
-    - **tailwind-merge**: Versão `2.3.0`, para combinar classes do Tailwind CSS.
-    - **tailwindcss-animate**: Versão `1.0.7`, para animações com Tailwind CSS.
-    - **clsx**: Versão `2.1.1`, para construção de strings de classes de estilo com base em condições.
-    - **class-variance-authority**: Versão `0.7.0`, para construção de componentes estilizados com classes variantes.
-  - **Bibliotecas para Tabelas e Notificações**:
-    - **@tanstack/react-table**: Versão `8.16.0`, para criar tabelas complexas e personalizáveis.
-    - **sonner**: Versão `1.4.41`, para exibir notificações ao usuário.
+A primeira versão continua funcionando em `/old`, com o código original. Em `/evolution` dá para comparar as duas arrastando uma agulha e rodar a mesma busca nos dois mecanismos.
 
-## Como Instalar e Usar o Projeto
+| 2024                                                                | 2026                                                              |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| ![Tela inicial da versão antiga](public/evolution/old-home.jpg)     | ![Tela inicial da versão nova](public/evolution/new-home.jpg)     |
+| ![Busca por jazz na versão antiga](public/evolution/old-search.jpg) | ![Busca por jazz na versão nova](public/evolution/new-search.jpg) |
 
-### Pré-requisitos
+`public/old` é um site estático já compilado. Para gerá-lo de novo a partir do histórico do git, use `scripts/build-legacy.sh`.
 
-Certifique-se de ter os seguintes pré-requisitos instalados:
+## Rodar
 
-- **Node.js**: Versão 14 ou superior.
-- **npm** ou **yarn**: Gerenciadores de pacotes para instalar as dependências do projeto.
+Requer Node 22.18 ou mais novo.
 
-### Instalação
-
-1. Clone o repositório do projeto para o seu computador:
-
-   ```shell
-   git clone https://github.com/jotace-br/radio-seeker.git
-   ```
-
-2. Navegue até o diretório do projeto:
-
-   ```shell
-   cd radio-seeker
-   ```
-
-3. Instale as dependências do projeto:
-
-   ```shell
-   npm install
-   ```
-
-   Ou, se preferir usar `yarn`:
-
-   ```shell
-   yarn install
-   ```
-
-### Executar a Aplicação em Desenvolvimento
-
-1. Para iniciar o servidor de desenvolvimento, use o comando:
-
-   ```shell
-   npm run dev
-   ```
-
-   Ou, se preferir usar `yarn`:
-
-   ```shell
-   yarn dev
-   ```
-
-   O servidor de desenvolvimento será iniciado e você poderá acessar a aplicação em seu navegador em [http://localhost:3000](http://localhost:3000).
-
-### Compilar a Aplicação para Produção
-
-1. Para compilar a aplicação para produção, use o comando:
-
-   ```shell
-   npm run build
-   ```
-
-   Ou, se preferir usar `yarn`:
-
-   ```shell
-   yarn build
-   ```
-
-### Iniciar o Servidor em Produção
-
-1. Após compilar a aplicação, você pode iniciar o servidor de produção com o comando:
-
-   ```shell
-   npm start
-   ```
-
-   Ou, se preferir usar `yarn`:
-
-   ```shell
-   yarn start
-   ```
-
-   A aplicação estará disponível em [http://localhost:3000](http://localhost:3000).
-
-Siga essas instruções para instalar, configurar e iniciar o projeto. Caso encontre algum problema, consulte a documentação oficial do Next.js ou abra uma issue no repositório.
-
-### Pré-requisitos
-
-Certifique-se de ter as seguintes dependências instaladas:
-
-- **Node.js**: Versão 14 ou superior.
-- **npm** ou **yarn**: Gerenciadores de pacotes para instalar as dependências do projeto.
-- **Git**: Para clonar o repositório do projeto.
-
-## .gitignore
-
-O arquivo `.gitignore` é essencial para definir quais arquivos e pastas devem ser ignorados pelo Git. Para um projeto em JavaScript usando Next.js, um arquivo `.gitignore` típico pode incluir:
-
-```plaintext
-# Node modules
-node_modules/
-
-# Compilados Next.js
-.next/
-
-# Arquivos de construção estáticos
-out/
-
-# Arquivos de log
-*.log
-
-# Sistema operacional específico
-.DS_Store
-Thumbs.db
+```bash
+npm install
 ```
 
-Inclua essas entradas no seu arquivo `.gitignore` para manter o repositório limpo de arquivos desnecessários.
+```bash
+npm run dev
+```
 
-## Challenge
+Na primeira vez, o `dev` baixa os diretórios de rádio e gera o catálogo.
 
-> This is a challenge by [Coodesh](https://coodesh.com/)
+| Comando                              | O que faz                                                   |
+| ------------------------------------ | ----------------------------------------------------------- |
+| `npm run catalog`                    | Gera o catálogo de novo                                     |
+| `npm run build`                      | Gera o catálogo e a versão de produção em `dist`            |
+| `npm test`                           | Testes de unidade                                           |
+| `npm run test:e2e`                   | Testes de ponta a ponta sobre `dist` (rode o `build` antes) |
+| `npm run lint` / `npm run typecheck` | Biome e TypeScript                                          |
 
-## Link do Repositório
+Para usar um Chromium já instalado nos testes de ponta a ponta, defina `CHROMIUM_PATH`.
 
-[Radio-Seeker](https://github.com/jotace-br/radio-seeker)
-[Projeto com deploy na Vercel](https://radio-seeker.vercel.app/)
+## Como funciona
+
+```
+diretórios ──► scripts/catalog ──► public/catalog (JSON estático) ──► Web Worker ──► interface
+```
+
+`scripts/catalog` junta Radio Browser, laut.fm, SomaFM e RadioKing, remove repetidas, padroniza estilos e idiomas e localiza cada rádio. O navegador baixa um arquivo compacto (cerca de 1,6 MB comprimido) e toda a busca roda nele, dentro de um Web Worker.
+
+O catálogo é um retrato do momento do build. **Para atualizar as rádios, publique de novo.**
+
+| Pasta                                                                               | Conteúdo                                            |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `src/catalog`                                                                       | Formato do catálogo, motor de busca e worker        |
+| `src/globe`, `src/dial`, `src/discover`, `src/search`, `src/library`, `src/station` | Uma pasta por recurso                               |
+| `src/player`                                                                        | Áudio, reconexão, música no ar e tela de reprodução |
+| `src/share`, `src/focus`                                                            | Pôster para compartilhar e modo foco                |
+| `src/dock`, `src/app`                                                               | Dock, rotas e estrutura da página                   |
+| `src/ui`, `src/lib`, `src/i18n`, `src/settings`                                     | Peças compartilhadas                                |
+
+### Adicionar uma fonte de rádios
+
+Crie um arquivo em `scripts/catalog/providers` que devolva `RawStation[]` e registre-o em `scripts/catalog/build.ts`.
+
+## Limites conhecidos
+
+- Rádios que só transmitem em `http://` não tocam em um site `https://`. Elas ficam ocultas por padrão, com a opção de mostrar.
+- A localização é exata em cerca de 29% das rádios. Nas demais, o ponto fica na cidade, no estado ou no país, e a página da rádio avisa quando é aproximada.
+- O horizonte do player só acompanha o som quando a rádio permite. No iPhone e nas outras, ele é ilustrativo.
+
+- O despertador e o timer precisam da aba aberta. Celulares podem pausar a página com a tela apagada.
+- Quem recebe o link em um app de conversa vê a imagem padrão do site: o pôster vai como arquivo.
+
+## Segurança
+
+O `vercel.json` envia uma política de conteúdo (CSP) restrita: só roda script do próprio site. Ela autoriza o script de tema do `index.html` pelo hash, e `scripts/headers.test.ts` avisa se os dois divergirem. Endereços de rádio são validados no build e de novo no navegador, inclusive os que vêm das favoritas salvas e de um backup. O que a rádio diz que está tocando entra só como texto curto.
+
+## Créditos
+
+Dados de [Radio Browser](https://www.radio-browser.info), [laut.fm](https://laut.fm), [SomaFM](https://somafm.com) e [RadioKing](https://www.radioking.com). Mapa de [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, dados do [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+Licença [MIT](LICENSE).

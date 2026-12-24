@@ -1,9 +1,810 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
 
-.fill-available {
-  max-width: -webkit-fill-available;
-  max-width: -moz-available;
-  max-width: stretch;
+/* The archived first version has class names of its own. */
+@source not "../../public/old";
+
+/* Phones on their side: no height to spare. */
+@custom-variant flat (@media (max-height: 480px) and (min-width: 560px));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * The same receiver in two rooms.
+ * Night: ink-blue darkness lit by the amber of a tuning dial.
+ * Day: a white faceplate, black controls and one orange signal. Nothing casts a shadow: depth comes
+ * from solid fills and hairlines.
+ */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #080c14;
+  --surface: #101722;
+  --raised: #182130;
+  --line: rgb(190 214 255 / 0.1);
+  --line-strong: rgb(190 214 255 / 0.43);
+  --text: #eef3f8;
+  --muted: #98a6b8;
+  --faint: #7c8ba0;
+  --glow: #ffb65c;
+  --on-glow: #221200;
+  --tuned: #ffb65c;
+  --needle: #ff5c3f;
+  --live: #58d6a4;
+  --veil: #0d141f;
+  --globe-ping: #ffd9a0;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f2f0;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --line: rgb(18 18 18 / 0.1);
+  --line-strong: rgb(18 18 18 / 0.47);
+  --text: #121212;
+  --muted: #565653;
+  --faint: #6b6b67;
+  --glow: #121212;
+  --on-glow: #ffffff;
+  --tuned: #c43a00;
+  --needle: #ff4d12;
+  --live: #0a7a4f;
+  --veil: #ffffff;
+  --globe-ping: #ffffff;
+}
+
+/* By day the dock is the black unit on the white table. */
+[data-theme="light"] [data-console] {
+  color-scheme: dark;
+  --bg: #121212;
+  --surface: #121212;
+  --raised: #262624;
+  --line: rgb(255 255 255 / 0.13);
+  --line-strong: rgb(255 255 255 / 0.37);
+  --text: #ffffff;
+  --muted: #b1b1ac;
+  --faint: #94948f;
+  --glow: #ff6a33;
+  --on-glow: #120500;
+  --tuned: #ff7d4d;
+  --veil: #121212;
+  color: var(--text);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-glow: var(--glow);
+  --color-on-glow: var(--on-glow);
+  --color-tuned: var(--tuned);
+  --color-needle: var(--needle);
+  --color-live: var(--live);
+  --font-sans: "Archivo Variable", "Archivo", system-ui, "Segoe UI", "Noto Sans", sans-serif;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius-xl: 12px;
+  --radius-2xl: 20px;
+  --radius-3xl: 28px;
+  --radius-4xl: 36px;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: clip;
+    overscroll-behavior-y: none;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  label:has(input) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--glow);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--glow);
+    color: var(--on-glow);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+/* The hi-fi faceplate voice: wide, tight and heavy. */
+@utility wide {
+  font-stretch: 125%;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+}
+
+/* Dial numerals: tall and narrow. */
+@utility narrow {
+  font-stretch: 72%;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Floating controls. Opaque on purpose: blurring what is behind costs a repaint per frame. */
+@utility glass {
+  background: var(--veil);
+  border: 1px solid var(--line);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Content never hides behind the dock. */
+@utility pb-dock {
+  padding-bottom: calc(var(--dock-height, 6rem) + env(safe-area-inset-bottom) + 2rem);
+}
+
+@utility fade-x {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 0.75rem,
+    #000 calc(100% - 2.75rem),
+    transparent
+  );
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes equalize {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes broadcast {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes seek {
+  0% {
+    translate: -2px 0;
+  }
+  50% {
+    translate: 2px 0;
+  }
+  100% {
+    translate: -1px 0;
+  }
+}
+
+@keyframes tear {
+  0% {
+    transform: translateX(-3px);
+    clip-path: inset(12% 0 64% 0);
+  }
+  25% {
+    transform: translateX(4px);
+    clip-path: inset(58% 0 20% 0);
+  }
+  50% {
+    transform: translateX(-2px);
+    clip-path: inset(34% 0 44% 0);
+  }
+  75% {
+    transform: translateX(5px);
+    clip-path: inset(74% 0 6% 0);
+  }
+  100% {
+    transform: translateX(-4px);
+    clip-path: inset(4% 0 80% 0);
+  }
+}
+
+.tuning {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  transform-origin: left;
+}
+
+.tuning-name {
+  display: inline-block;
+  max-width: 100%;
+  overflow: inherit;
+  text-overflow: inherit;
+  vertical-align: bottom;
+  transform-origin: inherit;
+}
+
+.tuning-old {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.text-center .tuning-old {
+  left: 50%;
+  margin-left: calc(var(--old, 0px) / -2);
+}
+
+/* Arrives together with the new name of the station. */
+.retuned {
+  animation: appear 0.32s 0.07s var(--ease-out-soft) backwards;
+}
+
+@media (min-width: 1024px) {
+  .player-room .lg\:text-left .tuning-old {
+    left: 0;
+    margin-left: 0;
+  }
+}
+
+.text-center .tuning {
+  transform-origin: center;
+}
+
+@media (min-width: 1024px) {
+  .player-room .tuning {
+    transform-origin: left;
+  }
+}
+
+/* One quick tear at the moment the sound arrives; before that the name holds still. */
+.tuning > .tear {
+  position: absolute;
+  inset: 0;
+  animation: tear 0.2s steps(1) forwards;
+}
+
+.tuning > .tear:last-child {
+  color: var(--tuned);
+  animation-direction: reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tuning > .tear {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    /* biome-ignore-start lint/complexity/noImportantStyles: has to win over every class and inline style, or the endless ones go on. */
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: up to here. */
+  }
+}
+
+/* Globe markers live outside React, inside MapLibre's own DOM. */
+.globe-rings,
+.globe-target {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  pointer-events: none;
+}
+
+.globe-rings i,
+.globe-target i {
+  grid-area: 1 / 1;
+  border-radius: 50%;
+}
+
+.globe-rings i {
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--needle);
+  animation: broadcast 2.7s linear infinite;
+}
+
+@keyframes ping {
+  from {
+    transform: scale(0.1);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+.globe-limb {
+  animation: appear 1.2s 0.5s backwards;
+}
+
+.globe-rings i:nth-child(2) {
+  animation-delay: -1.35s;
+}
+
+.globe-rings i:nth-child(3) {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  background: var(--needle);
+  transform: scale(calc(1 + var(--level, 0) * 1.9));
+  animation: none;
+}
+
+.globe-target i:first-child {
+  width: 26px;
+  height: 26px;
+  border: 2px solid #fff;
+  outline: 1.5px solid rgb(0 0 0 / 0.7);
+}
+
+.globe-target i:nth-child(2) {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--needle);
+  opacity: 0;
+}
+
+.is-landed i:nth-child(2) {
+  animation: land 0.7s var(--ease-out-soft);
+}
+
+@keyframes land {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+/* Covers the map's own name for the city. */
+.globe-target b:not(:empty) {
+  position: absolute;
+  top: calc(100% + 8px);
+  padding: 0.3rem 0.7rem;
+  border-radius: 99px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.globe-ping {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  pointer-events: none;
+}
+
+.globe-ping i:first-child {
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid var(--globe-ping);
+  border-radius: 50%;
+  animation: ping 1.7s var(--ease-out-soft) both;
+}
+
+/* Off the air the rings stop, and the light becomes an empty circle. */
+.globe-rings[data-state="off"] i:nth-child(-n + 2) {
+  display: none;
+}
+
+.globe-rings[data-state="off"] i:nth-child(3) {
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--needle);
+  background: transparent;
+}
+
+.globe-rings[data-state="seeking"] i:first-child {
+  border-style: dashed;
+  animation: spin 2.4s linear infinite;
+}
+
+.globe-rings[data-state="seeking"] i:nth-child(2) {
+  display: none;
+}
+
+.maplibregl-map {
+  font: inherit;
+  background: none;
+}
+
+/* Shelves run off both edges of the window while their first card stays on the page's margin. */
+.shelf-bleed {
+  --edge: max(1.25rem, calc((100vw - 1400px) / 2 + 2rem));
+  margin-inline: calc(50% - 50vw);
+  padding-inline: var(--edge);
+  scroll-padding-inline: var(--edge);
+}
+
+/* The dock stands on the left when a phone lies on its side: content starts after it. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .rail-clear {
+    padding-left: calc(env(safe-area-inset-left) + 4.75rem);
+  }
+
+  .shelf-bleed.shelf-bleed {
+    margin-inline: 0;
+    padding-inline: 0;
+    --edge: 0rem;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1400px) {
+  .shelf-bleed {
+    --edge: 2rem;
+  }
+}
+
+/* The station's own colour behind its page. */
+.station-field {
+  background: oklch(0.24 0.06 var(--hue));
+}
+
+[data-theme="light"] .station-field {
+  background: oklch(0.88 0.06 var(--hue));
+}
+
+/* Artwork travels from the card to the page of the station, and back. */
+::view-transition-group(station-art) {
+  animation-duration: 0.44s;
+  animation-timing-function: var(--ease-out-soft);
+}
+
+::view-transition-image-pair(station-art) {
+  overflow: clip;
+  border-radius: 36px;
+  animation: corners 0.44s var(--ease-out-soft);
+}
+
+::view-transition-old(station-art),
+::view-transition-new(station-art) {
+  width: 100%;
+  height: 100%;
+  animation-duration: 0.12s;
+}
+
+@keyframes corners {
+  from {
+    border-radius: 20px;
+  }
+}
+
+html:active-view-transition-type(station-back) {
+  &::view-transition-group(station-art) {
+    animation-duration: 0.34s;
+  }
+
+  &::view-transition-image-pair(station-art) {
+    border-radius: 20px;
+    animation: corners-back 0.34s var(--ease-out-soft);
+  }
+}
+
+@keyframes corners-back {
+  from {
+    border-radius: 36px;
+  }
+}
+
+html:active-view-transition-type(station, station-back) {
+  &::view-transition {
+    /* The page underneath already answers. */
+    pointer-events: none;
+  }
+
+  &::view-transition-old(root) {
+    animation: leave 0.1s linear forwards;
+  }
+
+  &::view-transition-new(root) {
+    animation: appear 0.2s 0.05s linear backwards;
+  }
+
+  .dock-shell {
+    view-transition-name: dock;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* On its way from a card to the dock. */
+.thrown {
+  position: fixed;
+  z-index: 45;
+  pointer-events: none;
+}
+
+.thrown > * {
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  transform-origin: top left;
+}
+
+/* One flat colour from the station, and everything else derived from it. */
+.player-room {
+  --land: oklch(0.27 0.075 var(--hue));
+  --ridge: oklch(0.74 0.13 var(--hue));
+  background: oklch(0.19 0.05 var(--hue));
+  transition: background-color 0.7s;
+}
+
+[data-theme="light"] .player-room {
+  --land: oklch(0.84 0.085 var(--hue));
+  --ridge: oklch(0.5 0.16 var(--hue));
+  --muted: #45453f;
+  --tuned: #a63000;
+  background: oklch(0.92 0.045 var(--hue));
+}
+
+.player-ring {
+  border-color: var(--ridge);
+  opacity: calc((0.55 - var(--ring) * 0.13) * min(1, var(--level, 0) * 3));
+  /* The outermost one stops short of the name of the station. */
+  transform: scale(calc(1 + var(--level, 0) * var(--ring) * 0.035));
+}
+
+.sun-disc {
+  position: absolute;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+
+.halo {
+  position: absolute;
+  width: 46rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+
+.halo-day {
+  background: radial-gradient(circle, rgb(255 236 190 / 0.6), transparent 66%);
+}
+
+.halo-night {
+  background: radial-gradient(circle, rgb(190 208 255 / 0.22), transparent 66%);
+}
+
+/* Falls from the sun on the hour being listened to. */
+.beam {
+  position: absolute;
+  width: calc(100% / 24);
+  height: 100%;
+  translate: -50% 0;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.4) 48%);
+}
+
+/* The stations arrive after the page, and the city grows out of the ground. */
+.skyline {
+  transform-origin: bottom;
+  animation: grow 0.5s var(--ease-out-soft);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0.12);
+  }
+}
+
+.block-of-hour {
+  /* Not `opacity`: that would make a layer of its own, with visible edges at sunset. */
+  fill-opacity: 0.62;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transition:
+    fill-opacity 0.3s,
+    transform 0.45s var(--ease-out-soft);
+}
+
+.block-of-hour.is-lit {
+  fill-opacity: 1;
+  transform: scaleY(1.08);
+}
+
+.twinkle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff;
+  animation: twinkle 5s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* What a dialog leaves behind it. */
+.veil {
+  background: rgb(0 0 0 / 0.62);
+  animation: appear 0.25s;
+}
+
+/* Always night indoors, whatever the theme outside. */
+.room.room.room {
+  --land: oklch(0.22 0.06 var(--hue));
+  --ridge: oklch(0.74 0.13 var(--hue));
+  background: #050818;
+}
+
+/* Push-buttons of a car stereo. */
+.preset {
+  transition:
+    transform 0.08s,
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.preset:active {
+  transform: translateY(3px);
+}
+
+/* Takes over from a card already dimmed, so the shelf is never empty. */
+@keyframes arrive {
+  from {
+    opacity: 0.45;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes window-on {
+  from {
+    opacity: 0;
+  }
+}
+
+.toaster {
+  bottom: calc(var(--dock-height, 6rem) + env(safe-area-inset-bottom) + 1.75rem);
+}
+
+/* On the globe, above the dial: its needle and station must stay in sight. */
+body:has(.dial-plate) .toaster {
+  bottom: calc(var(--dock-height, 6rem) + env(safe-area-inset-bottom) + 9rem);
+}
+
+/* The player screen keeps its controls at the bottom, so messages come from the top. */
+body:has([role="dialog"]) .toaster {
+  top: calc(env(safe-area-inset-top) + 4.5rem);
+  bottom: auto;
+}
+
+.play-glyph {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.play-glyph path {
+  transition: d 0.22s var(--ease-out-soft);
+}
+
+/* The heart beats once when a station is kept, and one ring leaves it like a signal. */
+.heart-beat {
+  animation: heart-beat 0.38s var(--ease-out-soft);
+}
+
+.heart-ring {
+  position: absolute;
+  inset: -0.6em;
+  border: 2px solid var(--needle);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: heart-ring 0.48s var(--ease-out-soft) forwards;
+}
+
+@keyframes heart-beat {
+  35% {
+    transform: scale(1.28);
+  }
+}
+
+@keyframes heart-ring {
+  from {
+    transform: scale(0.45);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+/* Content sinks into the page before reaching the dock, instead of showing in slivers around it. */
+.dock-fade {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 30;
+  height: calc(var(--dock-height, 5rem) + env(safe-area-inset-bottom) + 2.75rem);
+  background: linear-gradient(to top, var(--bg) 45%, transparent);
+  pointer-events: none;
+}
+
+@media (max-height: 480px) and (min-width: 560px) {
+  .dock-fade {
+    display: none;
+  }
+}
+
+/* Pieces of a page that come up one after the other. */
+.rise {
+  animation: rise 0.5s var(--ease-out-soft) backwards;
+  animation-delay: calc(var(--step, 0) * 45ms + 60ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }
