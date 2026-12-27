@@ -1901,6 +1901,13 @@ html:active-view-transition-type(station, station-back) {
   box-shadow: 0 0 0 2.5px var(--veil);
 }
 
+/* On a phone it hangs on the icon alone. */
+@media (max-width: 859px) and (min-height: 481px) {
+  .fresh-stamp {
+    top: -0.15rem;
+  }
+}
+
 /* Under the settings button, where the offer goes on after "later". */
 .update-card {
   position: fixed;

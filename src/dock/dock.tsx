@@ -41,6 +41,13 @@ const TABS: { to: '/' | '/discover' | '/search' | '/library'; label: MessageKey;
   { to: '/library', label: 'nav.library', icon: Books },
 ];
 
+/**
+ * Round corners inside round corners share a centre: each is its container's less the space between
+ * them. The bar is 28 px. On a phone, 6 px in, there is the button of the station (22), and 4 px
+ * further its cover (18). On a desktop the tabs are 8 px in (20), and the cover is in no corner.
+ */
+const BAR_RADIUS = 28;
+
 const PlayerTools = lazyPiece(() => import('@/player/player-tools'));
 
 /** Publishes the dock's height so pages and floating pieces can stay clear of it. */
@@ -122,7 +129,7 @@ export function Dock({ track }: { track: Track | null }) {
           aria-hidden="true"
           layout={isDesktop}
           transition={SPRINGS.move}
-          style={{ borderRadius: 28 }}
+          style={{ borderRadius: BAR_RADIUS }}
           className="glass absolute inset-0"
         />
         {isDesktop ? (
@@ -164,7 +171,8 @@ export function Dock({ track }: { track: Track | null }) {
                   transition={SPRINGS.move}
                   className="relative overflow-hidden"
                 >
-                  <div className="flex items-center gap-1 border-b border-line pb-1.5">
+                  {/* As far from its corner as the cover is from the other. */}
+                  <div className="flex items-center pr-1 pb-1">
                     <NowBar station={station} track={track} />
                     <FavoriteButton station={station} />
                     <PlayButton />
@@ -200,26 +208,38 @@ function Tabs() {
         aria-current={active ? 'page' : undefined}
         {...tip(bare ? t(label) : undefined, { shortcut: to === '/search' ? '/' : undefined })}
         className={clsx(
-          'relative flex flex-col items-center justify-center rounded-2xl transition-colors',
-          isFlat ? 'size-11' : isDesktop ? 'size-13' : 'h-14 flex-1 gap-0.5',
+          'relative flex flex-col items-center justify-center transition-colors',
+          isFlat
+            ? 'size-11 rounded-[18px]'
+            : isDesktop
+              ? 'size-13 rounded-[20px]'
+              : 'h-14 min-w-0 gap-1 rounded-[22px]',
           active ? 'text-text' : 'text-muted hover:text-text',
         )}
       >
-        {active && (
-          <motion.span
-            layoutId="tab"
-            className="absolute inset-0 rounded-2xl bg-line"
-            transition={SPRINGS.move}
+        {/* With a name under it, only the icon is lit: five boxes side by side leave no air. */}
+        <span
+          className={clsx(
+            'grid place-items-center',
+            bare ? 'absolute inset-0 rounded-[inherit]' : 'relative h-7.5 w-13 rounded-full',
+          )}
+        >
+          {active && (
+            <motion.span
+              layoutId="tab"
+              className="absolute inset-0 rounded-[inherit] bg-line"
+              transition={SPRINGS.move}
+            />
+          )}
+          <TabIcon
+            // A filled magnifier reads as a lollipop.
+            weight={active ? (to === '/search' ? 'bold' : 'fill') : 'regular'}
+            className={clsx('relative', bare ? 'text-2xl' : 'text-[22px]')}
           />
-        )}
-        <TabIcon
-          // A filled magnifier reads as a lollipop.
-          weight={active ? (to === '/search' ? 'bold' : 'fill') : 'regular'}
-          className="relative text-2xl"
-        />
-        {to === '/library' && <FreshStamp />}
+          {to === '/library' && <FreshStamp />}
+        </span>
         {!bare && (
-          <span className="relative max-w-full truncate px-0.5 text-xs font-medium">
+          <span className="max-w-full truncate text-[11px] leading-3.5 font-medium tracking-[-0.01em]">
             {t(label)}
           </span>
         )}
@@ -228,7 +248,12 @@ function Tabs() {
   };
 
   return (
-    <nav aria-label={t('nav.main')} className="flex items-center gap-0.5 flat:flex-col">
+    <nav
+      aria-label={t('nav.main')}
+      className={clsx(
+        bare ? 'flex items-center gap-0.5 flat:flex-col' : 'grid grid-cols-5 items-center',
+      )}
+    >
       {TABS.slice(0, 2).map(tab)}
       <button
         type="button"
@@ -242,7 +267,10 @@ function Tabs() {
         }}
         aria-label={t('nav.surpriseHint')}
         {...tip(t('nav.surpriseHint'), { shortcut: 'S' })}
-        className="group mx-1 grid size-13 shrink-0 flat:mx-0 flat:my-0.5 flat:size-11 place-items-center rounded-full bg-glow text-2xl text-on-glow transition-transform hover:scale-105 active:scale-96"
+        className={clsx(
+          isDesktop ? 'size-13' : 'size-12',
+          'group mx-1 grid shrink-0 place-items-center justify-self-center flat:mx-0 flat:my-0.5 flat:size-11 rounded-full bg-glow text-2xl text-on-glow transition-transform hover:scale-105 active:scale-96',
+        )}
       >
         <DiceFive
           weight="fill"
@@ -373,7 +401,10 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
       aria-label={`${t('player.expand')}: ${station.name}`}
       {...tip([station.name, text].filter(Boolean).join(' · '), { onlyIfCut: true })}
       // Motion would leave the vertical moves to the browser, and they open the player.
-      className="flex h-14 min-w-0 flex-1 touch-none! items-center gap-3 rounded-2xl px-1 text-left transition-colors hover:bg-line"
+      className={clsx(
+        'flex h-14 min-w-0 flex-1 touch-none! items-center gap-3 px-1 text-left transition-colors hover:bg-line',
+        isDesktop ? 'rounded-2xl' : 'rounded-[22px]',
+      )}
     >
       <motion.span
         layoutId="now-art"
@@ -382,7 +413,7 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
         layoutDependency={expanded || rising}
         data-now-art
         className="relative size-12 shrink-0 overflow-hidden"
-        style={{ borderRadius: 12 }}
+        style={{ borderRadius: isDesktop ? 12 : 18 }}
       >
         <ArtSwitch station={station} className="size-full" />
         {(status === 'connecting' || status === 'reconnecting') && (
