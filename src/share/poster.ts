@@ -33,12 +33,12 @@ export interface PosterArt {
   logo: HTMLImageElement | null;
 }
 
-const loadImage = (src: string, anonymous: boolean) =>
+const loadImage = (src: string, anonymous: boolean, patience = 4000) =>
   new Promise<HTMLImageElement | null>((resolve) => {
     const image = new Image();
     if (anonymous) image.crossOrigin = 'anonymous';
     image.referrerPolicy = 'no-referrer';
-    const timer = setTimeout(() => resolve(null), 4000);
+    const timer = setTimeout(() => resolve(null), patience);
     image.onload = () => {
       clearTimeout(timer);
       resolve(image);
@@ -50,10 +50,17 @@ const loadImage = (src: string, anonymous: boolean) =>
     image.src = src;
   });
 
-/** Many logos forbid being copied into a picture: then the drawing of the station stands in. */
+/**
+ * Many servers let a logo be shown but not copied into a picture. The site's own copy, the one in the
+ * preview of the link, takes its place; without it, the drawing of the station stands in.
+ */
+const loadLogo = async ({ id, logo }: Station) =>
+  (await loadImage(logo, true)) ??
+  (await loadImage(`/og/logo/${encodeURIComponent(id)}.jpg`, false, 7000));
+
 export async function posterArt(station: Station, drawing: SVGElement | null): Promise<PosterArt> {
   const [logo, background] = await Promise.all([
-    station.logo ? loadImage(station.logo, true) : null,
+    station.logo ? loadLogo(station) : null,
     drawing ? loadImage(svgUrl(drawing), false) : null,
   ]);
   const usable = logo && Math.min(logo.naturalWidth, logo.naturalHeight) >= 56;

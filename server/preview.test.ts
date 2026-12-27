@@ -177,6 +177,22 @@ describe('picture of a shared station', () => {
     expect(asked).not.toContain(inside);
   });
 
+  it('hands the logo over to the poster, no bigger than it is', async () => {
+    const file = await png(300);
+    answers[LOGO] = () => new Response(file);
+    for (const path of ['/api/preview?logo=far-down', '/og/logo/far-down.jpg']) {
+      const response = await get(path);
+      expect(response.headers.get('Content-Type')).toBe('image/jpeg');
+      const { width, height } = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+      expect([width, height]).toEqual([300, 300]);
+    }
+  });
+
+  it('has no logo to hand over for a station without one, or for no station', async () => {
+    for (const id of ['famous', 'nobody', 'https://a.b/c.png'])
+      expect((await get(`/api/preview?logo=${encodeURIComponent(id)}`)).status).toBe(404);
+  });
+
   it('is the one of the site when there is nothing to draw', async () => {
     const response = await get('/api/preview?card=nobody');
     expect(response.status).toBe(302);
