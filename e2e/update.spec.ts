@@ -175,7 +175,17 @@ test('an old page that still works is left alone', async ({ page }) => {
   await inCharge(page);
   site.release = 'current';
   await look(page);
-  await page.waitForTimeout(3000);
+  // The new worker keeps the whole app first, and that is as slow as the machine is busy.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const found = await navigator.serviceWorker.getRegistration();
+          return !found?.installing && !found?.waiting && found?.active?.state === 'activated';
+        }),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
   await expect(page.getByText('old and well')).toBeVisible();
   await page.reload();
   await expect(page).toHaveTitle(/Radio Seeker/);

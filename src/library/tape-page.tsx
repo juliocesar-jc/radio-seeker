@@ -49,7 +49,7 @@ export function TapePage() {
     for (const station of stations.toReversed())
       if (!known.has(station.id)) toggleFavorite(station);
     useTapes.getState().save({ name: tape.name, stations: stations.map((s) => s.id) });
-    showToast(t('tape.kept', { name: tape.name }));
+    showToast(t('tape.kept', { name: tape.name }), [], { kind: 'done', about: 'library' });
     void navigate({ to: '/library' });
   };
 

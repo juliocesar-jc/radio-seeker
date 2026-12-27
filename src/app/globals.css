@@ -255,6 +255,8 @@
   position: relative;
   display: inline-block;
   max-width: 100%;
+  /* On the baseline, the line would keep room below for letters that are not there. */
+  vertical-align: bottom;
   transform-origin: left;
 }
 
@@ -1756,19 +1758,154 @@ html:active-view-transition-type(station, station-back) {
   }
 }
 
-.toaster {
-  bottom: calc(var(--dock-height, 6rem) + env(safe-area-inset-bottom) + 1.75rem);
+/*
+ * A tab that grows out of the dock. The box hides what is still inside it; the curves at its feet
+ * make both a single shape.
+ */
+.note-box {
+  position: fixed;
+  z-index: 60;
+  width: max-content;
+  max-width: min(27rem, calc(100vw - 1.25rem));
+  pointer-events: none;
 }
 
-/* On the globe, above the dial: its needle and station must stay in sight. */
-body:has(.dial-plate) .toaster {
-  bottom: calc(var(--dock-height, 6rem) + env(safe-area-inset-bottom) + 9rem);
+.note {
+  position: relative;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.3rem 0 0.875rem;
+  border: 1px solid var(--line);
+  background: var(--veil);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
 }
 
-/* The player screen keeps its controls at the bottom, so messages come from the top. */
-body:has([role="dialog"]) .toaster {
-  top: calc(env(safe-area-inset-top) + 4.5rem);
-  bottom: auto;
+.note-box[data-how="tab"] {
+  clip-path: inset(-4px -18px 0);
+}
+
+.note-box[data-how="tab"] > .note {
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+}
+
+.note-box[data-how="tab"] > .note::before,
+.note-box[data-how="tab"] > .note::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 17px;
+  height: 17px;
+  /* A quarter of the paper cut out by a circle, with the hairline along the cut. */
+  background: radial-gradient(
+    circle at var(--cut) 0,
+    transparent 15.5px,
+    var(--line) 16px,
+    var(--line) 16.5px,
+    var(--veil) 17px
+  );
+}
+
+.note-box[data-how="tab"] > .note::before {
+  --cut: 0;
+  right: 100%;
+}
+
+.note-box[data-how="tab"] > .note::after {
+  --cut: 100%;
+  left: 100%;
+}
+
+.note-box:not([data-how="tab"]) {
+  left: 50%;
+  translate: -50%;
+}
+
+.note-box:not([data-how="tab"]) > .note {
+  border-color: var(--line-strong);
+  border-radius: 22px;
+}
+
+/* The player keeps its controls at the bottom. */
+.note-box[data-how="top"] {
+  top: calc(env(safe-area-inset-top) + 4.25rem);
+}
+
+.note-time {
+  position: absolute;
+  top: -1px;
+  right: 20px;
+  left: 20px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--tuned);
+  transform-origin: left;
+  animation: note-time linear forwards;
+}
+
+@keyframes note-time {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+:root[data-calm] .note-time {
+  display: none;
+}
+
+.note-action {
+  min-height: 44px;
+  padding: 0 0.6rem;
+  color: var(--tuned);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.note-action:hover {
+  color: var(--text);
+}
+
+.note-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 44px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 639px) {
+  .note-icon[data-spare] {
+    display: none;
+  }
+}
+
+.note-icon:hover {
+  color: var(--text);
+}
+
+/* The new stamp, waiting on the library. */
+.fresh-stamp {
+  position: absolute;
+  top: 0.3rem;
+  left: calc(50% + 0.3rem);
+  display: grid;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2.5px var(--veil);
+}
+
+/* On a phone it hangs on the icon alone. */
+@media (max-width: 859px) and (min-height: 481px) {
+  .fresh-stamp {
+    top: -0.15rem;
+  }
 }
 
 /* Under the settings button, where the offer goes on after "later". */

@@ -25,7 +25,7 @@ export function PlayAll({ rows, label }: { rows: Int32Array | undefined; label: 
     if (!rows || row === undefined) return;
     const [station] = await catalog.hydrate([row]).catch(() => []);
     if (station) void playFromRows(rows, 0, station);
-    else showToast(t('catalog.errorHint'));
+    else showToast(t('catalog.errorHint'), [], { kind: 'error' });
   };
   return (
     <Button

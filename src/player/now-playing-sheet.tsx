@@ -247,7 +247,7 @@ function Screen({ station, track }: { station: Station; track: Track | null }) {
             <StationOrigin
               key={place?.index ?? station.country}
               station={station}
-              className="retuned mt-2.5 justify-center text-base text-muted lg:justify-start flat:justify-start!"
+              className="retuned mt-1.5 justify-center lg:mt-2.5 text-base text-muted lg:justify-start flat:justify-start!"
             />
           </div>
           <SongCard track={track} />

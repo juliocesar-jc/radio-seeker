@@ -56,9 +56,11 @@ export function FavoriteButton({
         if (!favorite) return;
         const at = favorites.findIndex((s) => s.id === station.id);
         const slot = presets.indexOf(station.id);
-        showToast(t('library.removed', { name: station.name }), [
-          { label: t('common.undo'), onClick: () => bringBack(station, at, slot) },
-        ]);
+        showToast(
+          t('library.removed'),
+          [{ label: t('common.undo'), onClick: () => bringBack(station, at, slot) }],
+          { kind: 'gone' },
+        );
       }}
     >
       {/* The ring hangs from this span, so whoever uses the button may place it anywhere. */}

@@ -21,11 +21,8 @@ test('a station marked as broken steps back, and comes back', async ({ page }) =
   await expect(page).toHaveURL(/\/station\//);
   const broken = page.getByRole('button', { name: 'Não funciona?' });
   await expect(broken).toBeVisible();
-  const name = (await page.getByRole('heading', { level: 1 }).textContent()) ?? '';
   await broken.click();
-  await expect(page.getByRole('status').filter({ hasText: 'não aparece mais' })).toContainText(
-    name,
-  );
+  await expect(page.getByRole('status')).toContainText('não aparece mais');
   await expect(main(page).getByRole('link', { name: 'Avisar no GitHub' })).toHaveAttribute(
     'href',
     /github\.com\/juliocesar-jc\/radio-seeker\/issues\/new/,

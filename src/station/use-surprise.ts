@@ -19,7 +19,7 @@ export function useSurprise() {
     const drawn = await catalog.random({}, null, DRAWN).catch(() => []);
     const stations = withoutBroken(drawn, useBroken.getState().ids);
     const [station] = stations;
-    if (!station) return showToast(t('catalog.errorHint'));
+    if (!station) return showToast(t('catalog.errorHint'), [], { kind: 'error' });
     usePlayer.getState().play(station, stations);
     // Nobody chose this station: if it is silent, the next one will do.
     usePlayer.setState({ detours: DETOURS });

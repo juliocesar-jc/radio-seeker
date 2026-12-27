@@ -71,7 +71,7 @@ export function CarPage() {
       useBroken.getState().ids,
     );
     if (drawn[0]) play(drawn[0], drawn);
-    else showToast(t('catalog.errorHint'));
+    else showToast(t('catalog.errorHint'), [], { kind: 'error' });
   };
 
   return (

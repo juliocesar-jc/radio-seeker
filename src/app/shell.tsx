@@ -26,7 +26,6 @@ import { useMediaSession } from '@/player/use-media-session';
 import { useTouch } from '@/player/use-touch';
 import { SettingsButton } from '@/settings/settings-button';
 import { useCalm, useDocumentPreferences } from '@/settings/theme';
-import { usePrivacyNote } from '@/settings/use-privacy-note';
 import { closeShare, useSharing } from '@/share/store';
 import { useTogether } from '@/together/store';
 import { showToast, Toaster } from '@/ui/toast';
@@ -56,9 +55,11 @@ const NowPlayingSheet = lazyPiece(() => import('@/player/now-playing-sheet'));
 function Missing() {
   const { t } = useI18n();
   useEffect(() => {
-    showToast(t('catalog.errorHint'), [
-      { label: t('app.restart'), onClick: () => void startOver() },
-    ]);
+    showToast(
+      t('catalog.errorHint'),
+      [{ label: t('app.restart'), onClick: () => void startOver() }],
+      { kind: 'error' },
+    );
   }, [t]);
   return null;
 }
@@ -98,7 +99,6 @@ export function Shell() {
   useFailureToast();
   useTouch();
   useKeptAlarm();
-  usePrivacyNote();
   useStamping();
   const { t } = useI18n();
   const { pathname } = useLocation();

@@ -50,9 +50,11 @@ export function TapeShelf({
               onClick={() => {
                 remove(chosen.id);
                 onChoose(null);
-                showToast(t('tape.removed', { name: chosen.name }), [
-                  { label: t('common.undo'), onClick: () => useTapes.setState({ tapes }) },
-                ]);
+                showToast(
+                  t('tape.removed'),
+                  [{ label: t('common.undo'), onClick: () => useTapes.setState({ tapes }) }],
+                  { kind: 'gone' },
+                );
               }}
             >
               <Trash />

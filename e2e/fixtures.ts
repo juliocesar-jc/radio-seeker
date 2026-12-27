@@ -21,15 +21,8 @@ function silence(): Buffer {
 }
 
 /** No test depends on the internet: stations play silence, and everything else is absent. */
-export async function prepare(page: Page, firstVisit = false) {
+export async function prepare(page: Page) {
   const body = silence();
-  // The privacy note has a test of its own.
-  if (!firstVisit) {
-    await page.addInitScript(() => {
-      if (localStorage.getItem('seeker:settings')) return;
-      localStorage.setItem('seeker:settings', '{"state":{"informed":true},"version":1}');
-    });
-  }
   await page.route(
     (url) => url.hostname !== '127.0.0.1',
     (route) => {
@@ -47,8 +40,7 @@ export async function prepare(page: Page, firstVisit = false) {
   );
 }
 
-export const test = base.extend<{ errors: string[]; firstVisit: boolean }>({
-  firstVisit: [false, { option: true }],
+export const test = base.extend<{ errors: string[] }>({
   // Every test fails on an uncaught exception, whatever it was checking.
   errors: [
     async ({ page }, use) => {
@@ -62,8 +54,8 @@ export const test = base.extend<{ errors: string[]; firstVisit: boolean }>({
     },
     { auto: true },
   ],
-  page: async ({ page, firstVisit }, use) => {
-    await prepare(page, firstVisit);
+  page: async ({ page }, use) => {
+    await prepare(page);
     await use(page);
   },
 });

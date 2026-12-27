@@ -28,7 +28,6 @@ test('a search can be saved, and the last ones come back', async ({ page }) => {
 });
 
 test.describe('first visit', () => {
-  test.use({ firstVisit: true });
   test('a short guide shows the way and leaves for good', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('Arraste para girar o planeta')).toBeVisible({ timeout: 20_000 });

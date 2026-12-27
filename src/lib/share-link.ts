@@ -14,7 +14,7 @@ export async function shareLink(path: string, title: string, t: I18n['t']) {
   }
   try {
     await navigator.clipboard.writeText(url);
-    showToast(t('player.linkCopied'));
+    showToast(t('player.linkCopied'), [], { kind: 'done' });
   } catch {
     showToast(url);
   }

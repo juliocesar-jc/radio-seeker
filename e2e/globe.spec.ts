@@ -32,8 +32,8 @@ test('coming back to the map finds the station on air', async ({ page }) => {
 });
 
 for (const [code, message] of [
-  [1, /O navegador bloqueou sua localização/],
-  [2, /Este é o palpite pelo seu fuso horário/],
+  [1, /Localização bloqueada/],
+  [2, /Lugar aproximado, pelo seu fuso horário/],
 ] as const) {
   test(`says why it cannot go to the listener (${code})`, async ({ page }) => {
     await page.addInitScript((problem) => {

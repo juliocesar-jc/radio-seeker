@@ -150,7 +150,7 @@ function Sheet({ station }: { station: Station }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      showToast(t('player.linkCopied'));
+      showToast(t('player.linkCopied'), [], { kind: 'done' });
       closeShare();
     } catch {
       showToast(url);
