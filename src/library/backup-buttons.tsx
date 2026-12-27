@@ -29,7 +29,7 @@ export function BackupButtons() {
   const restore = async (file: File | undefined) => {
     if (!file) return;
     const backup = file.size <= MAX_BACKUP_BYTES ? readBackup(await file.text()) : null;
-    if (!backup) return showToast(t('backup.invalid'));
+    if (!backup) return showToast(t('backup.invalid'), [], { kind: 'error' });
     const before = useLibrary.getState().favorites.length;
     const { favorites, presets, songs, tapes, passport } = merged(current(), backup);
     useLibrary.setState({ favorites, presets });
@@ -38,6 +38,8 @@ export function BackupButtons() {
     usePassport.setState(passport);
     showToast(
       t('backup.restored', { stations: i18n.count('stations', favorites.length - before) }),
+      [],
+      { kind: 'done' },
     );
   };
 

@@ -56,7 +56,7 @@ export function PlacePanel({
     const [row] = data?.rows ?? [];
     if (!data || row === undefined) return;
     const [station] = await catalog.hydrate([row]).catch(() => []);
-    if (!station) showToast(t('catalog.errorHint'));
+    if (!station) showToast(t('catalog.errorHint'), [], { kind: 'error' });
     else void playFromRows(data.rows, 0, station);
   };
 

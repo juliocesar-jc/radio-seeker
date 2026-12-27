@@ -19,6 +19,7 @@ import { feel } from '@/lib/haptics';
 import { lazyPiece } from '@/lib/lazy-piece';
 import { EASE_OUT_CSS, isCalm, SPRINGS } from '@/lib/motion';
 import { useIsDesktop, useIsFlat } from '@/lib/use-media';
+import { useFreshStamp } from '@/passport/fresh';
 import { Countdown } from '@/player/countdown';
 import type { Track } from '@/player/now-playing';
 import { edgeAt, opens, RISE_PX, riseTop, useRise } from '@/player/rise';
@@ -29,6 +30,8 @@ import { ArtSwitch } from '@/station/art-switch';
 import { FavoriteButton, StationOrigin } from '@/station/station-bits';
 import { useSurprise } from '@/station/use-surprise';
 import { IconButton } from '@/ui/button';
+import { Flag } from '@/ui/flag';
+import { useToastAbout } from '@/ui/toast';
 import { tip } from '@/ui/tooltip';
 
 const TABS: { to: '/' | '/discover' | '/search' | '/library'; label: MessageKey; icon: Icon }[] = [
@@ -214,6 +217,7 @@ function Tabs() {
           weight={active ? (to === '/search' ? 'bold' : 'fill') : 'regular'}
           className="relative text-2xl"
         />
+        {to === '/library' && <FreshStamp />}
         {!bare && (
           <span className="relative max-w-full truncate px-0.5 text-xs font-medium">
             {t(label)}
@@ -250,9 +254,36 @@ function Tabs() {
   );
 }
 
+/** The flag of a country heard for the first time, left on the library until someone looks. */
+function FreshStamp() {
+  const country = useFreshStamp((s) => s.country);
+  // It is what the notice turns into.
+  const announced = useToastAbout('library');
+  return (
+    <AnimatePresence>
+      {country && !announced && (
+        <motion.span
+          data-fresh-stamp
+          className="fresh-stamp"
+          initial={{ y: -26, scale: 1.3, opacity: 0 }}
+          animate={{ y: 0, scale: 1, opacity: 1 }}
+          exit={{ scale: 0, opacity: 0 }}
+          transition={{ type: 'spring', bounce: 0.45, duration: 0.55 }}
+        >
+          <Flag code={country} className="size-4.5!" />
+        </motion.span>
+      )}
+    </AnimatePresence>
+  );
+}
+
 function useStatusText(track: Track | null): string | null {
   const { t } = useI18n();
   const status = usePlayer((s) => s.status);
+  const failure = usePlayer((s) => s.failure);
+  // Said once: first by the notice over it, and here when that is gone.
+  const said = useToastAbout('station');
+  if (status === 'failed' && failure && !said) return t(`error.${failure}`);
   if (status === 'connecting') return t('player.connecting');
   if (status === 'reconnecting') return t('player.reconnecting');
   if (track) return [track.artist, track.title].filter(Boolean).join(' · ');
@@ -270,6 +301,7 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
   const sleepAt = usePlayer((s) => s.sleepAt);
   const isDesktop = useIsDesktop();
   const text = useStatusText(track);
+  const said = useToastAbout('station');
   const skip = usePlayer((s) => s.skip);
   const single = usePlayer((s) => s.queue.length < 2);
   const swiped = useRef(false);
@@ -359,14 +391,19 @@ function NowBar({ station, track }: { station: Station; track: Track | null }) {
           </span>
         )}
       </motion.span>
-      <span className="min-w-0 flex-1">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <TuningText
           tuning={status === 'connecting'}
-          className="block truncate text-[15px] font-semibold"
+          className="truncate text-[15px] leading-5 font-semibold"
         >
           {station.name}
         </TuningText>
-        <span className="flex items-center gap-2 text-[13px] text-muted">
+        <span
+          className={clsx(
+            'flex items-center gap-2 text-[13px] leading-4.5',
+            status === 'failed' && !said ? 'font-semibold text-needle' : 'text-muted',
+          )}
+        >
           {/* On phones the timer lives in the player: this is what tells it is running. */}
           {sleepAt && !isDesktop && (
             <span className="flex shrink-0 items-center gap-1 font-semibold text-tuned">

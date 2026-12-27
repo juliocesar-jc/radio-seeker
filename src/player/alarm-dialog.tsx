@@ -92,7 +92,7 @@ export function AlarmDialog({ open, onClose }: { open: boolean; onClose: () => v
                 // Inside the gesture: later there will be no one to press anything.
                 prepareAudio();
                 setAlarm({ at, station: waking, ...(days.length && { clock, days }) });
-                showToast(t('alarm.done', { time: i18n.time(new Date(at)) }));
+                showToast(t('alarm.done', { time: i18n.time(new Date(at)) }), [], { kind: 'done' });
               }
               onClose();
             }}

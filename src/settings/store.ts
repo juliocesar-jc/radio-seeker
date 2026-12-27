@@ -21,8 +21,6 @@ interface Settings {
   standby: boolean;
   /** Tells Radio Browser which of its stations get heard: that is how it ranks them. */
   reports: boolean;
-  /** The privacy note was already on screen. */
-  informed: boolean;
   /** Next step of the guide of the globe. */
   guide: number;
   update: (patch: Partial<Omit<Settings, 'update'>>) => void;
@@ -39,7 +37,6 @@ export const useSettings = create<Settings>()(
       calm: null,
       standby: true,
       reports: true,
-      informed: false,
       guide: 0,
       update: (patch) => set(patch),
     }),
@@ -62,7 +59,6 @@ export const useSettings = create<Settings>()(
           start: oneOf(s.start, ['globe', 'discover'], initial.start),
           tuningNoise: oneOf(s.tuningNoise, [true, false], initial.tuningNoise),
           reports: s.reports !== false,
-          informed: s.informed === true,
           // Who was here before there was a guide knows the way.
           guide: typeof s.guide === 'number' ? s.guide : saved ? 9 : 0,
           calm: typeof s.calm === 'boolean' ? s.calm : null,

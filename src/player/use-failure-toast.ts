@@ -1,9 +1,10 @@
+import { ArrowClockwise, Prohibit, SkipForward } from '@phosphor-icons/react';
 import { useEffect } from 'react';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
 import { pageUnder } from '@/lib/use-back-to-close';
 import { markBroken } from '@/library/broken';
-import { hideToast, showToast } from '@/ui/toast';
+import { hideToast, showToast, type ToastAction } from '@/ui/toast';
 import { openOutside } from './open-outside';
 import { usePlayer } from './store';
 
@@ -22,23 +23,39 @@ export function useFailureToast() {
       usePlayer.setState({ detours: detours - 1 });
       const next = usePlayer.getState().station;
       if (next && /^\/(\?|#|$)/.test(pageUnder())) flyTo(next);
-      showToast(t('error.detour'));
+      showToast(t('error.detour'), [], { kind: 'error', about: 'station' });
       return;
     }
-    const actions = [];
-    if (failure === 'insecure') {
+    const actions: ToastAction[] = [];
+    const many = queue.length > 1;
+    // One way out in words, the one most likely wanted. The others are drawings beside it.
+    if (failure === 'insecure')
+      actions.push({ label: t('error.openStream'), onClick: () => openOutside(station) });
+    if (many)
       actions.push({
-        label: t('error.openStream'),
-        onClick: () => openOutside(station),
+        label: t('error.next'),
+        onClick: () => skip(1),
+        icon: failure === 'insecure' ? SkipForward : undefined,
       });
-    } else actions.push({ label: t('common.retry'), onClick: () => play(station) });
-    if (queue.length > 1) actions.push({ label: t('error.next'), onClick: () => skip(1) });
-    if (failure !== 'insecure' && navigator.onLine)
-      actions.push({ label: t('error.hide'), onClick: () => markBroken(station, t) });
-    const name =
-      station.name.length > 42 ? `${station.name.slice(0, 40).trimEnd()}…` : station.name;
-    const message = navigator.onLine ? t(`error.${failure}`, { name }) : t('error.disconnected');
-    const toast = showToast(message, actions);
+    if (failure !== 'insecure') {
+      actions.push({
+        label: t('common.retry'),
+        onClick: () => play(station),
+        icon: many ? ArrowClockwise : undefined,
+        // The play button does it too.
+        spare: many,
+      });
+      if (navigator.onLine)
+        actions.push({
+          label: t('error.hide'),
+          onClick: () => markBroken(station, t),
+          icon: Prohibit,
+          // And this is on the page of the station.
+          spare: true,
+        });
+    }
+    const message = navigator.onLine ? t(`error.${failure}`) : t('error.disconnected');
+    const toast = showToast(message, actions, { kind: 'error', about: 'station', stays: true });
     // Old news as soon as something else is tuned.
     return () => hideToast(toast);
   }, [status, failure, station, t]);

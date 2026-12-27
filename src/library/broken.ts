@@ -1,3 +1,4 @@
+import { GithubLogo } from '@phosphor-icons/react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Station } from '@/catalog/format';
@@ -52,11 +53,16 @@ export const reportUrl = (station: Pick<Station, 'id' | 'name' | 'source'>) =>
 
 export function markBroken(station: Station, t: I18n['t']) {
   useBroken.getState().mark(station.id);
-  showToast(t('station.brokenDone', { name: station.name }), [
-    { label: t('common.undo'), onClick: () => useBroken.getState().restore(station.id) },
-    {
-      label: t('station.tell'),
-      onClick: () => window.open(reportUrl(station), '_blank', 'noopener,noreferrer'),
-    },
-  ]);
+  showToast(
+    t('station.brokenDone', { name: station.name }),
+    [
+      { label: t('common.undo'), onClick: () => useBroken.getState().restore(station.id) },
+      {
+        label: t('station.tell'),
+        icon: GithubLogo,
+        onClick: () => window.open(reportUrl(station), '_blank', 'noopener,noreferrer'),
+      },
+    ],
+    { kind: 'gone' },
+  );
 }

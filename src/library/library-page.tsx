@@ -66,9 +66,11 @@ export function LibraryPage() {
             <Button
               onClick={() => {
                 clearRecents();
-                showToast(t('library.recentsCleared'), [
-                  { label: t('common.undo'), onClick: () => useLibrary.setState({ recents }) },
-                ]);
+                showToast(
+                  t('library.recentsCleared'),
+                  [{ label: t('common.undo'), onClick: () => useLibrary.setState({ recents }) }],
+                  { kind: 'gone' },
+                );
               }}
             >
               <Trash weight="bold" /> {t('library.clearRecents')}
@@ -78,9 +80,11 @@ export function LibraryPage() {
             <Button
               onClick={() => {
                 clearSongs();
-                showToast(t('songs.cleared'), [
-                  { label: t('common.undo'), onClick: () => useDiary.setState({ songs }) },
-                ]);
+                showToast(
+                  t('songs.cleared'),
+                  [{ label: t('common.undo'), onClick: () => useDiary.setState({ songs }) }],
+                  { kind: 'gone' },
+                );
               }}
             >
               <Trash weight="bold" /> {t('songs.clear')}

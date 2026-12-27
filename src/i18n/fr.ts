@@ -8,7 +8,7 @@ export const fr: Messages = {
   'app.failureHint':
     'Un problème est survenu sur cet écran. Vos favoris sont toujours enregistrés.',
   'app.restart': 'Recharger l’appli',
-  'error.disconnected': 'Vous êtes hors ligne.',
+  'error.disconnected': 'Vous êtes hors ligne',
   'nav.globe': 'Globe',
   'nav.discover': 'Découvrir',
   'nav.search': 'Rechercher',
@@ -19,6 +19,7 @@ export const fr: Messages = {
   'nav.skip': 'Aller au contenu',
 
   'common.close': 'Fermer',
+  'common.dismiss': 'Ignorer',
   'common.clear': 'Effacer',
   'common.seeAll': 'Tout voir',
   'common.retry': 'Réessayer',
@@ -41,8 +42,7 @@ export const fr: Messages = {
   'globe.zoomOut': 'Dézoomer',
   'globe.locate': 'Aller là où je suis',
   'globe.locating': 'Recherche de votre position…',
-  'globe.locateGuess':
-    'Votre appareil n’a pas pu donner sa position. Voici une estimation d’après votre fuseau horaire.',
+  'globe.locateGuess': 'Lieu approximatif, d’après votre fuseau',
   'globe.north': 'Revenir à la planète entière',
   'globe.label': 'Globe montrant d’où émettent les radios',
   'globe.live': 'radios à écouter',
@@ -103,9 +103,8 @@ export const fr: Messages = {
   'filter.near': 'Près de moi',
   'filter.nearValue': 'Dans un rayon de {n} km',
   'filter.nearOff': 'Toute distance',
-  'filter.nearDenied':
-    'Le navigateur a bloqué votre position. Autorisez-la depuis l’icône à côté de l’adresse.',
-  'filter.nearUnknown': 'Votre appareil n’a pas pu donner sa position.',
+  'filter.nearDenied': 'Position bloquée. Autorisez-la près de l’adresse.',
+  'filter.nearUnknown': 'Position introuvable',
   'filter.nearPrivacy': 'Votre position ne quitte jamais cet appareil.',
   'filter.exact': 'Position exacte uniquement',
   'filter.insecure': 'Inclure les radios sans HTTPS',
@@ -178,10 +177,10 @@ export const fr: Messages = {
   'player.nowPlaying': 'À l’antenne',
   'player.region': 'Lecteur',
 
-  'error.offline': '{name} n’émet pas en ce moment.',
-  'error.timeout': '{name} met trop de temps à répondre.',
-  'error.insecure': '{name} n’émet qu’en HTTP. Elle s’écoute dans une fenêtre séparée.',
-  'error.unsupported': 'Ce navigateur ne lit pas le format de {name}.',
+  'error.offline': 'N’émet pas',
+  'error.timeout': 'Pas de réponse',
+  'error.insecure': 'Connexion non sécurisée',
+  'error.unsupported': 'Format non lisible',
   'error.next': 'Suivante',
   'error.openStream': 'Ouvrir la fenêtre',
 
@@ -248,8 +247,7 @@ export const fr: Messages = {
   'alarm.set': 'Activer le réveil',
   'alarm.off': 'Désactiver le réveil',
   'alarm.done': 'Le réveil sonnera à {time}.',
-  'alarm.kept':
-    'Votre réveil de {time} est toujours actif. Touchez l’écran pour qu’il puisse sonner.',
+  'alarm.kept': 'Réveil de {time} actif. Touchez l’écran pour qu’il sonne.',
   'alarm.confirm': 'OK',
   'alarm.keepOpen':
     'Gardez cet onglet ouvert et le son activé. Un téléphone peut suspendre la page quand l’écran est éteint.',
@@ -261,7 +259,7 @@ export const fr: Messages = {
   'tour.at': 'Le soleil se lève sur {place}',
   'tour.looking': 'Choix de la prochaine ville…',
   'tour.left': 'suivante dans {n} min',
-  'tour.none': 'Aucune ville avec une radio ne se réveille en ce moment. Réessayez bientôt.',
+  'tour.none': 'Aucune ville ne se réveille. Réessayez bientôt.',
 
   'library.citiesNow': 'En ce moment dans vos villes',
   'search.found': 'radios dans le monde',
@@ -273,10 +271,7 @@ export const fr: Messages = {
   'station.languages': 'Langues',
   'station.location': 'Lieu',
 
-  'privacy.note':
-    'Ni cookies ni inscription. Quand vous écoutez une radio, son serveur voit votre IP.',
   'privacy.more': 'En savoir plus',
-  'privacy.ok': 'Compris',
   'settings.privacy': 'Confidentialité',
 
   'search.unstyled_one': '{n} autre radio n’indique pas son style.',
@@ -297,9 +292,9 @@ export const fr: Messages = {
   'discover.unstyled': 'Sans étiquette',
   'discover.unstyledHint': 'Elles ne disent pas ce qu’elles passent. Écoutez pour le savoir.',
   'common.undo': 'Annuler',
-  'library.removed': '{name} n’est plus dans vos favoris.',
-  'library.recentsCleared': 'Radios récentes effacées.',
-  'songs.cleared': 'Les morceaux non gardés ont été effacés.',
+  'library.removed': 'Retirée des favoris',
+  'library.recentsCleared': 'Récentes effacées',
+  'songs.cleared': 'Morceaux effacés',
   'weather.clear': 'Ciel dégagé',
   'weather.clouds': 'Nuageux',
   'weather.fog': 'Brouillard',
@@ -352,7 +347,7 @@ export const fr: Messages = {
   'tape.save': 'Enregistrer',
   'tape.share': 'Partager la collection',
   'tape.remove': 'Supprimer la collection',
-  'tape.removed': '« {name} » a été supprimée. Ses radios restent dans vos favoris.',
+  'tape.removed': 'Collection supprimée',
   'tape.empty': 'Cette collection est vide. Touchez le crayon pour y mettre des radios.',
   'tape.noFavorites': 'Ajoutez une radio aux favoris et elle apparaîtra ici.',
   'tape.keep': 'Ranger dans une collection',
@@ -411,7 +406,7 @@ export const fr: Messages = {
   'alarm.days': 'Répéter (facultatif)',
   'tour.title': 'Voyages guidés',
   'tour.hint': 'Une nouvelle ville toutes les cinq minutes',
-  'tour.nowhere': 'Aucune ville trouvée pour ce voyage en ce moment. Réessayez bientôt.',
+  'tour.nowhere': 'Aucune ville pour ce voyage',
   'tour.dawn': 'Suivre le lever du soleil',
   'tour.midnight': 'Après minuit',
   'tour.coast': 'Villes au bord de la mer',
@@ -421,7 +416,7 @@ export const fr: Messages = {
   'tour.latin': 'Nuits latines',
   'tour.classical': 'Salles de concert',
   'passport.title': 'Passeport',
-  'passport.new': 'Nouveau tampon dans votre passeport : {country}',
+  'passport.new': 'Nouveau tampon : {country}',
   'passport.see': 'Voir',
   'passport.empty': 'Aucun tampon pour l’instant',
   'passport.emptyHint': 'Chaque pays écouté tamponne cette page.',

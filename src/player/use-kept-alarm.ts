@@ -1,3 +1,4 @@
+import { BellSlash } from '@phosphor-icons/react';
 import { useEffect } from 'react';
 import { useI18n } from '@/i18n';
 import { showToast } from '@/ui/toast';
@@ -21,10 +22,14 @@ export function useKeptAlarm() {
       if (usePlayer.getState().alarm) prepareAudio();
     };
     for (const type of gestures) window.addEventListener(type, ready);
-    showToast(t('alarm.kept', { time: time(new Date(alarm.at)) }), [
-      { label: t('alarm.confirm'), onClick: () => {} },
-      { label: t('alarm.off'), onClick: () => setAlarm(null) },
-    ]);
+    showToast(
+      t('alarm.kept', { time: time(new Date(alarm.at)) }),
+      [
+        { label: t('alarm.confirm'), onClick: () => {} },
+        { label: t('alarm.off'), onClick: () => setAlarm(null), icon: BellSlash },
+      ],
+      { lasts: 9000 },
+    );
     return () => {
       for (const type of gestures) window.removeEventListener(type, ready);
     };
