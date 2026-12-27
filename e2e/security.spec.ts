@@ -42,20 +42,17 @@ test('broken saved data never takes the app down', async ({ page }) => {
 });
 
 test.describe('on a first visit', () => {
-  test.use({ firstVisit: true });
-
-  test('the privacy note is said once, and everything can be erased', async ({ page }) => {
+  test('nothing is asked about privacy, and everything can be erased', async ({ page }) => {
     await page.goto('/discover');
-    const note = page.getByRole('status').filter({ hasText: 'Sem cookies' });
-    await expect(note).toBeVisible();
-    await note.getByRole('button', { name: 'Saiba mais' }).click();
+    await expect(page.locator('article').first()).toBeVisible();
+    await page.waitForTimeout(2500);
+    await expect(page.getByRole('status')).toBeEmpty();
+    await page.goto('/privacy');
     await expect(page.getByRole('heading', { name: 'Privacidade' })).toBeVisible();
     const reports = page.getByRole('switch', { name: /Radio Browser/ });
     await reports.click();
     await page.reload();
     await expect(reports).not.toBeChecked();
-    await page.waitForTimeout(2500);
-    await expect(note).toBeHidden();
 
     await page.evaluate(() => localStorage.setItem('seeker:library', '{}'));
     await page.getByRole('button', { name: 'Apagar tudo' }).click();

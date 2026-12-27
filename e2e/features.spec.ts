@@ -214,8 +214,8 @@ test('the alarm survives a reload and is heard with the player muted', async ({ 
   await expect(timer).toContainText('06:45');
 
   await page.reload();
-  await expect(page.getByText(/Seu despertador das 06:45 continua ligado/)).toBeVisible();
-  await page.getByRole('button', { name: 'Certo' }).click();
+  await expect(page.getByText(/Despertador das 06:45 ligado/)).toBeVisible();
+  await page.getByRole('status').getByRole('button', { name: 'Certo' }).click();
   await openPlayer(page);
   await expect(player.getByText('Pausada')).toBeVisible();
   // Not much more: left alone, the player goes to stand-by.
@@ -253,7 +253,7 @@ test('the notice about a silent station leaves with it', async ({ page }) => {
   await page.route('**/*', (route) =>
     silent && route.request().resourceType() === 'media' ? route.abort() : route.fallback(),
   );
-  const notice = page.getByRole('button', { name: 'Tentar de novo' });
+  const notice = page.getByRole('status').getByText('Fora do ar');
   await page.keyboard.press('ArrowRight');
   await expect(notice).toBeVisible({ timeout: 20_000 });
   silent = false;
@@ -291,5 +291,5 @@ test('an alarm that repeats is still there tomorrow', async ({ page }) => {
     localStorage.setItem('seeker:alarm', JSON.stringify({ ...alarm, at: 1000 }));
   });
   await page.reload();
-  await expect(page.getByText(/Seu despertador das 07:00 continua ligado/)).toBeVisible();
+  await expect(page.getByText(/Despertador das 07:00 ligado/)).toBeVisible();
 });
