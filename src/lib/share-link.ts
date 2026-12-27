@@ -19,3 +19,5 @@ export async function shareLink(path: string, title: string, t: I18n['t']) {
     showToast(url);
   }
 }
+
+export const stationPath = (id: string) => `/station/${encodeURIComponent(id)}`;

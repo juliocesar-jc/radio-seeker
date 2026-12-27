@@ -10,7 +10,7 @@ import { stationPage, stylesOf, whereabouts } from '@/seo/station';
 import { asset } from './assets';
 import { ART, drawCard } from './card';
 import { findStation } from './catalog';
-import { fetchLogo } from './logo';
+import { copyLogo, fetchLogo } from './logo';
 import { writer } from './text';
 
 const DAY = 24 * 60 * 60;
@@ -58,6 +58,31 @@ const siteCard = () =>
     headers: { Location: absolute('/og.jpg'), 'Cache-Control': 'public, max-age=60' },
   });
 
+const jpeg = (picture: Buffer) =>
+  new Response(new Uint8Array(picture), {
+    headers: {
+      'Content-Type': 'image/jpeg',
+      'Cache-Control': `public, max-age=${DAY}`,
+      'CDN-Cache-Control': kept(7),
+    },
+  });
+
+/** Only of stations in the catalog: this never fetches an address someone asks for. */
+async function sharedLogo(id: string): Promise<Response> {
+  const none = new Response(null, {
+    status: 404,
+    headers: { 'Cache-Control': 'public, max-age=600' },
+  });
+  try {
+    const station = ID.test(id) ? await findStation(id) : null;
+    const logo = station?.logo ? await copyLogo(station.logo, 640) : null;
+    return logo ? jpeg(logo) : none;
+  } catch (error) {
+    console.error('Preview logo', id, error);
+    return none;
+  }
+}
+
 async function sharedCard(id: string): Promise<Response> {
   try {
     const station = ID.test(id) ? await findStation(id) : null;
@@ -71,13 +96,7 @@ async function sharedCard(id: string): Promise<Response> {
     const picture = await sharp(Buffer.from(drawCard(i18n, station, logo, write)))
       .jpeg({ quality: 82, mozjpeg: true })
       .toBuffer();
-    return new Response(new Uint8Array(picture), {
-      headers: {
-        'Content-Type': 'image/jpeg',
-        'Cache-Control': `public, max-age=${DAY}`,
-        'CDN-Cache-Control': kept(7),
-      },
-    });
+    return jpeg(picture);
   } catch (error) {
     console.error('Preview card', id, error);
     return siteCard();
@@ -89,6 +108,8 @@ export function GET(request: Request): Promise<Response> {
   const { pathname, searchParams } = new URL(request.url, 'https://local.test');
   const picture = searchParams.get('card') ?? /^\/og\/station\/([^/]+)\.jpg$/.exec(pathname)?.[1];
   if (picture) return sharedCard(decodeURIComponent(picture));
+  const logo = searchParams.get('logo') ?? /^\/og\/logo\/([^/]+)\.jpg$/.exec(pathname)?.[1];
+  if (logo) return sharedLogo(decodeURIComponent(logo));
   const id = searchParams.get('page') ?? /^\/station\/([^/]+)\/?$/.exec(pathname)?.[1] ?? '';
   return sharedPage(decodeURIComponent(id));
 }

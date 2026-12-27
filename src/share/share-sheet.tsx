@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Station } from '@/catalog/format';
 import { useI18n } from '@/i18n';
 import { SPRINGS } from '@/lib/motion';
+import { stationPath } from '@/lib/share-link';
 import { hourAt } from '@/lib/sky';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { audio, usePlayer } from '@/player/store';
@@ -64,7 +65,7 @@ function Sheet({ station }: { station: Station }) {
   const drawing = useRef<HTMLDivElement>(null);
   const [format, setFormat] = useState<Format>('story');
   const [data, setData] = useState<PosterData | null>(null);
-  const url = new URL(`/station/${encodeURIComponent(station.id)}`, location.origin).href;
+  const url = new URL(stationPath(station.id), location.origin).href;
   const place = station.place;
   const [opened] = useState(() => new Date());
 
@@ -179,6 +180,15 @@ function Sheet({ station }: { station: Station }) {
             </IconButton>
           </Dialog.Close>
           <div className="flex h-[clamp(11rem,min(44dvh,100dvh-24rem),30rem)] items-center justify-center sm:h-[min(70dvh,34rem)]">
+            {!data && (
+              <div
+                className={clsx(
+                  'max-h-full max-w-full animate-pulse rounded-2xl bg-raised',
+                  format === 'story' ? 'h-full' : 'w-full',
+                )}
+                style={{ aspectRatio: `${width} / ${height}` }}
+              />
+            )}
             {data && (
               <Tilt
                 key={format}

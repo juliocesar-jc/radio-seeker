@@ -41,6 +41,26 @@ test('makes a poster of the station and saves it', async ({ page }) => {
   await expect(page.getByRole('dialog').getByText('Ao vivo')).toBeVisible();
 });
 
+test('a cover that cannot be copied still gets into the poster', async ({ page }) => {
+  // The server of the logo refuses, as every outside address does here. The site has its own copy.
+  await page.route('**/og/logo/*.jpg', async (route) => {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#00f"/></svg>';
+    await route.fulfill({ body: svg, contentType: 'image/svg+xml' });
+  });
+  await playSong(page);
+  await openPlayer(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Compartilhar' }).click();
+  const poster = page.locator('canvas[role=img]');
+  await expect(poster).toBeVisible();
+  const middle = await poster.evaluate((canvas) =>
+    Array.from(
+      (canvas as HTMLCanvasElement).getContext('2d')?.getImageData(394, 830, 1, 1).data ?? [],
+    ),
+  );
+  expect(middle).toEqual([0, 0, 255, 255]);
+});
+
 test('focus mode hides the controls and brings them back', async ({ page, isMobile }) => {
   await playSong(page);
   if (isMobile) {

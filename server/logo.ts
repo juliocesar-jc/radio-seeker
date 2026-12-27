@@ -40,17 +40,37 @@ async function download(address: string): Promise<Buffer | null> {
   return null;
 }
 
+const open = (file: Buffer) => sharp(file, { limitInputPixels: 5000 * 5000 });
+
+async function measure(file: Buffer): Promise<number> {
+  const { width = 0, height = 0, format } = await open(file).metadata();
+  return FORMATS.has(format ?? '') ? Math.min(width, height) : 0;
+}
+
+/** The logo as it is, for the poster made in the browser: some servers do not let it be copied. */
+export async function copyLogo(address: string, side: number): Promise<Buffer | null> {
+  try {
+    const file = await download(address);
+    if (!file || (await measure(file)) < MIN_SIDE) return null;
+    return await open(file)
+      .resize(side, side, { fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: '#fff' })
+      .jpeg({ quality: 90 })
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+
 /** Null whenever there is nothing good to show: the station's own drawing takes the place. */
 export async function fetchLogo(address: string, side: number): Promise<Logo | null> {
   if (!address) return null;
   try {
     const file = await download(address);
     if (!file) return null;
-    const image = sharp(file, { limitInputPixels: 5000 * 5000 });
-    const { width = 0, height = 0, format } = await image.metadata();
-    const smallest = Math.min(width, height);
-    if (!FORMATS.has(format ?? '') || smallest < MIN_SIDE) return null;
-    const picture = await image
+    const smallest = await measure(file);
+    if (smallest < MIN_SIDE) return null;
+    const picture = await open(file)
       .resize(side, side, { fit: 'contain', background: '#fff' })
       .flatten({ background: '#fff' })
       .jpeg({ quality: 90 })

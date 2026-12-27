@@ -1,4 +1,5 @@
 import {
+  createBrowserHistory,
   createRootRoute,
   createRoute,
   createRouter,
@@ -6,6 +7,7 @@ import {
   redirect,
 } from '@tanstack/react-router';
 import { parseFilters } from '@/catalog/filters';
+import { pageUnder } from '@/lib/use-back-to-close';
 import { useSettings } from '@/settings/store';
 import { flightTypes } from '@/station/flight';
 import { Failure, NotFound } from './problems';
@@ -120,7 +122,23 @@ const privacy = createRoute({
   component: lazyRouteComponent(() => import('@/settings/privacy-page'), 'PrivacyPage'),
 });
 
+/** The open player shows an address of its own; for the router, the page under it is still the page. */
+const browserHistory = () =>
+  createBrowserHistory({
+    parseLocation: () => {
+      const { pathname, search, hash, href } = new URL(pageUnder(), location.origin);
+      return {
+        href: href.slice(location.origin.length),
+        pathname,
+        search,
+        hash,
+        state: history.state,
+      };
+    },
+  });
+
 export const router = createRouter({
+  history: typeof window === 'undefined' ? undefined : browserHistory(),
   routeTree: root.addChildren([
     globe,
     discover,

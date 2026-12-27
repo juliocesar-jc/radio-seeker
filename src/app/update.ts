@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { create } from 'zustand';
+import { uncover } from '@/lib/use-back-to-close';
 import { isActive, usePlayer } from '@/player/store';
 
 const LOOK_EVERY = 30 * 60_000;
@@ -24,6 +25,8 @@ function reload() {
   if (leaving) return;
   leaving = true;
   if (isActive(usePlayer.getState().status)) sessionStorage.setItem(RESUME, '1');
+  // Back to the page the player was opened over, not to the address it was showing.
+  uncover();
   location.reload();
 }
 

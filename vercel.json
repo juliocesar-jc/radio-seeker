@@ -23,6 +23,10 @@
       "destination": "https://raw.githubusercontent.com/juliocesar-jc/radio-seeker/catalog/$1/$2"
     },
     {
+      "source": "/og/logo/:id.jpg",
+      "destination": "/api/preview?logo=:id"
+    },
+    {
       "source": "/og/station/:id.jpg",
       "destination": "/api/preview?card=:id"
     },
