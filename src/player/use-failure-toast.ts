@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
+import { pageUnder } from '@/lib/use-back-to-close';
 import { markBroken } from '@/library/broken';
 import { hideToast, showToast } from '@/ui/toast';
 import { openOutside } from './open-outside';
@@ -20,7 +21,7 @@ export function useFailureToast() {
       skip(1);
       usePlayer.setState({ detours: detours - 1 });
       const next = usePlayer.getState().station;
-      if (next && location.pathname === '/') flyTo(next);
+      if (next && /^\/(\?|#|$)/.test(pageUnder())) flyTo(next);
       showToast(t('error.detour'));
       return;
     }

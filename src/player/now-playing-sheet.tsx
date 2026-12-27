@@ -22,6 +22,7 @@ import { flyTo } from '@/globe/focus';
 import { useI18n } from '@/i18n';
 import { feel } from '@/lib/haptics';
 import { SPRINGS } from '@/lib/motion';
+import { stationPath } from '@/lib/share-link';
 import { titleSize } from '@/lib/title-size';
 import { useBackToClose } from '@/lib/use-back-to-close';
 import { useEasedHeight } from '@/lib/use-eased-height';
@@ -67,7 +68,8 @@ export default function NowPlayingSheet({ track }: { track: Track | null }) {
   useMotionValueEvent(riseTop, 'change', (top) => {
     if (useRise.getState().rising) y.set(top);
   });
-  useBackToClose(opened, () => setExpanded(false));
+  // The address of the station, ready to be copied, while the player is the whole screen.
+  useBackToClose(opened, () => setExpanded(false), station ? stationPath(station.id) : undefined);
   const sheet = useRef<HTMLDivElement>(null);
   const past = useRef(false);
   const drag = useDragControls();
