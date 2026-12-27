@@ -255,6 +255,8 @@
   position: relative;
   display: inline-block;
   max-width: 100%;
+  /* On the baseline, the line would keep room below for letters that are not there. */
+  vertical-align: bottom;
   transform-origin: left;
 }
 

@@ -119,7 +119,7 @@ export function StationCard({
         tabIndex={-1}
         station={station}
         className={clsx(
-          'mt-2 block truncate py-1 text-[15px] font-semibold hover:underline',
+          'mt-2 block truncate pt-1 text-[15px] leading-5.5 font-semibold hover:underline',
           active && 'text-tuned',
         )}
       >
